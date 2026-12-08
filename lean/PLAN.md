@@ -1,0 +1,258 @@
+# CPL の Lean 形式化計画
+
+対象: Tatsuya Hagino, *A Categorical Programming Language*, PhD Thesis, Edinburgh, 1987（ローカル専用: `docs/paper/cpl.pdf`）
+
+方針: 圏論の基礎は **Mathlib**（`CategoryTheory` など）を使う（2026-12-08 に決定。経緯は §5.1）。CPL 固有の部分（CSL・CDT・CPL）は自前で形式化する。
+
+---
+
+## 1. 論文の構成と形式化の対象
+
+| 章 | 内容 | 形式化の主対象 |
+|---|---|---|
+| 2 CSL | 変性 (variance) と混合変性関手の計算、CSL シグネチャ／構造／式／条件付き等式、自由圏 | Prop 2.1.4–2.1.18、Def 2.4.5（型付け）、Prop 2.4.7、Def 2.4.10（表示）、**Thm 2.6.9（始構造）** |
+| 3 CDT | F,G-dialgebra、Left/Right、CDT 宣言、CSL 理論拡大としての意味論、例、存在定理 | Prop 3.1.4、**Prop 3.1.5**、Def 3.2.2（変性計算）、Def 3.4.1、Prop 3.4.4、Prop 3.3.2/3.3.8/3.3.9、Thm 3.5.2/3.5.5（任意） |
+| 4 CPL | 計算可能な宣言、正準元、簡約規則 (⇒, ⇝)、健全性、正規化（Tait の方法）、計算可能対象の性質、FULL 簡約 | Def 4.1.3–4.1.7、Prop 4.1.4、**Thm 4.3.1（well-definedness）**、Prop 4.3.4、**Thm 4.3.2（正規化）**、Cor 4.3.3、Thm 4.4.1–4.4.3、Thm 4.5.4 |
+| 5 応用 | 実装、型付きλ計算への埋め込み、ML | 5.2 は発展課題（任意） |
+
+中心となる定理は次の 4 つで、これらに至る道筋を主線とする。
+
+1. **Thm 2.6.9**: 任意の CSL 理論に始 CSL 構造（自由圏）が存在する。
+2. **Prop 3.1.5 / 3.4.4**: Left/Right は随伴を一般化し、CDT 宣言のモデルでは宣言された関手が Left[F,G]/Right[F,G] になる。
+3. **Thm 4.3.1**: 簡約 ⟨e,c⟩ ⇒ c′ の結果は正準元で、理論の中で e∘c = c′ が成り立つ（健全性）。
+4. **Thm 4.3.2 / Cor 4.3.3**: 任意の元は正準元に簡約される（正規化。全プログラムが停止する）。
+
+---
+
+## 2. 全体の設計方針
+
+### 2.1 ディレクトリ構成（案）
+
+```
+lean/
+  PLAN.md               この文書
+  CLAUDE.md             Claude Code 向けの作業規約（Phase 0 で作成）
+  lakefile.toml, lean-toolchain
+  CPL.lean              ルート（全モジュールを import）
+  CPL/
+    Category/           Mathlib にない圏論の補助（必要になった分だけ）
+      VarianceCat.lean    C^v（C^⊤ = 離散圏、C^⊥ = 一点圏）と n 項積圏
+      Adjunction.lean     factorizer 形式（hom 同型）の随伴と Mathlib の Adjunction の橋渡し
+    CSL/                第 2 章
+      Variance.lean       Var, •, ⊑, ⊔（Def 2.1.1–2.1.7）
+      FExp.lean           関手式の構文・代入・変性計算
+      MixedFunctor.lean   混合変性関手とその合成（2.1）
+      Signature.lean      シグネチャとその射（2.2）
+      Structure.lean      構造とその射（2.3）
+      Exp.lean            注釈付き式・型付け・代入（2.4）
+      Denotation.lean     表示（Def 2.4.10）
+      Equation.lean       条件付き等式と充足（2.5）
+      FreeCat.lean        自由圏と始性（2.6）
+      Inference.lean      注釈なし式の主型推論（2.4.4, 2.4.8、後回しでよい）
+    CDT/                第 3 章
+      Dialgebra.lean      DAlg(F,G), Left/Right（3.1）
+      Decl.lean           CDT 宣言・シグネチャ拡大・変性計算（3.2）
+      Semantics.lean      理論拡大 LEQ/LCEQ/LFEQ, REQ/RCEQ/RFEQ（3.4）
+      Examples.lean       1, 0, prod, coprod, exp, nat, list, inflist, conat, dyn（3.3）
+      SetModel.lean       集合（Lean の型）モデル
+      Existence.lean      ω-余極限による存在定理（3.5、任意）
+    CPL/                第 4 章
+      Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
+      Element.lean        元・正準元（4.1.1, 4.1.3, 4.3.4）
+      Reduction.lean      ⇒ と ⇝ の規則（4.1.7）、決定性
+      Soundness.lean      Prop 4.1.4, Thm 4.3.1
+      Normalization.lean  F̃, Ω, calculable, Thm 4.3.2, Cor 4.3.3
+      Properties.lean     Thm 4.4.1–4.4.3
+      Full.lean           FULL 簡約（4.5）
+      Eval.lean           実行可能な評価器（任意）
+  docs/
+    paper-map.md        論文の定義・定理番号 ↔ Lean の名前の対応表
+    deviations.md       論文との相違・論文の穴とその対処の記録
+```
+
+### 2.2 前提とする公理と依存
+
+- Lean のツールチェインは **v4.36.0（stable）** に固定する。
+- 依存ライブラリ: **Mathlib（タグ `v4.36.0`）**。Batteries は Mathlib の依存として入る。
+- 使ってよい標準公理は `propext`, `Quot.sound`, `Classical.choice`（確定）。自由圏の構成には `Quot` が要り、関手の等式には `funext` が要る。
+- マイルストーンを閉じる時点では `sorry` を残さない。定理ごとに `#print axioms` で確認する。
+
+### 2.3 早めに決めるべき表現上の設計判断
+
+Lean で形式化するときに難しくなるのは、主に依存型まわりの「型の等式による transport」。Phase 1〜2 の最初に小さなスパイク（試作）を作って決める。
+
+1. **変数の表現**: 関手式 `λ(X1..Xn).E` は de Bruijn（`Fin n` 変数）で `FExp Γ n` とする。論文の「変数の付け替えを無視した等価 ≡」が構文上の等号になる。
+
+2. **混合変性関手の表現**（2.1）: 論文は `C^{v1} × … × C^{vn} → C`（C^⊤ は離散圏、C^⊥ は一点圏）と定義している。忠実に `Cat` 上の作用として作ると、関手の等式（Prop 2.1.10, 2.1.16）で HEq や eqToHom が多発する。案:
+   - (A) 忠実版: 変性ごとの圏 C^v を作り、n 項積圏からの関手とする。
+   - (B) 実用版: 「変性 v の射族」`VHom v A B`（+ なら A→B、− なら B→A、⊤ なら A = B、⊥ なら自明）を使って、混合変性関手を「対象写像 + 射族上の写像 + 法則」として直接定義する。⊥ の引数への非依存性は法則として課す。
+
+   推奨: (B) を主に使い、(A) との同値は余裕があれば示す。Prop 2.1.16（合成の結合性）と Prop 2.1.18（構文上の代入 ↔ 関手の合成）を「対象写像の等式 + 射写像の eqToHom 共役」の形で述べる。
+
+3. **注釈付き式と型付け**（2.4）: 
+   - (A) 内在的型付け `AExp ρ K L`: 表示がそのまま定義できる。ただし `K[Ks][Ls] = K[Ks[Ls]]` が命題的等式でしかないため、代入 e[K1..Kn] でキャストが出る。
+   - (B) 外在的型付け: 生の構文と、`Type` に値をとる型付け導出を分ける。表示は導出に関する再帰で定義し、「型付けの一意性」と「導出の無関係性」を補題として示す。
+
+   推奨: 第 2 章は (B)（論文の書き方にも近い）。第 4 章は「ground（変数なし）の内在的型付き項」を使い、両者の橋渡しを一度だけ証明する。
+
+4. **シグネチャの表現**: Γ は `List Var → Type`、Δ は `(n : ℕ) → FExp Γ n → FExp Γ n → Type`、Ψ は「前提の型の列と結論の型」で添字付けた `Type` にする。CDT 宣言の列は、シグネチャを `Option`／`Sum` で一段ずつ拡大する関数で表す。Γ の中で宣言順序を保ちたいので、テレスコープ（帰納型の「宣言の文脈」）にすることも検討する。
+
+5. **正規化証明の不動点**（4.3）: 論文は L̃_β, R̃_β を順序数で反復しているが、`Set` 上の Knaster–Tarski の最小／最大不動点（`⋂`/`⋃` による定義）で置き換える。順序数は不要。
+
+### 2.4 参照実装
+
+リポジトリ内の Haskell 実装（`../src/`）を仕様の参照に使う。`Variance.hs`, `FE.hs`, `Typing.hs`, `Subst.hs`, `Simp.hs` が、それぞれ変性、関手式、型推論、単一化、簡約に対応する。特に第 4 章の簡約規則の具体的な扱いや、論文が「一般の場合も明らか」と省略している部分の確認に使う。
+
+---
+
+## 3. フェーズ別計画
+
+規模の目安: S = 数セッション、M = 十数セッション、L = それ以上（Claude Code のセッション単位）。
+
+### Phase 0: 準備（S）
+
+- [x] Lean プロジェクトを作り、`lean-toolchain` を `leanprover/lean4:v4.36.0` に、Mathlib を `v4.36.0` に固定する。
+- [x] `lean/CLAUDE.md` に作業規約を書く（§4）。
+- [x] 論文を章ごとのテキストに分けて `lean/docs/paper/` に置き、番号付きの定義・定理の索引 `INDEX.md` を作る（Claude Code が毎回 PDF を読まずに済むように）。**ローカル専用**で、`.gitignore` 済み。数式や図は崩れているので、必要なら PDF の該当ページを見る。
+- [x] `docs/paper-map.md` と `docs/deviations.md` のひな形を作る（論文の穴の候補を `deviations.md` に記載済み）。
+- [ ] （任意）GitHub Actions に `lake build` のジョブを追加する。
+
+### Phase 1: 圏論の基礎（S）
+
+Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にない部分だけ。
+
+- Mathlib から使うもの: `Category`, `Functor`, `NatTrans`, `Iso`, `eqToHom`, `Opposite`, 積圏、`Discrete`, `IsInitial`/`IsTerminal`, `Adjunction`（`Adjunction.mkOfHomEquiv`）, `Type` の圏、`OrderHom.lfp`/`gfp`
+- 自作するもの: 変性 v による圏 C^v（C^⊤ = 対象は同じで恒等射だけ、C^⊥ = 一点圏）と n 項積圏（`Fin n → C` 型の圏として）。factorizer 形式の随伴（hom 同型 ψ）と Mathlib の `Adjunction` の対応
+- 設計判断 §2.3-2（混合変性関手の表現）のスパイクをここで行う
+
+**完了条件**: Phase 3a の Prop 3.1.4/3.1.5 が書けるだけの道具がそろう。
+
+### Phase 2: Categorical Specification Language（L）
+
+| ステップ | 内容 | 論文 |
+|---|---|---|
+| 2a | `Var`, `•`, `⊑`, `⊔`。可換モノイドと半環の法則（`decide` で証明） | Def 2.1.1–2.1.7, 脚注 1 |
+| 2b | 関手式 `FExp`、同時代入、変性（varity）の計算と、代入との整合（行列積の性質） | 2.1 後半 |
+| 2c | 混合変性関手、強制 `F|_{v…}`、合成 `F[G1..Gn]`、結合性、関手式の解釈、代入補題 | Def 2.1.8–2.1.14, Lemma 2.1.15, **Prop 2.1.16, 2.1.18** |
+| 2d | シグネチャとその射、圏 CSig、構造とその射、圏 CMod。多ソート等式シグネチャの埋め込み | Def 2.2.1–2.3.4, Prop 2.2.3 |
+| 2e | 注釈付き式、型付け規則、注釈の代入による型の保存 | Def 2.4.1, 2.4.5, 2.4.6, **Prop 2.4.7** |
+| 2f | 表示 ξe と、その well-definedness | **Def 2.4.10** |
+| 2g | 条件付き等式、充足関係。例: CCC の CSL 理論 | Def 2.5.1, 2.5.2, Ex 2.5.3 |
+| 2h | 自由圏 ⟨C, ξ⟩ と始性 | Def 2.6.1–2.6.7, Prop 2.6.6, 2.6.8, **Thm 2.6.9** |
+| 2i | （後回し可）注釈なし式の最汎単一化子と主型 | Prop 2.4.4, 2.4.8 |
+
+**注意（論文の穴の候補）**: Def 2.6.5 の同値関係 ≡ には関手則 F(I) = I や F(e∘e′) = F(e)∘F(e′) が含まれていない。そのため一般の CSL 理論では、Prop 2.6.8 の「ξF が関手である」が成り立たない可能性がある。対処の候補は 2 つ。(i) ≡ に関手則を加える。(ii) Θ が関手則を含むことを仮定する。CDT 由来の理論では、LFEQ/RFEQ と一意性から関手則が導けるはずなので、(ii) でも第 3・4 章には影響しない。どちらにするかは `deviations.md` に記録する。2.6 節の「Γ は free-variant な関手を含まない」という仮定も同様に記録する。
+
+**完了条件**: Thm 2.6.9 が `sorry` なしで証明できている。
+
+### Phase 3: Categorical Data Types（M〜L）
+
+| ステップ | 内容 | 論文 |
+|---|---|---|
+| 3a | F,G-dialgebra の圏、Left/Right、Left の関手性、随伴との対応 | Def 3.1.1–3.1.3, **Prop 3.1.4, 3.1.5** |
+| 3b | CDT 宣言の構文、変性の制約（F は共変か free）、宣言された関手の変性計算 (∗)(∗∗)、シグネチャ拡大 | **Def 3.2.2** |
+| 3c | 理論拡大（LEQ_i, LCEQ, LFEQ / REQ_i, RCEQ, RFEQ）、宣言列の意味論、モデルでは ξL = Left[F⃗, G⃗] | **Def 3.4.1, 3.4.3, Prop 3.4.4** |
+| 3d | 標準宣言のライブラリ（Fig 3.1）。CDT で宣言した 1/prod/exp から CCC の等式 (Ex 2.5.3) が導けること | Fig 3.1, 3.3 節 |
+| 3e | NNO を持つ CCC の原始再帰、ladjlist の自明性、radjlist による退化 | Prop 3.3.2, 3.3.8, **3.3.9** |
+| 3f | 集合モデル: Lean の型で 1/0/prod/coprod/exp/nat/list を、`ℕ → A` で inflist を、`ℕ∪{∞}` の表現で conat を与える | Prop 3.3.3, 3.3.5 |
+| ~~3g~~ | **（当面対象外）** ω-余極限による Left/Right の存在 | Prop 3.5.1, Thm 3.5.2, 3.5.5 |
+
+3a は第 2 章と独立なので、Phase 1 の直後に並行して進められる（早い段階での成果になる）。
+
+**完了条件**: 3a〜3e。3f は第 4 章の健全性をモデルで確かめるのに役立つので、3e と同時期に行うとよい。
+
+### Phase 4: Categorical Programming Language（L、最難関）
+
+| ステップ | 内容 | 論文 |
+|---|---|---|
+| 4a | productive な関手式、computable な left/right object、unconditioned な right object | Def 4.1.5, 4.1.6 |
+| 4b | 元（`1` からの ground な式）、正準元、正準元の形の分類 | Def 4.1.1, 4.1.3, **Prop 4.3.4** |
+| 4c | 簡約 ⟨e,c⟩ ⇒ c′ と ⟨c,E,R⟩ ⇝ ⟨ψ_R(e⃗), c′⟩ を帰納的述語として定義する。決定性と「行き詰まらないこと」を示す | **Def 4.1.7** |
+| 4d | REQC、簡約の健全性（自由圏の ≡ で e∘c ≡ c′。Thm 2.6.9 により任意のモデルで成立） | **Prop 4.1.4, Thm 4.3.1** |
+| 4e | F̃（Knaster–Tarski）、Ω、calculable、関手は計算可能性を保つこと、各構成子が calculable であること、正規化 | Def 4.3.5–4.3.7, Prop 4.3.9, Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, **Thm 4.3.2, Cor 4.3.3** |
+| 4f | computable な対象は領域方程式の解であること、productive な関手は積に分解されること | Thm 4.4.1–4.4.3 |
+| 4g | FULL 簡約と LAZY 簡約の関係、FULL の正規化 | Def 4.5.1, 4.5.2, Prop 4.5.3, Thm 4.5.4 |
+| ~~4h~~ | **（当面対象外）** 実行可能な評価器。燃料付き評価器が簡約関係と一致することを示し、`samples/` の例で Haskell 実装と結果を突き合わせる | 5.1 |
+
+**リスクを下げる進め方（推奨）**: 一般の CDT 宣言でいきなり始めず、まず **具体的な宣言（1, prod, exp, nat, coprod, list, inflist）に固定した「縦切り版」** で 4b〜4e を通す。そのあと一般化する。論文の 4.3 節は「単純な left object の場合」や「R̃′ の 2 つの形」（脚注 2, 3）だけを示し、一般の場合を「明らか」としている。縦切り版で証明の骨格を確かめてから、一般の (RC)/(LC)/(P) の形に広げる。
+
+**注意点**:
+- 4.3 節の R̃ の定義は「⟨α_R, ψ_R(e)∘c⟩ ⇒ c′ が存在して…」という形で、簡約関係自体を参照している。exp のように反変の位置があると F̃ は反単調になる。宣言する対象自身は共変にしか現れないという制約（Def 3.2.2）で単調性が保たれることを、宣言の順序に関する帰納法で示す必要がある。
+- ⇝ 関係の「E は c の型より一般的」という条件は、ground な内在的型付けでは「E に R を代入すると c の型になる」という等式で表す。
+
+**完了条件**: Thm 4.3.1 と Thm 4.3.2 が一般の computable な宣言列に対して `sorry` なしで証明できている。
+
+### Phase 5: 発展（**当面対象外**）
+
+- 5.2 節の型付きλ計算（μ 型）への埋め込みと、その正規化
+- Thm 3.5.2/3.5.5（Phase 3g で行わなかった場合）
+- 2.4.8 の主型推論を実装し、Haskell 実装の `Typing.hs` と比較する
+
+---
+
+## 4. Claude Code で作業するための規約（`lean/CLAUDE.md` に書く内容）
+
+- ビルド: `cd lean && lake build`。作業の区切りごとに全体をビルドする。
+- 各定義・定理の docstring に論文の番号を書く（例: `/-- Hagino Def 2.4.5 -/`）。`docs/paper-map.md` を同時に更新する。
+- 論文の誤り・省略・定義の変更は必ず `docs/deviations.md` に記録する（何が、なぜ、どう変わったか）。
+- `sorry` は作業ブランチでは許すが、マイルストーンを閉じる時点では残さない。`grep -rn sorry CPL` で確認する。
+- 1 ファイルは数百行程度に抑え、ビルド時間とコンテキスト消費を小さくする。
+- 定理の主張を先に `sorry` 付きで並べてから証明を埋める（statement-first）。主張の妥当性を早くレビューできる。
+- ブランチ運用: `lean` ブランチを形式化の統合ブランチとする。作業は `lean-<phase>-<topic>`（例: `lean-phase2-variance`。`lean` ブランチがあるので `lean/...` という名前は git の制約で作れない）のようなブランチで行い、1 フェーズ（または 1 ステップ）ごとに **`lean` 向けの PR**（`gh pr create --base lean`）を作ってマージする。全体が一通りできてから `lean` → `master` の PR を作る。
+- 長く分岐するので、`master` の変更は適宜 `lean` に取り込む（Lean 側は `lean/` 以下で閉じているので、衝突はほぼ起きない想定）。
+- リポジトリ直下の作業ファイル（`cutsea.cpl` など）は形式化のコミットに含めない。
+
+---
+
+## 5. 外部ライブラリについて
+
+### 5.1 Mathlib を使うかどうか（**使うことに決定**、2026-12-08）
+
+3g（存在定理）を対象外にしたので、Mathlib が決定的に効く箇所は減った。差が出るのは主に次の点。
+
+| 観点 | Mathlib を使う | Batteries のみ（self-contained） |
+|---|---|---|
+| Phase 1（圏論の基礎） | ほぼ不要になる（`Category`, `Functor`, `NatTrans`, `Adjunction`, `Opposite`, 積圏, `Discrete`, `IsInitial`/`IsTerminal`, `Type` の圏がそろっている） | S〜M 規模で自作する |
+| 証明の自動化 | `aesop_cat`, `ext`, `simp` 補題群, `eqToHom` 補題が使える。圏の等式の証明が大幅に短くなる | 自作の小さな `simp` セットとマクロ |
+| 定理の主張の一般性・信頼性 | Prop 3.1.5 を Mathlib の `Adjunction` と結べる。CSL 構造を任意の Mathlib の圏に対して述べられる。Lambek の補題（`Endofunctor.Algebra`）など、4.4 節で使える既存結果がある | 主張は自前の定義に対するものになる |
+| 2.6 節の自由圏 | `CategoryTheory.Quotient` などを流用できる可能性がある | `Quot` で自作（難しくはない） |
+| 4.3 節の不動点 | `OrderHom.lfp`/`gfp` がある | Knaster–Tarski を自作（小さい） |
+| 第 2 章の構文・第 4 章の簡約と正規化 | **ほとんど効かない**（主線の大部分はここ） | 同左 |
+| 混合変性関手の HEq 問題 | 根本的には解消しない | 同左 |
+| コスト | 初回のキャッシュ取得（数 GB）。Mathlib のバージョン追従。Claude Code が存在しない補題名を使う誤りが増える | 依存が軽く、ビルドが速い。バージョン追従はほぼ不要 |
+
+見立て:「self-contained であること」自体に強いこだわりがなければ、**Mathlib を使う方がよい**と考える。工数の削減は Phase 1 と第 3 章の圏論部分が中心で全体の 2〜3 割程度だが、定理の主張を標準的な定義に対して述べられる利点が大きい。決めるなら Phase 1 に入る前がよい（後から乗り換えると圏論層を作り直すことになる）。
+
+### 5.2 その他
+
+| 箇所 | 対処 |
+|---|---|
+| 集合モデルの余帰納型（inflist, conat） | `ℕ → A` や単調列で表現する（問題なし） |
+| 4.3 節の順序数 | Knaster–Tarski で回避する（問題なし） |
+
+---
+
+## 6. 決定事項
+
+1. 公理: `propext`, `Quot.sound`, `Classical.choice` を使ってよい。
+2. Lean: v4.36.0（stable）。
+3. Mathlib を使う（Batteries は Mathlib 経由で入る）。
+4. Markdown 化した論文テキストはローカルだけに置く（`.gitignore`）。
+5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。
+6. 論文の穴は定義を直して先へ進め、`docs/deviations.md` に記録する。
+7. ブランチ: 作業ブランチから `lean` へ PR をマージしていき、全体ができてから `lean` → `master`。
+
+---
+
+## 7. 進め方の順序（まとめ）
+
+```
+Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ───────────────┐
+                    └─▶ 2a→2b→2c→2d→2e→2f→2g→2h (Thm 2.6.9) ──────┤
+                                                                  ▼
+                              3b→3c→3d→3e (+3f) ─▶ 4a→4b→4c→4d (Thm 4.3.1)
+                                                     │
+                     縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
+```
+
+Phase 0 は完了（CI の追加だけ任意で残っている）。次の一歩: Phase 1・2a・2b と、設計判断 §2.3-2/3 のスパイク。

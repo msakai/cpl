@@ -1,0 +1,60 @@
+# CLAUDE.md (lean/)
+
+Lean 4 formalization of Tatsuya Hagino, *A Categorical Programming Language* (PhD thesis, Edinburgh, 1987).
+The overall plan, phases and decisions are in `PLAN.md`. Read it before starting a new phase.
+
+## Build
+
+```bash
+cd lean
+lake exe cache get   # after a fresh clone or a Mathlib bump: download Mathlib's prebuilt .olean files
+lake build           # build everything (default target: CPL)
+lake env lean CPL/Foo.lean   # check a single file
+```
+
+- Toolchain: `leanprover/lean4:v4.36.0` (`lean-toolchain`). Mathlib is pinned to tag `v4.36.0` in `lakefile.toml`.
+- Never run `lake update` casually: it can move Mathlib. Bump the toolchain and Mathlib together, deliberately, in their own PR.
+- Build the whole project at the end of each piece of work, not just the file you edited.
+
+## Dependencies and axioms
+
+- Dependencies: Mathlib only (Batteries comes with it). Prefer Mathlib's `CategoryTheory`, order theory (`OrderHom.lfp`/`gfp`) and `Fin` tuples over home-made versions.
+- Allowed axioms: `propext`, `Quot.sound`, `Classical.choice`. Check main theorems with `#print axioms`.
+- `autoImplicit` is off: declare every variable.
+- Mathlib lemma names: confirm a name exists (`#check`, `exact?`, `grep` in `.lake/packages/mathlib`) before relying on it. Do not guess.
+
+## The paper
+
+- The PDF and a text copy split by chapter are in `docs/paper/` (`docs/paper/cpl.pdf`; local only, git-ignored: ask the user for the PDF if it is missing, and regenerate the text from it).
+- `docs/paper/INDEX.md` lists every numbered definition and theorem with its file and line: use it to read just the part you need.
+- pdftotext mangles glyphs (`h…i` = ⟨…⟩, `>` = ⊤, `v` = ⊑, `t` = ⊔). When a formula or diagram matters, read the PDF page named in the `<!-- pdf page N -->` marker.
+- The Haskell implementation in `../src/` is a reference for the intended behaviour (variances: `Variance.hs`; functorial expressions: `FE.hs`; type inference: `Typing.hs`, `Subst.hs`; reduction: `Simp.hs`).
+
+## Conventions
+
+- Every file uses the Lean module system, like Mathlib does (otherwise Lake warns on each Mathlib import). Start files with:
+
+  ```lean
+  module
+
+  public import Mathlib.Foo
+  public import CPL.Bar
+
+  /-! # Title ... -/
+
+  @[expose] public section
+  ```
+
+  `@[expose]` keeps definition bodies visible to importing files, so they can be unfolded there. Add each new file to `CPL.lean` as `public import`.
+- Module layout follows `PLAN.md` §2.1 (`CPL/Category`, `CPL/CSL`, `CPL/CDT`, `CPL/CPL`). Keep files to a few hundred lines.
+- Each definition or theorem taken from the paper gets a docstring naming it, e.g. `/-- Hagino, Def 2.4.5: typing of annotated expressions. -/`, and a row in `docs/paper-map.md`.
+- Record every departure from the paper in `docs/deviations.md`: errors or gaps found, changed definitions, extra hypotheses. Say what changed, why, and what it affects.
+- Statement first: write a theorem's statement with `sorry`, get it reviewed or at least type-checked, then prove it.
+- `sorry` is allowed on work branches but not when a milestone (a phase step in `PLAN.md`) is closed. Check with `grep -rn "sorry" CPL`.
+- Tick off steps in `PLAN.md` as they are completed.
+
+## Git workflow
+
+- Integration branch: `lean`. Work on branches named `lean-<phase>-<topic>` (e.g. `lean-phase2-variance`; `lean/...` is impossible because a branch named `lean` exists) and open PRs against `lean` (`gh pr create --base lean`).
+- `lean` is merged into `master` only once the whole formalization is in place.
+- Do not commit files outside `lean/` (e.g. `../cutsea.cpl`) as part of this work.
