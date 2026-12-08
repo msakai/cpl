@@ -267,7 +267,8 @@ theorem collapse_hom_ext : (v : Var) → {X Y : VarCat C (Var.collapse v)} → (
   | .free, _, _, _, _ => rfl
 
 omit [Category.{v₁} C] in
-/-- Embedding into `C^{− • c}` after moving to `C^{− • c}` is embedding into `C^c`. -/
+/-- Embedding into `C^u` after moving to `C^{− • c}` is embedding into `C^u` directly from
+`C^c`. -/
 theorem embedObj_negObj (u c : Var) (h₁ : u ≤ Var.neg * c) (h₂ : u ≤ c) (X : VarCat C c) :
     embedObj u (.neg * c) h₁ (negObj c X) = embedObj u c h₂ X := by
   cases u <;> cases c <;> first | rfl | (exfalso; revert h₁ h₂; decide)
