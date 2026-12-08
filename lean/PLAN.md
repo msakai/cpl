@@ -36,12 +36,12 @@ lean/
   CPL.lean              ルート（全モジュールを import）
   CPL/
     Category/           Mathlib にない圏論の補助（必要になった分だけ）
-      VarianceCat.lean    C^v（C^⊤ = 離散圏、C^⊥ = 一点圏）と n 項積圏
+      VarianceCat.lean    C^v（C^⊤ = 恒等射だけの圏、C^⊥ = 一点圏）と埋め込み e_{u,v}
       Adjunction.lean     factorizer 形式（hom 同型）の随伴と Mathlib の Adjunction の橋渡し
     CSL/                第 2 章
       Variance.lean       Var, •, ⊑, ⊔（Def 2.1.1–2.1.7）
       FExp.lean           関手式の構文・代入・変性計算
-      MixedFunctor.lean   混合変性関手とその合成（2.1）
+      MixedFunctor.lean   混合変性関手と関手式の解釈（2.1）
       Signature.lean      シグネチャとその射（2.2）
       Structure.lean      構造とその射（2.3）
       Exp.lean            注釈付き式・型付け・代入（2.4）
@@ -55,8 +55,9 @@ lean/
       Semantics.lean      理論拡大 LEQ/LCEQ/LFEQ, REQ/RCEQ/RFEQ（3.4）
       Examples.lean       1, 0, prod, coprod, exp, nat, list, inflist, conat, dyn（3.3）
       SetModel.lean       集合（Lean の型）モデル
-      Existence.lean      ω-余極限による存在定理（3.5、任意）
-    CPL/                第 4 章
+      Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
+    Examples/           論文の例の確認（例: FunctorialCalculus.lean = Example 2.1.17 など）
+    CPL/                第 4 章（※ 名前空間 CPL.CPL になるので、作るときに名前を再検討する）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
       Element.lean        元・正準元（4.1.1, 4.1.3, 4.3.4）
       Reduction.lean      ⇒ と ⇝ の規則（4.1.7）、決定性
@@ -87,7 +88,11 @@ Lean で形式化するときに難しくなるのは、主に依存型まわり
    - (A) 忠実版: 変性ごとの圏 C^v を作り、n 項積圏からの関手とする。
    - (B) 実用版: 「変性 v の射族」`VHom v A B`（+ なら A→B、− なら B→A、⊤ なら A = B、⊥ なら自明）を使って、混合変性関手を「対象写像 + 射族上の写像 + 法則」として直接定義する。⊥ の引数への非依存性は法則として課す。
 
-   推奨: (B) を主に使い、(A) との同値は余裕があれば示す。Prop 2.1.16（合成の結合性）と Prop 2.1.18（構文上の代入 ↔ 関手の合成）を「対象写像の等式 + 射写像の eqToHom 共役」の形で述べる。
+   **決定（Phase 1 のスパイクの結果）**: (A) を採用し、次の工夫で transport を避ける。
+   - C^v を `VarCat C v` という 1 つの型族で作る。対象は C^⊥ だけ `PUnit`、ほかは C と同じ型。射は `VHom C v`（+ なら X⟶Y、− なら Y⟶X、⊤ なら X = Y、⊥ なら自明）。hom の universe がそろうので、`Fin n` で添字付けた族が Mathlib の `Pi` 圏になり、混合変性関手は `(∀ i, VarCat C (vs i)) ⥤ C` という普通の Mathlib の関手になる（`MixedFunctor`）。
+   - 関手式の解釈 `FExp.interp` は、変性を型の中で計算せず、**目標の変性 w（`varity K ≤ w`）を引数に取る**。`VarCat C (u • v)` と `VarCat C (v • u)` のような型の食い違いが出ず、変性の代数は `≤` の証明の中だけで使われる。論文の解釈は `w = varity K` の場合（`interp'`）で、より大きい w は Def 2.1.13 の強制 `F|_w` に当たる。
+   - 確認済み: Example 2.1.17 の変性計算が `decide` で通る。型の圏で λ(X,Y).exp(prod(X,Y),X) の (A,B) での値が定義上 `A × B → A` になる。
+   - 残る課題（2c）: Prop 2.1.16 と 2.1.18 の射の部分は、関手の等式（`Functor.ext` と eqToHom）として示す必要がある。対象の部分はほぼ定義どおりに出る見込み。
 
 3. **注釈付き式と型付け**（2.4）: 
    - (A) 内在的型付け `AExp ρ K L`: 表示がそのまま定義できる。ただし `K[Ks][Ls] = K[Ks[Ls]]` が命題的等式でしかないため、代入 e[K1..Kn] でキャストが出る。
@@ -122,8 +127,9 @@ Lean で形式化するときに難しくなるのは、主に依存型まわり
 Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にない部分だけ。
 
 - Mathlib から使うもの: `Category`, `Functor`, `NatTrans`, `Iso`, `eqToHom`, `Opposite`, 積圏、`Discrete`, `IsInitial`/`IsTerminal`, `Adjunction`（`Adjunction.mkOfHomEquiv`）, `Type` の圏、`OrderHom.lfp`/`gfp`
-- 自作するもの: 変性 v による圏 C^v（C^⊤ = 対象は同じで恒等射だけ、C^⊥ = 一点圏）と n 項積圏（`Fin n → C` 型の圏として）。factorizer 形式の随伴（hom 同型 ψ）と Mathlib の `Adjunction` の対応
-- 設計判断 §2.3-2（混合変性関手の表現）のスパイクをここで行う
+- [x] 自作するもの: 変性 v による圏 C^v（`VarCat`）、埋め込み e_{u,v}（Prop 2.1.7）、C^+ ≌ C と C^− ≌ Cᵒᵖ。n 項積圏は Mathlib の `Pi` 圏を使う
+- [x] 設計判断 §2.3-2（混合変性関手の表現）のスパイク（結果は §2.3-2）
+- [ ] factorizer 形式の随伴（hom 同型 ψ）と Mathlib の `Adjunction` の対応（3a で必要になったときに作る）
 
 **完了条件**: Phase 3a の Prop 3.1.4/3.1.5 が書けるだけの道具がそろう。
 
@@ -131,9 +137,9 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 
 | ステップ | 内容 | 論文 |
 |---|---|---|
-| 2a | `Var`, `•`, `⊑`, `⊔`。可換モノイドと半環の法則（`decide` で証明） | Def 2.1.1–2.1.7, 脚注 1 |
-| 2b | 関手式 `FExp`、同時代入、変性（varity）の計算と、代入との整合（行列積の性質） | 2.1 後半 |
-| 2c | 混合変性関手、強制 `F|_{v…}`、合成 `F[G1..Gn]`、結合性、関手式の解釈、代入補題 | Def 2.1.8–2.1.14, Lemma 2.1.15, **Prop 2.1.16, 2.1.18** |
+| 2a ✅ | `Var`, `•`, `⊑`, `⊔`。可換モノイドと半環の法則（`decide` で証明） | Def 2.1.1–2.1.7, 脚注 1 |
+| 2b ✅ | 関手式 `FExp`、同時代入、変性（varity）の計算と、代入との整合（行列積の性質） | 2.1 後半 |
+| 2c 🚧 | 混合変性関手、強制 `F|_{v…}`、合成 `F[G1..Gn]`、結合性、関手式の解釈（済）、代入補題 | Def 2.1.8–2.1.14, Lemma 2.1.15, **Prop 2.1.16, 2.1.18** |
 | 2d | シグネチャとその射、圏 CSig、構造とその射、圏 CMod。多ソート等式シグネチャの埋め込み | Def 2.2.1–2.3.4, Prop 2.2.3 |
 | 2e | 注釈付き式、型付け規則、注釈の代入による型の保存 | Def 2.4.1, 2.4.5, 2.4.6, **Prop 2.4.7** |
 | 2f | 表示 ξe と、その well-definedness | **Def 2.4.10** |
@@ -255,4 +261,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。次の一歩: Phase 1・2a・2b と、設計判断 §2.3-2/3 のスパイク。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1（3a 用の随伴の補助を除く）、2a、2b は完了し、2c は関手式の解釈まで済んでいる。次の一歩: 2c の残り（Prop 2.1.16, 2.1.18）と、設計判断 §2.3-3 のスパイクを兼ねた 2d・2e。

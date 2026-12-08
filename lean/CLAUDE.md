@@ -58,3 +58,10 @@ lake env lean CPL/Foo.lean   # check a single file
 - Integration branch: `lean`. Work on branches named `lean-<phase>-<topic>` (e.g. `lean-phase2-variance`; `lean/...` is impossible because a branch named `lean` exists) and open PRs against `lean` (`gh pr create --base lean`).
 - `lean` is merged into `master` only once the whole formalization is in place.
 - Do not commit files outside `lean/` (e.g. `../cutsea.cpl`) as part of this work.
+
+## Lean pitfalls met so far
+
+- `VarCat C v` is a `def`, so `(X : C)` ascriptions do not unfold it. Use `@Quiver.Hom C _ X Y`, `CategoryStruct.id (obj := C)`, or the helpers `VarCat.homPos`/`homNeg`/`ofHomPos`/`ofHomNeg`.
+- Instance search does not see through computed variances (e.g. `Subsingleton` for homs of `VarCat C (neg * fixed)`). Use explicit lemmas such as `VarCat.fixed_hom_ext`.
+- Morphisms of Mathlib's `Type` category are wrapped functions: build them with `TypeCat.ofHom f`, apply them with `f.hom'.toFun x` (plain coercion may fail to elaborate when the objects are not syntactically types).
+- Matrix notation `![…]` needs `Mathlib.Data.Fin.VecNotation`. Write varity matrices as `Matrix.of (fun k => …)` so `Matrix.vecMul` lemmas apply.
