@@ -21,13 +21,13 @@ Format for each entry:
 - Impact: none on statements; mixed variant functors are Mathlib functors out of `∀ i, VarCat C (vs i)`.
 - Lean: `CPL.VarCat`, `CPL.VHom`, `CPL.MixedFunctor` (CPL/Category/VarianceCat.lean, CPL/CSL/MixedFunctor.lean)
 
-## D2: Functorial expressions are interpreted at a target varity
+## D2: Composition is taken at a target varity
 
-- Paper: Section 2.1 (pdf page 31) defines `ξ(λ(X₁…Xₙ).E)` as a functor of varity `varity E`, through the composition `F[G₁, …, Gₙ]` of Def 2.1.14.
-- Problem: in Lean, a varity computed inside a type (e.g. `VarCat C (u • v)`) does not reduce for variable `u`, `v`, which forces casts between propositionally equal types.
-- Change: `FExp.interp ξ K w h` gives the functor of `K` at any varity `w` with `h : varity K ≤ w`. The paper's functor is `interp' ξ K = interp ξ K (varity K) le_rfl`; larger `w` are the coercions `F|_w` of Def 2.1.13. The varity algebra (Def 2.1.14) appears only in the proofs of `≤`.
-- Impact: Prop 2.1.16 and 2.1.18 will be stated for `interp` at arbitrary target varities.
-- Lean: `CPL.FExp.interp`, `CPL.MixedFunctor.argFunctor` (CPL/CSL/MixedFunctor.lean)
+- Paper: Def 2.1.13–2.1.14 (pdf pages 28–29) define the composite `F[G₁, …, Gₙ]` as a functor of the computed varity `wᵢ = ⊔ₖ uₖ • vₖᵢ`; Section 2.1 (pdf page 31) defines `ξ(λ(X₁…Xₙ).E)` through it.
+- Problem: in Lean, a varity computed inside a type (e.g. `VarCat C (− • (− • v))`) does not reduce for a variable `v`, which forces casts between propositionally equal types such as `VarCat C (− • − • v)` and `VarCat C v`.
+- Change: `MixedFunctor.comp F G w h` is the composite at any varity `w` with `h : u ᵥ* V ≤ w`, i.e. `F[G₁, …, Gₙ]|_w`. The coercions of Def 2.1.13 are built into each argument (`argFunctor`), so the varities of the `Gₖ` stay as they are. Where the paper has an equality of varities that does not hold definitionally (`− • − • v = v`), the proofs use the embedding `e_{v,v'}` between the two, which is the identity for each concrete variance. `FExp.interp ξ K` is the functor of `K` at its own varity, as in the paper.
+- Impact: Prop 2.1.16 (`comp_comp`) is stated for any intermediate varities `a ⊒ u ᵥ* V`, `bₖ ⊒ Vₖ ᵥ* W` and any final varity `w` above both computed ones; the paper's statement is the case `a = u ᵥ* V`, `b = V ᵥ* W`, `w = u ᵥ* V ᵥ* W`. Prop 2.1.18 (`interp_subst`) compares `ξ(K[L])` with `ξK[ξL]` taken at the varity of `K[L]`, which equals the computed one by `varity_subst`.
+- Lean: `CPL.MixedFunctor.comp`, `CPL.MixedFunctor.argFunctor`, `CPL.FExp.interp` (CPL/CSL/MixedFunctor.lean); `CPL.MixedFunctor.comp_comp`, `CPL.FExp.interp_subst` (CPL/CSL/MixedFunctorLaws.lean)
 
 ## D3: Functor symbols carry their arity and varity as functions
 

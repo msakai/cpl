@@ -143,7 +143,8 @@ def posEquiv : VarCat C .pos ≌ C where
 /-- `C^−` is Mathlib's opposite category `Cᵒᵖ`. -/
 def negEquivOp : VarCat C .neg ≌ Cᵒᵖ where
   functor := { obj := fun X => Opposite.op (X : C), map := fun f => (f : VHom C .neg _ _).op }
-  inverse := { obj := fun X => (X.unop : VarCat C .neg), map := fun f => (f.unop : VHom C .neg _ _) }
+  inverse :=
+    { obj := fun X => (X.unop : VarCat C .neg), map := fun f => (f.unop : VHom C .neg _ _) }
   unitIso := Iso.refl _
   counitIso := Iso.refl _
   functor_unitIso_comp := fun _ => Category.id_comp _
@@ -196,6 +197,80 @@ def embed (u v : Var) (h : u ≤ v) : VarCat C v ⥤ VarCat C u where
         | (obtain ⟨⟨h₁⟩⟩ := f; obtain ⟨⟨h₂⟩⟩ := g
            change (X : C) = Y at h₁; change (Y : C) = Z at h₂
            subst h₁ h₂; exact (Category.id_comp (obj := C) _).symm)
+
+/-- `e_{v,v}` is the identity. -/
+theorem embed_self (v : Var) : embed (C := C) v v le_rfl = 𝟭 _ := by
+  cases v <;> rfl
+
+/-- Embeddings compose: `e_{u,v} ∘ e_{v,w} = e_{u,w}`. -/
+theorem embed_comp (u v w : Var) (h₁ : v ≤ w) (h₂ : u ≤ v) :
+    embed (C := C) v w h₁ ⋙ embed u v h₂ = embed u w (h₂.trans h₁) := by
+  cases u <;> cases v <;> cases w <;> first | rfl | (exfalso; revert h₁ h₂; decide)
+
+/-- Objects of `C^v` seen as objects of `C^{− • v}`. -/
+def negObj : (v : Var) → VarCat C v → VarCat C (.neg * v)
+  | .pos, X => (X : C)
+  | .neg, X => (X : C)
+  | .free, _ => PUnit.unit
+  | .fixed, X => (X : C)
+
+/-- A morphism of `C^v` is a morphism of `C^{− • v}` in the other direction. -/
+def negMap : (v : Var) → {X Y : VarCat C v} → (X ⟶ Y) → (negObj v Y ⟶ negObj v X)
+  | .pos, _, _, f => (f : VHom C .pos _ _)
+  | .neg, _, _, f => (f : VHom C .neg _ _)
+  | .free, _, _, _ => PUnit.unit
+  | .fixed, _, _, f => ⟨⟨(fixed_eq f).symm⟩⟩
+
+theorem negMap_id : (v : Var) → (X : VarCat C v) → negMap v (𝟙 X) = 𝟙 (negObj v X)
+  | .pos, _ => rfl
+  | .neg, _ => rfl
+  | .free, _ => rfl
+  | .fixed, _ => rfl
+
+theorem negMap_comp : (v : Var) → {X Y Z : VarCat C v} → (f : X ⟶ Y) → (g : Y ⟶ Z) →
+    negMap v (f ≫ g) = negMap v g ≫ negMap v f
+  | .pos, _, _, _, _, _ => rfl
+  | .neg, _, _, _, _, _ => rfl
+  | .free, _, _, _, _, _ => rfl
+  | .fixed, _, _, _, _, _ => fixed_hom_ext _ _
+
+/-- The isomorphism `C^v ≅ (C^{− • v})ᵒᵖ`, as a functor (Prop 2.1.4 with `u = −`, and
+`(C^v)^− = (C^v)ᵒᵖ`). -/
+def negF (v : Var) : VarCat C v ⥤ (VarCat C (.neg * v))ᵒᵖ where
+  obj X := Opposite.op (negObj v X)
+  map f := (negMap v f).op
+  map_id X := by rw [negMap_id]; rfl
+  map_comp f g := by rw [negMap_comp]; rfl
+
+/-- Hagino, Lemma 2.1.15 (1) for `w = −`: `(e_{a,w})^− = e_{−•a,−•w}`. -/
+theorem embed_negF (a w : Var) (h : a ≤ w) (h' : Var.neg * a ≤ Var.neg * w) :
+    embed (C := C) a w h ⋙ negF a = negF w ⋙ (embed _ _ h').op := by
+  cases a <;> cases w <;> rfl
+
+/-- Negating twice is the identity, up to the embedding `C^v → C^{− • − • v}`. -/
+theorem negF_negF (v : Var) (h : Var.neg * (Var.neg * v) ≤ v) :
+    negF (C := C) v ⋙ (negF (.neg * v)).op = embed _ v h ⋙ opOp _ := by
+  cases v <;> rfl
+
+/-- `C^{collapse v}` is discrete: a morphism is an equality. -/
+theorem collapse_hom_eq : (v : Var) → {X Y : VarCat C (Var.collapse v)} → (X ⟶ Y) → X = Y
+  | .fixed, _, _, f => fixed_eq f
+  | .pos, _, _, _ => rfl
+  | .neg, _, _, _ => rfl
+  | .free, _, _, _ => rfl
+
+/-- `C^{collapse v}` has at most one morphism between two objects. -/
+theorem collapse_hom_ext : (v : Var) → {X Y : VarCat C (Var.collapse v)} → (f g : X ⟶ Y) → f = g
+  | .fixed, _, _, f, g => fixed_hom_ext f g
+  | .pos, _, _, _, _ => rfl
+  | .neg, _, _, _, _ => rfl
+  | .free, _, _, _, _ => rfl
+
+omit [Category.{v₁} C] in
+/-- Embedding into `C^{− • c}` after moving to `C^{− • c}` is embedding into `C^c`. -/
+theorem embedObj_negObj (u c : Var) (h₁ : u ≤ Var.neg * c) (h₂ : u ≤ c) (X : VarCat C c) :
+    embedObj u (.neg * c) h₁ (negObj c X) = embedObj u c h₂ X := by
+  cases u <;> cases c <;> first | rfl | (exfalso; revert h₁ h₂; decide)
 
 end VarCat
 

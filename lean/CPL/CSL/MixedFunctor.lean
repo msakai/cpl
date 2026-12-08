@@ -11,19 +11,28 @@ public import Mathlib.Data.Finset.Lattice.Fold
 A mixed variant functor of varity `v₁ … vₙ` on `C` is a functor `C^{v₁} × ⋯ × C^{vₙ} → C`
 (Def 2.1.8). Here it is a Mathlib functor out of the `Pi` category `∀ i, VarCat C (vs i)`.
 
-The paper interprets a closed functorial expression `K` as a functor of varity `varity K`
-(Def 2.1.14 and the definition of `ξ` on `CFE(Γ)`). We interpret `K` at **any** varity `w`
-above `varity K` (`FExp.interp`). Taking a target varity as a parameter, instead of computing
-it in the type, avoids type-level casts between `VarCat C (u • v)` and `VarCat C (v • u)` and
-the like: the variance algebra is only needed in proofs of `≤`. The paper's interpretation is the
-case `w = varity K` (`FExp.interp'`); larger `w` are the coercions `F|_{w}` of Def 2.1.13.
+Main definitions:
 
-The four cases of an argument of variance `u` in `F(E₁, …, Eₖ)` follow Def 2.1.9 and 2.1.14:
+* `MixedFunctor.coerce`: the coercion `F|_{w}` to a larger varity (Def 2.1.13).
+* `MixedFunctor.argFunctor`: `Gᵘ|_{w}`, the functor `C^{w₁} × ⋯ × C^{wₙ} → C^u` that an argument
+  `G` of variance `u` contributes to a composite (Def 2.1.9 and 2.1.14).
+* `MixedFunctor.comp`: the composite `F[G₁, …, Gₙ]` (Def 2.1.14).
+* `FExp.interp`: the functor `ξ(K)` denoted by a closed functorial expression `K`.
+
+`comp` takes the varity `w` of the composite as a parameter, required only to be above the
+varity `u ᵥ* V` computed in Def 2.1.14; this is `F[G₁, …, Gₙ]` followed by a coercion. Working at
+a given target varity, instead of the computed one, avoids type-level casts between `VarCat C v`
+and `VarCat C v'` for `v = v'` that only hold propositionally: the variance algebra is then
+only needed in proofs of `≤`.
+
+The four cases of an argument of variance `u` follow Def 2.1.9 and 2.1.14:
 
 * `u = +`: the argument's functor is used as is;
-* `u = −`: the argument's functor `G` is turned into `G⁻`, using `C^{v • −}` for its inputs;
+* `u = −`: the argument's functor `G` is turned into `G⁻`, using `C^{− • wⱼ}` for its inputs;
 * `u = ⊤`: only the object part of the argument matters (`G^⊤`);
 * `u = ⊥`: the argument is ignored (`G^⊥` goes to the one-point category).
+
+The functor laws (Prop 2.1.16, 2.1.18) are in `CPL.CSL.MixedFunctorLaws`.
 -/
 
 @[expose] public section
@@ -56,17 +65,12 @@ theorem le_vecMul {m n : ℕ} (u : Fin m → Var) (V : Matrix (Fin m) (Fin n) Va
   rw [sum_eq_sup]
   exact Finset.le_sup (f := fun i => u i * V i j) (Finset.mem_univ k)
 
-/-- Collapse a variance to `⊤` or `⊥`: used for arguments of fixed variance, where only the
-positions that a functor really depends on matter. -/
-def collapse : Var → Var
-  | .fixed => .fixed
-  | _ => .free
-
-theorem le_of_pos_mul_le {a b : Var} (h : pos * a ≤ b) : a ≤ b := by revert a b; decide
-theorem le_neg_mul_of_neg_mul_le {a b : Var} (h : neg * a ≤ b) : a ≤ neg * b := by
-  revert a b; decide
-theorem le_collapse_of_fixed_mul_le {a b : Var} (h : fixed * a ≤ b) : a ≤ collapse b := by
-  revert a b; decide
+/-- A vector–matrix product over `Var` is below `w` as soon as each term is. -/
+theorem vecMul_le {m n : ℕ} (u : Fin m → Var) (V : Matrix (Fin m) (Fin n) Var) (w : Fin n → Var)
+    (h : ∀ k j, u k * V k j ≤ w j) : u ᵥ* V ≤ w := fun j => by
+  change ∑ i, u i * V i j ≤ w j
+  rw [sum_eq_sup]
+  exact Finset.sup_le fun k _ => h k j
 
 end Var
 
@@ -76,96 +80,84 @@ namespace VarCat
 def toC (v : Var) (h : 1 ≤ v) : VarCat C v ⥤ C :=
   embed .pos v h ⋙ posEquiv.functor
 
-/-- Objects of `C^v` seen as objects of `C^{− • v}`. -/
-def negObj : (v : Var) → VarCat C v → VarCat C (.neg * v)
-  | .pos, X => (X : C)
-  | .neg, X => (X : C)
-  | .free, _ => PUnit.unit
-  | .fixed, X => (X : C)
-
-/-- A morphism of `C^v` is a morphism of `C^{− • v}` in the opposite direction. -/
-def negMap : (v : Var) → {X Y : VarCat C v} → (X ⟶ Y) → (negObj v Y ⟶ negObj v X)
-  | .pos, _, _, f => (f : VHom C .pos _ _)
-  | .neg, _, _, f => (f : VHom C .neg _ _)
-  | .free, _, _, _ => PUnit.unit
-  | .fixed, _, _, f => ⟨⟨(fixed_eq f).symm⟩⟩
-
-theorem negMap_id : (v : Var) → (X : VarCat C v) → negMap v (𝟙 X) = 𝟙 (negObj v X)
-  | .pos, _ => rfl
-  | .neg, _ => rfl
-  | .free, _ => rfl
-  | .fixed, _ => rfl
-
-theorem negMap_comp : (v : Var) → {X Y Z : VarCat C v} → (f : X ⟶ Y) → (g : Y ⟶ Z) →
-    negMap v (f ≫ g) = negMap v g ≫ negMap v f
-  | .pos, _, _, _, _, _ => rfl
-  | .neg, _, _, _, _, _ => rfl
-  | .free, _, _, _, _, _ => rfl
-  | .fixed, _, _, _, _, _ => fixed_hom_ext _ _
-
-/-- Objects of `C^v` seen in `C^{collapse v}`: only the `⊤` positions are kept. -/
-def collapseObj : (v : Var) → VarCat C v → VarCat C (Var.collapse v)
-  | .fixed, X => X
-  | .pos, _ => PUnit.unit
-  | .neg, _ => PUnit.unit
-  | .free, _ => PUnit.unit
-
-theorem collapseObj_eq : (v : Var) → {X Y : VarCat C v} → (X ⟶ Y) →
-    collapseObj v X = collapseObj v Y
-  | .fixed, _, _, f => fixed_eq f
-  | .pos, _, _, _ => rfl
-  | .neg, _, _, _ => rfl
-  | .free, _, _, _ => rfl
-
 end VarCat
 
 namespace MixedFunctor
 
-variable {n : ℕ}
+variable {n m : ℕ}
 
-/-- The functor `∏ⱼ C^{wⱼ} → (∏ⱼ C^{− • wⱼ})ᵒᵖ`, componentwise `negObj`/`negMap`. -/
-def negPi (w : Fin n → Var) : (∀ j, VarCat C (w j)) ⥤ (∀ j, VarCat C (.neg * w j))ᵒᵖ where
-  obj X := Opposite.op (fun j => VarCat.negObj (w j) (X j))
-  map f := Quiver.Hom.op (fun j => VarCat.negMap (w j) (f j))
-  map_id X := by
-    apply Quiver.Hom.unop_inj
-    funext j
-    exact VarCat.negMap_id (w j) (X j)
-  map_comp f g := by
-    apply Quiver.Hom.unop_inj
-    funext j
-    exact VarCat.negMap_comp (w j) (f j) (g j)
+/-- `e_{v₁,w₁} × ⋯ × e_{vₙ,wₙ}`: the functor along which a functor of varity `V` is coerced to
+varity `w` (Def 2.1.13). -/
+def coerceF (V w : Fin n → Var) (h : V ≤ w) : (∀ j, VarCat C (w j)) ⥤ (∀ j, VarCat C (V j)) :=
+  Functor.pi fun j => VarCat.embed (V j) (w j) (h j)
 
-/-- `G ↦ G⁻` (Def 2.1.9) for an argument of contravariant position: from a functor out of
+/-- Hagino, Def 2.1.13: the coercion `G|_{w}` of a functor of varity `V` to a varity `w ⊒ V`. -/
+def coerce {V : Fin n → Var} (G : MixedFunctor C V) (w : Fin n → Var) (h : V ≤ w) :
+    MixedFunctor C w :=
+  coerceF V w h ⋙ G
+
+/-- `∏ⱼ Dⱼᵒᵖ → (∏ⱼ Dⱼ)ᵒᵖ`. -/
+def piOp (D : Fin n → Type*) [∀ j, Category (D j)] : (∀ j, (D j)ᵒᵖ) ⥤ (∀ j, D j)ᵒᵖ where
+  obj X := Opposite.op fun j => (X j).unop
+  map f := Quiver.Hom.op fun j => (f j).unop
+
+/-- The functor `∏ⱼ C^{wⱼ} → (∏ⱼ C^{− • wⱼ})ᵒᵖ`, componentwise `VarCat.negF`. -/
+def negPi (w : Fin n → Var) : (∀ j, VarCat C (w j)) ⥤ (∀ j, VarCat C (.neg * w j))ᵒᵖ :=
+  Functor.pi (fun j => VarCat.negF (w j)) ⋙ piOp _
+
+/-- `G ↦ G⁻` (Def 2.1.9) for an argument in contravariant position: from a functor out of
 `∏ⱼ C^{− • wⱼ}`, a functor `∏ⱼ C^{wⱼ} → C^−`. -/
 def negate (w : Fin n → Var) (G : MixedFunctor C (fun j => .neg * w j)) :
     (∀ j, VarCat C (w j)) ⥤ VarCat C .neg :=
   negPi w ⋙ G.op ⋙ VarCat.negEquivOp.inverse
 
-/-- `G ↦ G^⊤` (Def 2.1.9) for an argument of fixed-variant position: from a functor out of
-`∏ⱼ C^{collapse wⱼ}`, a functor `∏ⱼ C^{wⱼ} → C^⊤`. -/
-def fix (w : Fin n → Var) (G : MixedFunctor C (fun j => Var.collapse (w j))) :
-    (∀ j, VarCat C (w j)) ⥤ VarCat C .fixed where
-  obj X := (G.obj (fun j => VarCat.collapseObj (w j) (X j)) : C)
-  map f := ⟨⟨congrArg G.obj (funext fun j => VarCat.collapseObj_eq (w j) (f j))⟩⟩
+/-- A functor into `C` out of a category whose morphisms are all equalities, seen as a functor
+into `C^⊤`. -/
+def fixLift {D : Type*} [Category D] (hD : ∀ {X Y : D}, (X ⟶ Y) → X = Y) (G : D ⥤ C) :
+    D ⥤ VarCat C .fixed where
+  obj X := (G.obj X : C)
+  map f := ⟨⟨congrArg G.obj (hD f)⟩⟩
   map_id _ := VarCat.fixed_hom_ext _ _
   map_comp _ _ := VarCat.fixed_hom_ext _ _
+
+/-- `∏ⱼ C^{collapse wⱼ}` is discrete: a morphism is an equality. -/
+theorem collapse_pi_hom_eq (w : Fin n → Var) {X Y : ∀ j, VarCat C (Var.collapse (w j))}
+    (f : X ⟶ Y) : X = Y :=
+  funext fun j => VarCat.collapse_hom_eq (w j) (f j)
+
+/-- `∏ⱼ C^{collapse wⱼ}` has at most one morphism between two objects. -/
+theorem collapse_pi_hom_ext (w : Fin n → Var) {X Y : ∀ j, VarCat C (Var.collapse (w j))}
+    (f g : X ⟶ Y) : f = g :=
+  funext fun j => VarCat.collapse_hom_ext (w j) (f j) (g j)
+
+/-- `G ↦ G^⊤` (Def 2.1.9) for an argument in fixed-variant position: from a functor out of
+`∏ⱼ C^{collapse wⱼ}`, a functor `∏ⱼ C^{wⱼ} → C^⊤`. -/
+def fix (w : Fin n → Var) (G : MixedFunctor C (fun j => Var.collapse (w j))) :
+    (∀ j, VarCat C (w j)) ⥤ VarCat C .fixed :=
+  coerceF _ w (fun j => Var.collapse_le (w j)) ⋙ fixLift (collapse_pi_hom_eq w) G
 
 /-- The constant functor to the one-point category `C^⊥`. -/
 def toFree (D : Type*) [Category D] : D ⥤ VarCat C .free where
   obj _ := PUnit.unit
   map _ := PUnit.unit
 
-/-- The functor `∏ⱼ C^{wⱼ} → C^u` used for an argument of variance `u`: Hagino's
-`Gᵘ|_{w₁ … wₘ}` in Def 2.1.14. `G w' h` gives the argument's functor at any varity `w'` above its
-varity `V`. -/
-def argFunctor (V : Fin n → Var) (G : (w' : Fin n → Var) → V ≤ w' → MixedFunctor C w') :
+/-- The functor `∏ⱼ C^{wⱼ} → C^u` contributed by an argument `G` of varity `V` in a position of
+variance `u`: Hagino's `Gᵘ|_{w₁ … wₙ}` in Def 2.1.14. -/
+def argFunctor {V : Fin n → Var} (G : MixedFunctor C V) :
     (u : Var) → (w : Fin n → Var) → (∀ j, u * V j ≤ w j) →
       (∀ j, VarCat C (w j)) ⥤ VarCat C u
-  | .pos, w, h => G w (fun j => Var.le_of_pos_mul_le (h j)) ⋙ VarCat.posEquiv.inverse
-  | .neg, w, h => negate w (G _ (fun j => Var.le_neg_mul_of_neg_mul_le (h j)))
-  | .fixed, w, h => fix w (G _ (fun j => Var.le_collapse_of_fixed_mul_le (h j)))
+  | .pos, w, h => G.coerce w (fun j => Var.le_of_pos_mul_le (h j)) ⋙ VarCat.posEquiv.inverse
+  | .neg, w, h => negate w (G.coerce _ (fun j => Var.le_neg_mul_of_neg_mul_le (h j)))
+  | .fixed, w, h => fix w (G.coerce _ (fun j => Var.le_collapse_of_fixed_mul_le (h j)))
   | .free, _, _ => toFree _
+
+/-- Hagino, Def 2.1.14: the composite `F[G₁, …, Gₘ]` of a functor `F` of varity `u₁ … uₘ` with
+functors `Gₖ` of varity `Vₖ`, at a varity `w` above `u ᵥ* V`. -/
+def comp {u : Fin m → Var} (F : MixedFunctor C u) {V : Fin m → Fin n → Var}
+    (G : ∀ k, MixedFunctor C (V k)) (w : Fin n → Var) (h : u ᵥ* Matrix.of V ≤ w) :
+    MixedFunctor C w :=
+  Functor.pi' (fun k => argFunctor (G k) (u k) w
+    (fun j => (Var.le_vecMul u (Matrix.of V) k j).trans (h j))) ⋙ F
 
 end MixedFunctor
 
@@ -175,25 +167,21 @@ open MixedFunctor
 
 variable {Γ : FSig} {n : ℕ}
 
-theorem one_le_of_varity_var_le {i : Fin n} {w : Fin n → Var}
-    (h : (var i : FExp Γ n).varity ≤ w) : 1 ≤ w i := by
-  simpa using h i
+theorem one_le_varity_var (i : Fin n) : 1 ≤ (var i : FExp Γ n).varity i := by
+  simp
 
-/-- Hagino, Section 2.1 (the extension of `ξ` to `CFE(Γ)`, via Def 2.1.14): the mixed variant
-functor denoted by a closed functorial expression, given an assignment `ξ` of mixed variant
-functors to the functor symbols. It is defined at any varity `w` above `K.varity`. -/
+/-- Hagino, Section 2.1 (the extension of `ξ` to `CFE(Γ)`): the mixed variant functor `ξ(K)`
+denoted by a closed functorial expression `K`, given an assignment `ξ` of mixed variant functors to
+the functor symbols. A variable `Xᵢ` denotes the projection `Πⁿᵢ`, and
+`ξ(F(E₁, …, Eₖ)) = ξF[ξE₁, …, ξEₖ]`. -/
 def interp (ξ : (F : Γ.Sym) → MixedFunctor C (Γ.varity F)) :
-    (K : FExp Γ n) → (w : Fin n → Var) → K.varity ≤ w → MixedFunctor C w
-  | var i, w, h => Pi.eval _ i ⋙ VarCat.toC (w i) (one_le_of_varity_var_le h)
-  | app F E, w, h =>
-    Functor.pi' (fun k =>
-      argFunctor (E k).varity (fun w' h' => interp ξ (E k) w' h') (Γ.varity F k) w
-        (fun j => (Var.le_vecMul _ _ k j).trans (h j))) ⋙ ξ F
+    (K : FExp Γ n) → MixedFunctor C K.varity
+  | var i => Pi.eval _ i ⋙ VarCat.toC _ (one_le_varity_var i)
+  | app F E => comp (ξ F) (fun k => interp ξ (E k)) _ le_rfl
 
-/-- The interpretation at the expression's own varity, as in the paper. -/
-abbrev interp' (ξ : (F : Γ.Sym) → MixedFunctor C (Γ.varity F)) (K : FExp Γ n) :
-    MixedFunctor C K.varity :=
-  interp ξ K K.varity le_rfl
+@[simp] theorem interp_app (ξ : (F : Γ.Sym) → MixedFunctor C (Γ.varity F)) (F : Γ.Sym)
+    (E : Fin (Γ.arity F) → FExp Γ n) :
+    (app F E).interp ξ = comp (ξ F) (fun k => (E k).interp ξ) _ le_rfl := rfl
 
 end FExp
 

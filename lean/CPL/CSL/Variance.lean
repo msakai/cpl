@@ -144,6 +144,43 @@ theorem mul_le_mul_left' {u v : Var} (h : u ≤ v) (w : Var) : w * u ≤ w * v :
 /-- `− • −  = +`: contravariance twice is covariance. -/
 @[simp] theorem neg_mul_neg : neg * neg = pos := rfl
 
+/-- Collapse a variance to `⊤` or `⊥`: `⊤` stays, everything else becomes `⊥`. An argument of
+fixed variance only sees the `⊤` positions of the functor it is applied to: `C^{collapse v}` is
+the discrete part of `C^v` (Def 2.1.9, `F^⊤`). -/
+def collapse : Var → Var
+  | fixed => fixed
+  | _ => free
+
+theorem collapse_le (v : Var) : collapse v ≤ v := by revert v; decide
+
+theorem collapse_mono {u v : Var} (h : u ≤ v) : collapse u ≤ collapse v := by revert u v; decide
+
+theorem le_of_pos_mul_le {a b : Var} (h : pos * a ≤ b) : a ≤ b := by revert a b; decide
+
+theorem le_neg_mul_of_neg_mul_le {a b : Var} (h : neg * a ≤ b) : a ≤ neg * b := by
+  revert a b; decide
+
+theorem le_collapse_of_fixed_mul_le {a b : Var} (h : fixed * a ≤ b) : a ≤ collapse b := by
+  revert a b; decide
+
+theorem neg_mul_le_collapse_of_fixed_mul_le {a b : Var} (h : fixed * a ≤ b) :
+    neg * a ≤ collapse b := by
+  revert a b; decide
+
+theorem collapse_mul_le {a b c : Var} (h : a * b ≤ c) : collapse a * b ≤ collapse c := by
+  revert a b c; decide
+
+theorem collapse_neg_mul_le (v : Var) : collapse (neg * v) ≤ neg * collapse v := by
+  revert v; decide
+
+theorem le_neg_mul_collapse_of_fixed_mul_le {a b : Var} (h : fixed * a ≤ b) :
+    a ≤ neg * collapse b := by
+  revert a b; decide
+
+theorem neg_mul_neg_mul_le (v : Var) : neg * (neg * v) ≤ v := by revert v; decide
+
+theorem le_neg_mul_neg_mul (v : Var) : v ≤ neg * (neg * v) := by revert v; decide
+
 end Var
 
 end CPL
