@@ -16,11 +16,11 @@ jobs:
       matrix:
         include:
           - ghc: '9.2.8'
-            os: ubuntu-latest
+            os: ubuntu-24.04
             resolver: 'lts-20.26'
             flags: ''
           - ghc: '9.4.8'
-            os: ubuntu-latest
+            os: ubuntu-24.04
             resolver: 'lts-21.25'
             flags: ''
           - ghc: '9.6.7'
