@@ -312,7 +312,7 @@ variable {Γ : FSig} {n m : ℕ}
 
 /-- Hagino, Prop 2.1.18: the functor denoted by `K[L₁, …, Lₙ]` is `ξK[ξL₁, …, ξLₙ]`. Syntactic
 substitution of functorial expressions is composition of the functors they denote. -/
-theorem interp_subst (ξ : (F : Γ.Sym) → MixedFunctor C (Γ.varity F)) (K : FExp Γ n)
+theorem interp_subst (ξ : Γ.Assignment C) (K : FExp Γ n)
     (L : Fin n → FExp Γ m) :
     (K.subst L).interp ξ =
       comp (K.interp ξ) (fun i => (L i).interp ξ) _ (varity_subst K L).ge := by

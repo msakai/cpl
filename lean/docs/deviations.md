@@ -29,12 +29,32 @@ Format for each entry:
 - Impact: Prop 2.1.16 (`comp_comp`) is stated for any intermediate varities `a ⊒ u ᵥ* V`, `bₖ ⊒ Vₖ ᵥ* W` and any final varity `w` above both computed ones; the paper's statement is the case `a = u ᵥ* V`, `b = V ᵥ* W`, `w = u ᵥ* V ᵥ* W`. Prop 2.1.18 (`interp_subst`) compares `ξ(K[L])` with `ξK[ξL]` taken at the varity of `K[L]`, which equals the computed one by `varity_subst`.
 - Lean: `CPL.MixedFunctor.comp`, `CPL.MixedFunctor.argFunctor`, `CPL.FExp.interp` (CPL/CSL/MixedFunctor.lean); `CPL.MixedFunctor.comp_comp`, `CPL.FExp.interp_subst` (CPL/CSL/MixedFunctorLaws.lean)
 
-## D3: Functor symbols carry their arity and varity as functions
+## D3: Signature components are symbol types with domain and codomain functions
 
-- Paper: Def 2.2.1 presents `Γ` as a `Var*`-indexed set.
-- Change: `FSig` has a type of symbols with `arity : Sym → ℕ` and `varity : (F : Sym) → Fin (arity F) → Var`. This is the same data as a `Var*`-indexed set.
-- Impact: none.
-- Lean: `CPL.FSig` (CPL/CSL/FExp.lean)
+- Paper: Def 2.2.1 (pdf page 34). `Γ` is a `Var*`-indexed set; `Δ` is a set indexed by pairs `⟨K, L⟩` of closed functorial expressions; `Ψ` is a set indexed by `⟨⟨K₁, L₁⟩ … ⟨Kₘ, Lₘ⟩, ⟨K, L⟩⟩`, with all the expressions of one symbol having the same number of variables.
+- Problem: none in the paper. Indexing `Δ` by the expressions themselves makes the composite of two signature morphisms a cast (its components land in `Δ''_{τ'σ'K, τ'σ'L}`, and `τ'(σ'K) = (τ'σ')K` holds only propositionally).
+- Change: `Γ` is kept as the paper has it: `FSig.Sym k v` is the set of functor symbols of varity `v : Fin k → Var`, so maps of functor symbols and assignments `ξ` preserve varities by their types. `Δ` and `Ψ` are types of symbols indexed by the number `n` of variables (and the number `m` of premises), with the domains and codomains as functions of the symbol (`CSig.ntDom`, `ntCod`, `facPremDom`, `facPremCod`, `facDom`, `facCod`). A signature morphism maps symbols and satisfies equations between expressions (`CSig.Hom.ntDom_nt`, …). The data is the same as the paper's: `Δ_{K,L}` is `{α : NT n // ntDom α = K ∧ ntCod α = L}`.
+- Impact: none on statements. `CSig` is a category with no casts in composition.
+- Lean: `CPL.FSig`, `CPL.CSig`, `CPL.CSig.Hom` (CPL/CSL/FExp.lean, CPL/CSL/Signature.lean)
+
+## D4: Structure morphisms are stated with `eqToHom`
+
+- Paper: Def 2.3.3 (pdf page 38) requires `T(ξα_{A}) = ζα_{T(A)}` and `T(ξψ_{A}(f)) = ζψ_{T(A)}(T(f))`.
+- Problem: the two sides have types `T(ξK(A)) → T(ξL(A))` and `ζK(T(A)) → ζL(T(A))`. The objects agree by condition (1) of the definition, extended to closed functorial expressions (`FExp.obj_map`), but only propositionally.
+- Change: conditions (2) and (3) compose the right-hand sides with `eqToHom` along `FExp.obj_map`.
+- Impact: none on meaning.
+- Lean: `CPL.CStruct.Hom` (CPL/CSL/Structure.lean)
+
+## D5: Annotated expressions and their typing
+
+- Paper: Def 2.4.1, 2.4.5 (pdf pages 39–40). Annotations are arbitrary closed functorial expressions; typing is a set of rules.
+- Problem: rule (5) for a fixed-variant (`⊤`) argument reads "`I : Kᵢ → Kᵢ` if `vᵢ` is `⊤`", which leaves open whether `eᵢ` itself must be `I`.
+- Change:
+  - `AExp S V l` has annotations of a fixed number `l` of variables. The typing rules force this in the paper as well: every expression in a derivation of `ρ ⊢ e : K → L` has the number of variables of `K` and `L`, which is also what the denotation (Def 2.4.10) needs.
+  - Typing is extrinsic: `AExp.HasType ρ e K L` is an inductive `Prop` over raw annotated expressions (`PLAN.md` §2.3-3).
+  - Rule (5) for `vᵢ = ⊤` requires `eᵢ = I[Kᵢ]` (and then `Lᵢ = Kᵢ`). This is the only reading under which `F(e₁, …, eₙ)` has a denotation, because `C^⊤` has only identities.
+- Impact: none on statements; types are unique (`AExp.HasType.unique`) because each rule determines the type from the expression.
+- Lean: `CPL.AExp`, `CPL.AExp.HasType`, `CPL.AExp.type` (CPL/CSL/Exp.lean)
 
 ## Candidates (to be confirmed when the relevant phase is reached)
 

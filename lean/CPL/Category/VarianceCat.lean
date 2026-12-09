@@ -273,6 +273,75 @@ theorem embedObj_negObj (u c : Var) (h₁ : u ≤ Var.neg * c) (h₂ : u ≤ c) 
     embedObj u (.neg * c) h₁ (negObj c X) = embedObj u c h₂ X := by
   cases u <;> cases c <;> first | rfl | (exfalso; revert h₁ h₂; decide)
 
+omit [Category.{v₁} C] in
+/-- Embeddings compose, on objects. -/
+theorem embedObj_embedObj (u v w : Var) (h₁ : u ≤ v) (h₂ : v ≤ w) (X : VarCat C w) :
+    embedObj u v h₁ (embedObj v w h₂ X) = embedObj u w (h₁.trans h₂) X := by
+  cases u <;> cases v <;> cases w <;> first | rfl | (exfalso; revert h₁ h₂; decide)
+
+/-- An object of `C` as an object of `C^v` (the image under `e_{v,⊤}`; the unique object for
+`v = ⊥`). -/
+def ofC (v : Var) (X : C) : VarCat C v := embedObj v .fixed le_top X
+
+omit [Category.{v₁} C] in
+@[simp] theorem embedObj_ofC (u v : Var) (h : u ≤ v) (X : C) :
+    embedObj u v h (ofC v X) = ofC u X :=
+  embedObj_embedObj u v .fixed h le_top X
+
+omit [Category.{v₁} C] in
+@[simp] theorem negObj_ofC (v : Var) (X : C) : negObj v (ofC v X) = ofC (.neg * v) X := by
+  cases v <;> rfl
+
+section map
+
+universe v₂ u₂ v₃ u₃
+
+variable {D : Type u₂} [Category.{v₂} D] {E : Type u₃} [Category.{v₃} E]
+
+/-- `T^v : C^v → D^v` for a functor `T : C → D`, on objects. -/
+def mapObj (T : C ⥤ D) : (v : Var) → VarCat C v → VarCat D v
+  | .pos, X => T.obj X
+  | .neg, X => T.obj X
+  | .free, _ => PUnit.unit
+  | .fixed, X => T.obj X
+
+/-- `T^v : C^v → D^v` for a functor `T : C → D`, on morphisms. -/
+def mapHom (T : C ⥤ D) : (v : Var) → {X Y : VarCat C v} → (X ⟶ Y) →
+    (mapObj T v X ⟶ mapObj T v Y)
+  | .pos, _, _, f => T.map (homPos f)
+  | .neg, _, _, f => T.map (homNeg f)
+  | .free, _, _, _ => PUnit.unit
+  | .fixed, _, _, f => ⟨⟨congrArg T.obj (fixed_eq f)⟩⟩
+
+/-- `T^v : C^v → D^v` for a functor `T : C → D` (used in Hagino, Def 2.3.3). -/
+def map (T : C ⥤ D) (v : Var) : VarCat C v ⥤ VarCat D v where
+  obj := mapObj T v
+  map := mapHom T v
+  map_id := by
+    cases v <;> intro X
+    · exact T.map_id (X := (X : C))
+    · exact T.map_id (X := (X : C))
+    · rfl
+    · rfl
+  map_comp := by
+    cases v <;> intro X Y Z f g
+    · exact T.map_comp (X := (X : C)) (Y := (Y : C)) (Z := (Z : C)) f g
+    · exact T.map_comp (X := (Z : C)) (Y := (Y : C)) (Z := (X : C)) g f
+    · rfl
+    · exact fixed_hom_ext _ _
+
+theorem map_id (v : Var) : map (𝟭 C) v = 𝟭 _ := by
+  cases v <;> rfl
+
+theorem map_comp (T : C ⥤ D) (T' : D ⥤ E) (v : Var) : map (T ⋙ T') v = map T v ⋙ map T' v := by
+  cases v <;> rfl
+
+@[simp] theorem map_obj_ofC (T : C ⥤ D) (v : Var) (X : C) :
+    (map T v).obj (ofC v X) = ofC v (T.obj X) := by
+  cases v <;> rfl
+
+end map
+
 end VarCat
 
 end CPL

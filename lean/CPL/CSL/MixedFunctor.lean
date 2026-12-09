@@ -161,6 +161,11 @@ def comp {u : Fin m → Var} (F : MixedFunctor C u) {V : Fin m → Fin n → Var
 
 end MixedFunctor
 
+/-- An assignment of a mixed variant functor of varity `v` to each functor symbol of varity `v`
+(Hagino, Def 2.3.1(1)). -/
+abbrev FSig.Assignment (Γ : FSig) (C : Type u₁) [Category.{v₁} C] : Type _ :=
+  ∀ ⦃k : ℕ⦄ ⦃v : Fin k → Var⦄, Γ.Sym k v → MixedFunctor C v
+
 namespace FExp
 
 open MixedFunctor
@@ -174,13 +179,12 @@ theorem one_le_varity_var (i : Fin n) : 1 ≤ (var i : FExp Γ n).varity i := by
 denoted by a closed functorial expression `K`, given an assignment `ξ` of mixed variant functors to
 the functor symbols. A variable `Xᵢ` denotes the projection `Πⁿᵢ`, and
 `ξ(F(E₁, …, Eₖ)) = ξF[ξE₁, …, ξEₖ]`. -/
-def interp (ξ : (F : Γ.Sym) → MixedFunctor C (Γ.varity F)) :
-    (K : FExp Γ n) → MixedFunctor C K.varity
+def interp (ξ : Γ.Assignment C) : (K : FExp Γ n) → MixedFunctor C K.varity
   | var i => Pi.eval _ i ⋙ VarCat.toC _ (one_le_varity_var i)
   | app F E => comp (ξ F) (fun k => interp ξ (E k)) _ le_rfl
 
-@[simp] theorem interp_app (ξ : (F : Γ.Sym) → MixedFunctor C (Γ.varity F)) (F : Γ.Sym)
-    (E : Fin (Γ.arity F) → FExp Γ n) :
+@[simp] theorem interp_app (ξ : Γ.Assignment C) {k : ℕ} {v : Fin k → Var} (F : Γ.Sym k v)
+    (E : Fin k → FExp Γ n) :
     (app F E).interp ξ = comp (ξ F) (fun k => (E k).interp ξ) _ le_rfl := rfl
 
 end FExp

@@ -25,3 +25,18 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | `CFE(Γ)`, `ξ` on `CFE(Γ)` (Section 2.1) | `CPL.FSig`, `CPL.FExp`, `CPL.FExp.interp` | CPL/CSL/FExp.lean, CPL/CSL/MixedFunctor.lean | proved | de Bruijn variables `Fin n` |
 | Prop 2.1.16, 2.1.18 (varity part) | `CPL.FExp.varity_subst` | CPL/CSL/FExp.lean | proved | the varity of `K[L]` is `varity K ᵥ* (varity Lᵢ)ᵢ` |
 | Prop 2.1.18 | `CPL.FExp.interp_subst` | CPL/CSL/MixedFunctorLaws.lean | proved | `ξ(K[L]) = ξK[ξL]` |
+| Def 2.2.1 | `CPL.CSig`, `CPL.FSig` | CPL/CSL/Signature.lean, CPL/CSL/FExp.lean | proved | symbols with domain/codomain functions; see D3 |
+| Ex 2.2.2 | `CPL.Examples.CCC.sig` | CPL/Examples/CCC.lean | proved | Figure 2.1 |
+| Prop 2.2.3 | `CPL.CSig.ofEquational`, `CPL.EqSig.opsEquiv` | CPL/CSL/Signature.lean | proved | the natural transformations `prod(s₁, …, sₙ) →· s` are the operations `s₁ … sₙ → s` |
+| Def 2.2.4 | `CPL.CSig.Hom`, `CPL.FSig.Hom`, `CPL.FExp.rename` | CPL/CSL/Signature.lean | proved | |
+| Def 2.2.5 | `CPL.CSig.instLargeCategory` | CPL/CSL/Signature.lean | proved | |
+| Def 2.3.1 | `CPL.CStruct`, `CPL.CSig.Assignment`, `CPL.FExp.obj` | CPL/CSL/Structure.lean | proved | `FExp.obj ξ K A` is `ξK(A₁, …, Aₙ)` |
+| Def 2.3.3 | `CPL.CStruct.Hom`, `CPL.VarCat.map`, `CPL.FExp.obj_map` | CPL/CSL/Structure.lean, CPL/Category/VarianceCat.lean | proved | conditions (2), (3) up to `eqToHom`; see D4 |
+| Def 2.3.4 | `CPL.CStruct.instCategory` | CPL/CSL/Structure.lean | proved | `CMod(S)` |
+| Prop 2.1.18 (objects) | `CPL.FExp.obj_subst` | CPL/CSL/Structure.lean | proved | `ξ(K[L])(A) = ξK(ξL(A))` |
+| Def 2.4.1 | `CPL.Exp`, `CPL.AExp`, `CPL.AExp.skeleton` | CPL/CSL/Exp.lean | proved | annotations of a fixed number of variables; see D5 |
+| Def 2.4.2, 2.4.3 | `CPL.FExp.MoreGeneral`, `CPL.FExp.Unifiable` | CPL/CSL/Exp.lean | proved | definitions only |
+| Def 2.4.5 | `CPL.AExp.HasType`, `CPL.AExp.type` | CPL/CSL/Exp.lean | proved | extrinsic typing; types are unique (`HasType.unique`); see D5 |
+| Def 2.4.6 | `CPL.AExp.subst`, `CPL.AExp.MoreGeneral` | CPL/CSL/Exp.lean | proved | |
+| Prop 2.4.7 | `CPL.AExp.HasType.subst` | CPL/CSL/Exp.lean | proved | |
+| Ex 2.4.11 (typing) | `CPL.Examples.CCC.e_hasType` | CPL/Examples/CCC.lean | proved | the type of the most general annotation of `ev ∘ pair(f, π₂)` |
