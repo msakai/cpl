@@ -31,7 +31,8 @@ def Γ : FSig where
 
 /-- `λ(X, Y). H(G(X, Y), F(X))`. -/
 def K : FExp Γ 2 :=
-  .app (show Γ.Sym from .H) ![.app (show Γ.Sym from .G) ![.var 0, .var 1], .app (show Γ.Sym from .F) ![.var 0]]
+  .app (show Γ.Sym from .H)
+    ![.app (show Γ.Sym from .G) ![.var 0, .var 1], .app (show Γ.Sym from .F) ![.var 0]]
 
 /-- Hagino, Example 2.1.17: `λ(X, Y). H(G(X, Y), F(X))` is fixed-variant in `X` and
 contravariant in `Y`. -/
@@ -70,7 +71,8 @@ example : K2.varity = ![.fixed, .neg] := by decide
 
 /-- The interpretation computes the expected object, definitionally. -/
 example (A B : Type) :
-    (K2.interp ξ (fun _ => .fixed) (by decide)).obj (fun i : Fin 2 => (![A, B] i : Type)) =
+    ((K2.interp ξ).coerce (fun _ => .fixed) (by decide)).obj
+        (fun i : Fin 2 => (![A, B] i : Type)) =
       ((A × B) → A) := rfl
 
 end CPL.Examples.FunctorialCalculus
