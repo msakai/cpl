@@ -1,6 +1,6 @@
 module
 
-public import CPL.CSL.Exp
+public import CPL.CSL.Denotation
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Tactic.FinCases
 
@@ -8,7 +8,8 @@ public import Mathlib.Tactic.FinCases
 # The CSL signature of cartesian closed categories (Hagino, Example 2.2.2)
 
 * The signature of Example 2.2.2 (Figure 2.1).
-* The most general annotated expression of `ev ∘ pair(f, π₂)` and its type (Example 2.4.11).
+* The most general annotated expression of `ev ∘ pair(f, π₂)`, its type and its denotation
+  (Example 2.4.11).
 -/
 
 @[expose] public section
@@ -93,7 +94,7 @@ def facCod : {n m : ℕ} → Fac n m → FExp Γ n
   | _, _, .curry => expE X Y
 
 /-- Hagino, Example 2.2.2 (Figure 2.1): the CSL signature for cartesian closed categories. -/
-def sig : CSig := ⟨Γ, NT, ntDom, ntCod, Fac, facPremDom, facPremCod, facDom, facCod⟩
+abbrev sig : CSig := ⟨Γ, NT, ntDom, ntCod, Fac, facPremDom, facPremCod, facDom, facCod⟩
 
 /-! ### Example 2.4.11 -/
 
@@ -134,4 +135,61 @@ theorem e_hasType : HasType ρ e (prodE X Y) Z := by
     Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] at hev hpair
   exact .comp hev hpair
 
+/-! ### The denotation of `ev ∘ pair(f, π₂)` (Example 2.4.11) -/
+
+open CategoryTheory
+
+/-- `ξ(prod(E₁, E₂))(A) = ξprod(ξE₁(A), ξE₂(A))`. -/
+theorem obj_prodE {D : Type} [Category D] (ζ : Γ.Assignment D) {n : ℕ} (E₁ E₂ : FExp Γ n)
+    (A : Fin n → D) :
+    (prodE E₁ E₂).obj ζ A =
+      (ζ FS.prod).obj (fun k => VarCat.ofC _ (![E₁.obj ζ A, E₂.obj ζ A] k)) :=
+  (FExp.obj_app _ _ _ _).trans
+    (congrArg (ζ FS.prod).obj (funext fun k => by fin_cases k <;> rfl))
+
+/-- `ξ(exp(E₁, E₂))(A) = ξexp(ξE₁(A), ξE₂(A))`. -/
+theorem obj_expE {D : Type} [Category D] (ζ : Γ.Assignment D) {n : ℕ} (E₁ E₂ : FExp Γ n)
+    (A : Fin n → D) :
+    (expE E₁ E₂).obj ζ A =
+      (ζ FS.exp).obj (fun k => VarCat.ofC _ (![E₁.obj ζ A, E₂.obj ζ A] k)) :=
+  (FExp.obj_app _ _ _ _).trans
+    (congrArg (ζ FS.exp).obj (funext fun k => by fin_cases k <;> rfl))
+
+/-- Proves the equalities of objects for the `eqToHom`s in `e_den`. -/
+macro "ccc_obj" : tactic => `(tactic| first
+  | rfl
+  | simp [sig, ntDom, ntCod, facPremDom, facPremCod, facDom, facCod, ρ, prodE_subst, expE_subst,
+      FExp.obj_subst, obj_prodE, obj_expE])
+
+variable {C : Type} [Category C] (ξ : sig.Assignment C) (ω : MorAssignment ξ ρ) (A : Fin 3 → C)
+
+/-- Hagino, Example 2.4.11: for objects `A, B, C` (here `A 0, A 1, A 2`) and
+`ω(f, A, B, C) : ξprod(A, B) → ξexp(B, C)`, the denotation of `ev ∘ pair(f, π₂)` is
+`ξev_{B,C} ∘ ξpair_{ξexp(B,C), B, ξprod(A,B)}(ω(f, A, B, C), ξπ₂_{A,B})`, up to the `eqToHom`s
+between the objects `ξK(A)` computed in different ways. -/
+theorem e_den : den ξ ω A e _ _ e_hasType =
+    eqToHom (by ccc_obj) ≫
+      ξ.fac (n := 3) (m := 2) Fac.pair ![(expE Y Z).obj ξ.fn A, A 1, (prodE X Y).obj ξ.fn A]
+        (fun i => match i with
+          | 0 => eqToHom (by ccc_obj) ≫ ω .f A ≫ eqToHom (by ccc_obj)
+          | 1 => eqToHom (by ccc_obj) ≫ ξ.nt (n := 2) NT.snd ![A 0, A 1] ≫ eqToHom (by ccc_obj)) ≫
+      eqToHom (by ccc_obj) ≫ ξ.nt (n := 2) NT.ev ![A 1, A 2] ≫ eqToHom (by ccc_obj) := by
+  simp only [e, den]
+  have h₁ : (fun j => FExp.obj ξ.fn (![(Y : FExp Γ 3), Z] j) A) = ![A 1, A 2] :=
+    funext fun j => by fin_cases j <;> simp
+  have h₂ : (fun j => FExp.obj ξ.fn (![expE (Y : FExp Γ 3) Z, Y, prodE X Y] j) A) =
+      ![FExp.obj ξ.fn (expE Y Z) A, A 1, FExp.obj ξ.fn (prodE X Y) A] :=
+    funext fun j => by fin_cases j <;> simp
+  rw [ξ.nt_congr NT.ev h₁, ξ.fac_congr Fac.pair h₂]
+  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+  congr 2
+  refine congrArg (ξ.fac _ _) (funext fun i => ?_)
+  fin_cases i
+  · simp only [Fin.zero_eta, Matrix.cons_val_zero, den]
+    simp
+  · have h₃ : (fun j => FExp.obj ξ.fn (![(X : FExp Γ 3), Y] j) A) = ![A 0, A 1] :=
+      funext fun j => by fin_cases j <;> simp
+    simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero, den]
+    rw [ξ.nt_congr NT.snd h₃]
+    simp
 end CPL.Examples.CCC

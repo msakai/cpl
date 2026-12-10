@@ -39,4 +39,6 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 2.4.5 | `CPL.AExp.HasType`, `CPL.AExp.type` | CPL/CSL/Exp.lean | proved | extrinsic typing; types are unique (`HasType.unique`); see D5 |
 | Def 2.4.6 | `CPL.AExp.subst`, `CPL.AExp.MoreGeneral` | CPL/CSL/Exp.lean | proved | |
 | Prop 2.4.7 | `CPL.AExp.HasType.subst` | CPL/CSL/Exp.lean | proved | |
+| Def 2.4.10 | `CPL.AExp.den`, `CPL.AExp.MorAssignment`; clauses `CPL.AExp.den_id`, `den_comp`, `den_nt`, `den_fac`, `den_fn`, `den_var` | CPL/CSL/Denotation.lean | proved | defined for every typing derivation; well-definedness (Prop 2.1.18) appears as `eqToHom` along `FExp.obj_subst`/`FExp.obj_app` |
 | Ex 2.4.11 (typing) | `CPL.Examples.CCC.e_hasType` | CPL/Examples/CCC.lean | proved | the type of the most general annotation of `ev ∘ pair(f, π₂)` |
+| Ex 2.4.11 (denotation) | `CPL.Examples.CCC.e_den` | CPL/Examples/CCC.lean | proved | in any structure of the CCC signature, up to `eqToHom` |
