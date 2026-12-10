@@ -56,6 +56,22 @@ Format for each entry:
 - Impact: none on statements; types are unique (`AExp.HasType.unique`) because each rule determines the type from the expression.
 - Lean: `CPL.AExp`, `CPL.AExp.HasType`, `CPL.AExp.type` (CPL/CSL/Exp.lean)
 
+## D6: Sentences are equations between annotated expressions
+
+- Paper: Def 2.5.1, 2.5.2 (pdf page 45). A conditional equation is a sequence of pairs of expressions `e ∈ Exp(Γ, Δ, Ψ)`, typed through their most general annotations (Def 2.4.9, Prop 2.4.8).
+- Change: the sides of an equation are annotated expressions `AExp S V l` typed in a common environment `ρ` (`CPL.TEq`, `CPL.CEq`). Every typable expression has a most general annotation (Prop 2.4.8), so the paper's equations are the special case where each side is a most general annotation; the existence of these annotations (step 2i) is not needed to state or use the equations.
+- Also: a morphism variable assignment `ω` is taken at the fixed objects `A₁, …, Aₗ` (`CPL.AExp.MorAssignment ξ ρ A`). The denotation at `A` only uses `ω` at `A`, and satisfaction quantifies over both `A` and `ω`, so this is equivalent to the paper's assignments `ω(f, A₁, …, Aₗ)`.
+- Impact: none on meaning. Instances `(e[K₁, …, Kₗ])[e''/f]` of Def 2.6.5 (6) are directly annotated expressions.
+- Lean: `CPL.TEq`, `CPL.CEq`, `CPL.CSig.Assignment.Satisfies` (CPL/CSL/Sentence.lean)
+
+## D7: Typos in equations 9 and 11 of Example 2.5.3
+
+- Paper: Example 2.5.3 (pdf page 46), equations 9 `ev ∘ curry(prod(f, I)) = f` and 11 `exp(f, g) = curry(g ∘ eval ∘ prod(f, I))`.
+- Problem: neither is typable with the signature of Example 2.2.2, where `ev : prod(exp(X, Y), X) →· Y`. In 9, `curry(prod(f, I))` has codomain `exp(X, prod(…, X))`, not a product. In 11, `f : Z → X` must act on the second component of `prod(exp(X, Y), Z)`.
+- Change: 9 is `ev ∘ prod(curry(f), I) = f` and 11 is `exp(f, g) = curry(g ∘ ev ∘ prod(I, f))` (`eval` is `ev`). These are the standard CCC equations.
+- Impact: none; Example 2.5.3 is an illustration.
+- Lean: `CPL.Examples.CCC.eq9`, `CPL.Examples.CCC.eq11` (CPL/Examples/CCCTheory.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
 - **Def 2.6.5 / Prop 2.6.8** (pdf pages 47–48): the congruence ≡ that defines the free category has no functor laws (F(I) = I, F(e∘e′) = F(e)∘F(e′)). For a general CSL theory, ξF may then fail to be a functor. Options: add the functor laws to ≡, or assume Θ contains them. For theories coming from CDT declarations, the laws should follow from LFEQ/RFEQ and uniqueness (LCEQ/RCEQ).

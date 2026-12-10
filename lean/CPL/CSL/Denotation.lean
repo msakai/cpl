@@ -18,7 +18,7 @@ subexpressions come from `AExp.type`, and are identified with the ones of a typi
 Main definitions:
 
 * `AExp.MorAssignment ξ ρ`: morphism variable assignments `ω`.
-* `AExp.den ξ ω A e K L h`: the denotation `(ξe)_{A₁, …, Aₗ}` (Def 2.4.10).
+* `AExp.den ξ A ω e K L h`: the denotation `(ξe)_{A₁, …, Aₗ}` (Def 2.4.10).
 
 Main results:
 
@@ -36,13 +36,12 @@ universe v₁ u₁
 
 variable {C : Type u₁} [Category.{v₁} C]
 
-/-- A morphism `g(v.src a b) → g(v.tgt a b)` of `C` as a morphism `g(a) → g(b)` of `C^v`: the
-morphism itself for `v = +`, its opposite for `v = −`, the unique morphism for `v = ⊥`, and the
-identity for `v = ⊤` (where `g(a) = g(b)` is required). This is how the denotations of the arguments
-of `F(e₁, …, eₖ)` are passed to `ξF` (Hagino, Def 2.4.10 (5)). -/
-def Var.toVHom {α : Type*} (g : α → C) : (v : Var) → (a b : α) →
-    (g (v.src a b) ⟶ g (v.tgt a b)) → (v = .fixed → g a = g b) →
-      (VarCat.ofC v (g a) ⟶ VarCat.ofC v (g b))
+/-- A morphism `v.src X Y → v.tgt X Y` of `C` as a morphism `X → Y` of `C^v`: the morphism itself
+for `v = +`, its opposite for `v = −`, the unique morphism for `v = ⊥`, and the identity for
+`v = ⊤` (where `X = Y` is required). This is how the denotations of the arguments of
+`F(e₁, …, eₖ)` are passed to `ξF` (Hagino, Def 2.4.10 (5)). -/
+def VarCat.ofHom : (v : Var) → {X Y : C} → (v.src X Y ⟶ v.tgt X Y) → (v = .fixed → X = Y) →
+    (VarCat.ofC v X ⟶ VarCat.ofC v Y)
   | .pos, _, _, f, _ => f
   | .neg, _, _, f, _ => f
   | .free, _, _, _, _ => PUnit.unit
@@ -127,10 +126,11 @@ theorem fn_inv {k : ℕ} {v : Fin k → Var} {F : S.Γ.Sym k v} {es : Fin k → 
 
 end HasType
 
-/-- A morphism variable assignment `ω` for `ρ` in `⟨C, ξ⟩`: a morphism
-`ω(f, A₁, …, Aₗ) : ξK'(A) → ξL'(A)` for each `f` with `ρ(f) = K' → L'` (Hagino, Def 2.4.10). -/
-abbrev MorAssignment (ξ : S.Assignment C) (ρ : Ctx S V l) : Type _ :=
-  ∀ (f : V) (A : Fin l → C), (ρ f).1.obj ξ.fn A ⟶ (ρ f).2.obj ξ.fn A
+/-- A morphism variable assignment `ω` for `ρ` in `⟨C, ξ⟩` at objects `A₁, …, Aₗ`: a morphism
+`ω(f, A₁, …, Aₗ) : ξK'(A) → ξL'(A)` for each `f` with `ρ(f) = K' → L'` (Hagino, Def 2.4.10).
+The denotation at `A` only uses `ω` at `A`, so the assignment is taken at fixed objects. -/
+abbrev MorAssignment (ξ : S.Assignment C) (ρ : Ctx S V l) (A : Fin l → C) : Type _ :=
+  ∀ f : V, (ρ f).1.obj ξ.fn A ⟶ (ρ f).2.obj ξ.fn A
 
 /-- `ξF(f₁, …, fₖ)` for `F(e₁, …, eₖ) : F[K₁, …, Kₖ] → F[L₁, …, Lₖ]`, given the morphisms
 `fᵢ : ξKᵢ(A) →^{vᵢ} ξLᵢ(A)` (Hagino, Def 2.4.10 (5)). -/
@@ -140,19 +140,20 @@ def denFn (ξ : S.Assignment C) (A : Fin l → C) {k : ℕ} {v : Fin k → Var} 
     (hfix : ∀ i, v i = .fixed → Ks i = Ls i) :
     (FExp.app F Ks).obj ξ.fn A ⟶ (FExp.app F Ls).obj ξ.fn A :=
   eqToHom (FExp.obj_app _ _ _ _) ≫
-    (ξ.fn F).map (fun i => Var.toVHom (FExp.obj ξ.fn · A) (v i) (Ks i) (Ls i)
-      (f i)
+    (ξ.fn F).map (fun i => VarCat.ofHom (v i) (X := (Ks i).obj ξ.fn A) (Y := (Ls i).obj ξ.fn A)
+      (eqToHom (Var.src_map (FExp.obj ξ.fn · A) _ _ _).symm ≫ f i ≫
+        eqToHom (Var.tgt_map (FExp.obj ξ.fn · A) _ _ _))
       (fun hv => congrArg (FExp.obj ξ.fn · A) (hfix i hv))) ≫
     eqToHom (FExp.obj_app _ _ _ _).symm
 
 /-- Hagino, Def 2.4.10: the denotation `(ξe)_{A₁, …, Aₗ} : ξK(A) → ξL(A)` of an annotated
 expression `e` with `ρ ⊢ e : K → L`, under the morphism variable assignment `ω`. -/
-def den (ξ : S.Assignment C) {ρ : Ctx S V l} (ω : MorAssignment ξ ρ) (A : Fin l → C) :
+def den (ξ : S.Assignment C) {ρ : Ctx S V l} (A : Fin l → C) (ω : MorAssignment ξ ρ A) :
     (e : AExp S V l) → (K L : FExp S.Γ l) → HasType ρ e K L →
       (K.obj ξ.fn A ⟶ L.obj ξ.fn A)
   | .id _, _, _, h => eqToHom (congrArg (FExp.obj ξ.fn · A) h.id_inv)
   | .comp e₁ e₂, K, L, h =>
-    den ξ ω A e₂ K (e₁.type ρ).1 h.comp_inv.2 ≫ den ξ ω A e₁ (e₁.type ρ).1 L h.comp_inv.1
+    den ξ A ω e₂ K (e₁.type ρ).1 h.comp_inv.2 ≫ den ξ A ω e₁ (e₁.type ρ).1 L h.comp_inv.1
   | .nt α Ks, _, _, h =>
     eqToHom ((congrArg (FExp.obj ξ.fn · A) h.nt_inv.1).trans (FExp.obj_subst _ _ _ _)) ≫
       ξ.nt α (fun j => (Ks j).obj ξ.fn A) ≫
@@ -160,40 +161,45 @@ def den (ξ : S.Assignment C) {ρ : Ctx S V l} (ω : MorAssignment ξ ρ) (A : F
   | .fac ψ Ks es, _, _, h =>
     eqToHom ((congrArg (FExp.obj ξ.fn · A) h.fac_inv.1).trans (FExp.obj_subst _ _ _ _)) ≫
       ξ.fac ψ (fun j => (Ks j).obj ξ.fn A) (fun i =>
-        eqToHom (FExp.obj_subst _ _ _ _).symm ≫ den ξ ω A (es i) _ _ (h.fac_inv.2.2 i) ≫
+        eqToHom (FExp.obj_subst _ _ _ _).symm ≫ den ξ A ω (es i) _ _ (h.fac_inv.2.2 i) ≫
           eqToHom (FExp.obj_subst _ _ _ _)) ≫
       eqToHom ((congrArg (FExp.obj ξ.fn · A) h.fac_inv.2.1).trans (FExp.obj_subst _ _ _ _)).symm
   | @AExp.fn _ _ _ _ v F es, _, _, h =>
     eqToHom (congrArg (FExp.obj ξ.fn · A) h.fn_inv.1) ≫
       denFn ξ A F (HasType.fnDom ρ v es) (HasType.fnCod ρ v es)
-        (fun i => den ξ ω A (es i) _ _ (h.fn_inv.2.2.1 i)) h.fn_inv.2.2.2 ≫
+        (fun i => den ξ A ω (es i) _ _ (h.fn_inv.2.2.1 i)) h.fn_inv.2.2.2 ≫
       eqToHom (congrArg (FExp.obj ξ.fn · A) h.fn_inv.2.1).symm
-  | .var f, _, _, h => eqToHom (by cases h; rfl) ≫ ω f A ≫ eqToHom (by cases h; rfl)
+  | .var f, _, _, h => eqToHom (by cases h; rfl) ≫ ω f ≫ eqToHom (by cases h; rfl)
 
-variable (ξ : S.Assignment C) {ρ : Ctx S V l} (ω : MorAssignment ξ ρ) (A : Fin l → C)
+variable (ξ : S.Assignment C) {ρ : Ctx S V l} (A : Fin l → C) (ω : MorAssignment ξ ρ A)
 
 /-- The denotation depends on the typing only through its domain and codomain. -/
 theorem den_congr {e : AExp S V l} {K L K' L' : FExp S.Γ l} (h : HasType ρ e K L)
     (hK : K = K') (hL : L = L') :
-    den ξ ω A e K L h =
-      eqToHom (congrArg (FExp.obj ξ.fn · A) hK) ≫ den ξ ω A e K' L' (hK ▸ hL ▸ h) ≫
+    den ξ A ω e K L h =
+      eqToHom (congrArg (FExp.obj ξ.fn · A) hK) ≫ den ξ A ω e K' L' (hK ▸ hL ▸ h) ≫
         eqToHom (congrArg (FExp.obj ξ.fn · A) hL).symm := by
   subst hK hL; simp
 
+/-- Equal expressions have equal denotations. -/
+theorem den_eq_of_eq {e e' : AExp S V l} (he : e = e') {K L : FExp S.Γ l} (h : HasType ρ e K L)
+    (h' : HasType ρ e' K L) : den ξ A ω e K L h = den ξ A ω e' K L h' := by
+  subst he; rfl
+
 /-- Hagino, Def 2.4.10 (1): `(ξI[K])_A = I_{ξK(A)}`. -/
-@[simp] theorem den_id (K : FExp S.Γ l) : den ξ ω A (.id K) K K (.id K) = 𝟙 _ := rfl
+@[simp] theorem den_id (K : FExp S.Γ l) : den ξ A ω (.id K) K K (.id K) = 𝟙 _ := rfl
 
 /-- Hagino, Def 2.4.10 (2): `(ξ(e₁ ∘ e₂))_A = (ξe₁)_A ∘ (ξe₂)_A`. -/
 theorem den_comp {e₁ e₂ : AExp S V l} {K M L : FExp S.Γ l} (h₁ : HasType ρ e₁ M L)
     (h₂ : HasType ρ e₂ K M) :
-    den ξ ω A (.comp e₁ e₂) K L (.comp h₁ h₂) = den ξ ω A e₂ K M h₂ ≫ den ξ ω A e₁ M L h₁ := by
+    den ξ A ω (.comp e₁ e₂) K L (.comp h₁ h₂) = den ξ A ω e₂ K M h₂ ≫ den ξ A ω e₁ M L h₁ := by
   have hM : (e₁.type ρ).1 = M := (congrArg Prod.fst h₁.eq_type).symm
   subst hM
   rfl
 
 /-- Hagino, Def 2.4.10 (3): `(ξα[K₁, …, Kₙ])_A = ξα_{ξK₁(A), …, ξKₙ(A)}`. -/
 theorem den_nt {n : ℕ} (α : S.NT n) (Ks : Fin n → FExp S.Γ l) :
-    den ξ ω A (.nt α Ks) _ _ (.nt α Ks) =
+    den ξ A ω (.nt α Ks) _ _ (.nt α Ks) =
       eqToHom (FExp.obj_subst _ _ _ _) ≫ ξ.nt α (fun j => (Ks j).obj ξ.fn A) ≫
         eqToHom (FExp.obj_subst _ _ _ _).symm :=
   rfl
@@ -202,10 +208,10 @@ theorem den_nt {n : ℕ} (α : S.NT n) (Ks : Fin n → FExp S.Γ l) :
 `(ξψ[K₁, …, Kₙ](e₁, …, eₘ))_A = ξψ_{ξK₁(A), …, ξKₙ(A)}((ξe₁)_A, …, (ξeₘ)_A)`. -/
 theorem den_fac {n m : ℕ} (ψ : S.Fac n m) (Ks : Fin n → FExp S.Γ l) (es : Fin m → AExp S V l)
     (hs : ∀ i, HasType ρ (es i) ((S.facPremDom ψ i).subst Ks) ((S.facPremCod ψ i).subst Ks)) :
-    den ξ ω A (.fac ψ Ks es) _ _ (.fac ψ Ks es hs) =
+    den ξ A ω (.fac ψ Ks es) _ _ (.fac ψ Ks es hs) =
       eqToHom (FExp.obj_subst _ _ _ _) ≫
         ξ.fac ψ (fun j => (Ks j).obj ξ.fn A) (fun i =>
-          eqToHom (FExp.obj_subst _ _ _ _).symm ≫ den ξ ω A (es i) _ _ (hs i) ≫
+          eqToHom (FExp.obj_subst _ _ _ _).symm ≫ den ξ A ω (es i) _ _ (hs i) ≫
             eqToHom (FExp.obj_subst _ _ _ _)) ≫
         eqToHom (FExp.obj_subst _ _ _ _).symm :=
   rfl
@@ -229,8 +235,8 @@ theorem den_fn {k : ℕ} {v : Fin k → Var} (F : S.Γ.Sym k v) (es : Fin k → 
     (Ks Ls : Fin k → FExp S.Γ l)
     (hs : ∀ i, HasType ρ (es i) ((v i).src (Ks i) (Ls i)) ((v i).tgt (Ks i) (Ls i)))
     (hfix : ∀ i, v i = .fixed → es i = .id (Ks i)) :
-    den ξ ω A (.fn F es) _ _ (.fn F es Ks Ls hs hfix) =
-      denFn ξ A F Ks Ls (fun i => den ξ ω A (es i) _ _ (hs i)) (fun i hv => by
+    den ξ A ω (.fn F es) _ _ (.fn F es Ks Ls hs hfix) =
+      denFn ξ A F Ks Ls (fun i => den ξ A ω (es i) _ _ (hs i)) (fun i hv => by
         have := (hs i).eq_type
         rw [hfix i hv, hv] at this
         exact (congrArg Prod.fst this).trans (congrArg Prod.snd this).symm) := by
@@ -243,7 +249,7 @@ theorem den_fn {k : ℕ} {v : Fin k → Var} (F : S.Γ.Sym k v) (es : Fin k → 
   simp [den]
 
 /-- Hagino, Def 2.4.10 (6): `(ξf)_A = ω(f, A)`. -/
-@[simp] theorem den_var (f : V) : den ξ ω A (.var f) _ _ (.var f) = ω f A := by
+@[simp] theorem den_var (f : V) : den ξ A ω (.var f) _ _ (.var f) = ω f := by
   simp [den]
 
 end AExp
