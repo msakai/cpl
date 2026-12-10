@@ -36,14 +36,11 @@ namespace CPL
 open Matrix
 
 /-- A set of functor symbols, each with a varity: the component `Γ` of a CSL signature
-(Hagino, Def 2.2.1, where it is presented as a `Var*`-indexed set). -/
+(Hagino, Def 2.2.1). As in the paper it is a `Var*`-indexed set: `Sym k v` is the set of
+symbols with `k` arguments of variances `v`. -/
 structure FSig where
-  /-- The functor symbols. -/
-  Sym : Type
-  /-- The number of arguments of each symbol. -/
-  arity : Sym → ℕ
-  /-- The variance of each argument. -/
-  varity : (F : Sym) → Fin (arity F) → Var
+  /-- The functor symbols of varity `v₁ … vₖ`. -/
+  Sym : (k : ℕ) → (Fin k → Var) → Type
 
 /-- Closed functorial expressions of `n` variables over `Γ` (Hagino, `CFE(Γ)`, Section 2.1).
 The variable `Xᵢ` of `λ(X₁, …, Xₙ). E` is `var i`. -/
@@ -51,11 +48,11 @@ inductive FExp (Γ : FSig) (n : ℕ) : Type
   /-- The variable `Xᵢ`. -/
   | var : Fin n → FExp Γ n
   /-- A functor symbol applied to arguments: `F(E₁, …, Eₖ)`. -/
-  | app : (F : Γ.Sym) → (Fin (Γ.arity F) → FExp Γ n) → FExp Γ n
+  | app {k : ℕ} {v : Fin k → Var} : Γ.Sym k v → (Fin k → FExp Γ n) → FExp Γ n
 
 namespace FExp
 
-variable {Γ : FSig} {n m l : ℕ}
+variable {Γ : FSig} {n m l k : ℕ} {v : Fin k → Var}
 
 /-- Simultaneous substitution: `K.subst L` is Hagino's `K[L₁, …, Lₙ]`, replacing the variable
 `Xᵢ` of `K` by `Lᵢ`. -/
@@ -65,7 +62,7 @@ def subst : FExp Γ n → (Fin n → FExp Γ m) → FExp Γ m
 
 @[simp] theorem subst_var' (i : Fin n) (L : Fin n → FExp Γ m) : (var i).subst L = L i := rfl
 
-@[simp] theorem subst_app (F : Γ.Sym) (E : Fin (Γ.arity F) → FExp Γ n)
+@[simp] theorem subst_app (F : Γ.Sym k v) (E : Fin k → FExp Γ n)
     (L : Fin n → FExp Γ m) : (app F E).subst L = app F (fun k => (E k).subst L) := rfl
 
 /-- Substituting the variables by themselves does nothing. -/
@@ -87,12 +84,12 @@ functor `Πⁿᵢ`. An application `F(E₁, …, Eₖ)` has varity `u ᵥ* V`, w
 `F` and the rows of `V` are the varities of the `Eⱼ`. -/
 def varity : FExp Γ n → Fin n → Var
   | var i => Pi.single i 1
-  | app F E => Γ.varity F ᵥ* Matrix.of (fun k => varity (E k))
+  | @app _ _ _ v _ E => v ᵥ* Matrix.of (fun k => varity (E k))
 
 @[simp] theorem varity_var (i : Fin n) : (var i : FExp Γ n).varity = Pi.single i 1 := rfl
 
-@[simp] theorem varity_app (F : Γ.Sym) (E : Fin (Γ.arity F) → FExp Γ n) :
-    (app F E).varity = Γ.varity F ᵥ* Matrix.of (fun k => (E k).varity) := rfl
+@[simp] theorem varity_app (F : Γ.Sym k v) (E : Fin k → FExp Γ n) :
+    (app F E).varity = v ᵥ* Matrix.of (fun k => (E k).varity) := rfl
 
 /-- The varity of `K[L₁, …, Lₙ]` is the varity of `K` multiplied by the matrix whose rows are
 the varities of the `Lᵢ` (Hagino, the varity computation in the proof of Prop 2.1.16). -/

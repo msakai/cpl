@@ -17,46 +17,41 @@ namespace CPL.Examples.FunctorialCalculus
 
 open CategoryTheory
 
-/-- The functor symbols of Hagino, Example 2.1.17. -/
-inductive S | F | G | H deriving DecidableEq
+/-- The functor symbols of Hagino, Example 2.1.17: `F` of varity `+`, `G` of varity `++`, `H` of
+varity `−+`. -/
+inductive S : (k : ℕ) → (Fin k → Var) → Type
+  | F : S 1 ![.pos]
+  | G : S 2 ![.pos, .pos]
+  | H : S 2 ![.neg, .pos]
 
-/-- Hagino, Example 2.1.17: `F` of varity `+`, `G` of varity `++`, `H` of varity `−+`. -/
-def Γ : FSig where
-  Sym := S
-  arity | .F => 1 | .G => 2 | .H => 2
-  varity
-    | .F => ![.pos]
-    | .G => ![.pos, .pos]
-    | .H => ![.neg, .pos]
+/-- Hagino, Example 2.1.17. -/
+def Γ : FSig := ⟨S⟩
 
 /-- `λ(X, Y). H(G(X, Y), F(X))`. -/
 def K : FExp Γ 2 :=
-  .app (show Γ.Sym from .H)
-    ![.app (show Γ.Sym from .G) ![.var 0, .var 1], .app (show Γ.Sym from .F) ![.var 0]]
+  .app (Γ := Γ) S.H ![.app (Γ := Γ) S.G ![.var 0, .var 1], .app (Γ := Γ) S.F ![.var 0]]
 
 /-- Hagino, Example 2.1.17: `λ(X, Y). H(G(X, Y), F(X))` is fixed-variant in `X` and
 contravariant in `Y`. -/
 example : K.varity = ![.fixed, .neg] := by decide
 
-/-- Product and exponential functor symbols. -/
-inductive T | prod | exp deriving DecidableEq
+/-- Product and exponential functor symbols: `prod` of varity `++` and `exp` of varity `−+` (as
+in Example 2.2.2). -/
+inductive T : (k : ℕ) → (Fin k → Var) → Type
+  | prod : T 2 ![.pos, .pos]
+  | exp : T 2 ![.neg, .pos]
 
-/-- `prod` of varity `++` and `exp` of varity `−+` (as in Example 2.2.2). -/
-def Δ : FSig where
-  Sym := T
-  arity | .prod => 2 | .exp => 2
-  varity
-    | .prod => ![.pos, .pos]
-    | .exp => ![.neg, .pos]
+/-- The functor symbols `prod` and `exp`. -/
+def Δ : FSig := ⟨T⟩
 
 /-- The standard interpretation of `prod` and `exp` in the category of types. -/
-def ξ : (F : Δ.Sym) → MixedFunctor (Type) (Δ.varity F)
-  | .prod =>
+def ξ : Δ.Assignment (Type)
+  | _, _, .prod =>
     { obj := fun X => (X (0 : Fin 2) : Type) × (X (1 : Fin 2) : Type)
       map := fun {X Y} f => TypeCat.ofHom fun p =>
         ⟨(VarCat.homPos (f (0 : Fin 2))).hom'.toFun p.1,
          (VarCat.homPos (f (1 : Fin 2))).hom'.toFun p.2⟩ }
-  | .exp =>
+  | _, _, .exp =>
     { obj := fun X => (X (0 : Fin 2) : Type) → (X (1 : Fin 2) : Type)
       map := fun {X Y} f => TypeCat.ofHom fun g =>
         (VarCat.homPos (f (1 : Fin 2))).hom'.toFun ∘ g ∘
@@ -64,8 +59,7 @@ def ξ : (F : Δ.Sym) → MixedFunctor (Type) (Δ.varity F)
 
 /-- `λ(X, Y). exp(prod(X, Y), X)`. -/
 def K2 : FExp Δ 2 :=
-  .app (show Δ.Sym from .exp)
-    ![.app (show Δ.Sym from .prod) ![.var 0, .var 1], .var 0]
+  .app (Γ := Δ) T.exp ![.app (Γ := Δ) T.prod ![.var 0, .var 1], .var 0]
 
 example : K2.varity = ![.fixed, .neg] := by decide
 

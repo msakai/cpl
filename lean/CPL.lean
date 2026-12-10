@@ -6,3 +6,7 @@ public import CPL.Category.VarianceCat
 public import CPL.CSL.MixedFunctor
 public import CPL.CSL.MixedFunctorLaws
 public import CPL.Examples.FunctorialCalculus
+public import CPL.CSL.Signature
+public import CPL.CSL.Structure
+public import CPL.CSL.Exp
+public import CPL.Examples.CCC
