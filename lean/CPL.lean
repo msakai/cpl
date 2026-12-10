@@ -9,4 +9,5 @@ public import CPL.Examples.FunctorialCalculus
 public import CPL.CSL.Signature
 public import CPL.CSL.Structure
 public import CPL.CSL.Exp
+public import CPL.CSL.Denotation
 public import CPL.Examples.CCC
