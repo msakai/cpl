@@ -166,7 +166,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | ステップ | 内容 | 論文 |
 |---|---|---|
 | 3a ✅ | F,G-dialgebra の圏、Left/Right、Left の関手性、随伴との対応 | Def 3.1.1–3.1.3, **Prop 3.1.4, 3.1.5** |
-| 3b | CDT 宣言の構文、変性の制約（F は共変か free）、宣言された関手の変性計算 (∗)(∗∗)、シグネチャ拡大 | **Def 3.2.2** |
+| 3b ✅ | CDT 宣言の構文、変性の制約（F は共変か free）、宣言された関手の変性計算 (∗)(∗∗)、シグネチャ拡大 | **Def 3.2.2** |
 | 3c | 理論拡大（LEQ_i, LCEQ, LFEQ / REQ_i, RCEQ, RFEQ）、宣言列の意味論、モデルでは ξL = Left[F⃗, G⃗] | **Def 3.4.1, 3.4.3, Prop 3.4.4** |
 | 3d | 標準宣言のライブラリ（Fig 3.1）。CDT で宣言した 1/prod/exp から CCC の等式 (Ex 2.5.3) が導けること | Fig 3.1, 3.3 節 |
 | 3e | NNO を持つ CCC の原始再帰、ladjlist の自明性、radjlist による退化 | Prop 3.3.2, 3.3.8, **3.3.9** |
@@ -271,4 +271,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a は完了。次の一歩: 3b（2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a、3b は完了。次の一歩: 3c（2i は後回し可）。

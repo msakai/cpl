@@ -59,3 +59,8 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 3.1.3 | `CPL.LeftAt`, `CPL.RightAt`, `CPL.LDAlg`, `CPL.RDAlg` | CPL/CDT/Dialgebra.lean | proved | variances of `Right` swapped; see D10 |
 | Prop 3.1.4 | `CPL.leftFunctor`, `leftMap_comm`, `leftMap_unique`; `CPL.rightFunctor`, `rightMap_comm`, `rightMap_unique` | CPL/CDT/Dialgebra.lean | proved | characterizing equation of `Left(f)` corrected; see D10 |
 | Prop 3.1.5 | `CPL.leftAdjunction`, `CPL.rightAdjunction`; converses `leftAtOfAdjunction`, `rightAtOfAdjunction` | CPL/CDT/Adjoint.lean | proved | Mathlib `Adjunction`; unit is `η`, counit is `ε` |
+| Def 3.2.1 | `CPL.Decl` | CPL/CDT/Decl.lean | proved | the semantic reading (`L = Left[F⃗, G⃗]`) is 3c |
+| Def 3.2.2 (syntax, restriction) | `CPL.Decl`, `Decl.Valid`, `Decl.valid_iff` | CPL/CDT/Decl.lean | proved | variable `0` of `Eᵢ`, `Eᵢ'` is `F`; `Valid` is `vᵢ ⊔ vᵢ' = +` |
+| Def 3.2.2, (∗) and (∗∗) | `CPL.Decl.var` | CPL/CDT/Decl.lean | proved | |
+| Def 3.2.2 (continued) | `CPL.CSig.extend`, `CPL.CSig.extendHom`, `newSym`, `newNT`, `newFac`; sequences `CPL.DeclSeq` | CPL/CDT/Decl.lean | proved | `CSig.empty` is `⟨∅, ∅, ∅⟩` of 3.3.1 |
+| 3.3 (variances of examples) | `CPL.Examples.CDTDecl` | CPL/Examples/CDTDecl.lean | proved | `1`, `prod`, `exp` (`−+`), `coprod`, `nat`, `list` checked by `decide` |
