@@ -72,9 +72,23 @@ Format for each entry:
 - Impact: none; Example 2.5.3 is an illustration.
 - Lean: `CPL.Examples.CCC.eq9`, `CPL.Examples.CCC.eq11` (CPL/Examples/CCCTheory.lean)
 
+## D8: Missing laws in the congruence of the free category
+
+- Paper: Def 2.6.5 (pdf page 47) defines `≡` by: equivalence, congruence for `∘`, `I ∘ e ≡ e ≡ e ∘ I`, congruence for functor and factorizer symbols, and instances of `Θ`. Prop 2.6.6 says composition is "trivially associative", and Def 2.6.7 / Prop 2.6.8 take `ξF` to be a functor.
+- Problem: on expressions, `(e₁ ∘ e₂) ∘ e₃` and `e₁ ∘ (e₂ ∘ e₃)` are different, and nothing in `≡` relates them. For the same reason `ξF(⟨I⟩, …) = ⟨F(I, …)⟩` need not be `⟨I⟩`, and `ξF` need not preserve composition, unless `Θ` happens to contain these laws. So for a general theory, `C` is not a category and `ξF` is not a functor.
+- Change: `FreeCat.Rel` has three more rules: `assoc`, `fn_id` (`F(I[K₁], …, I[Kₖ]) ≡ I[F(K₁, …, Kₖ)]`) and `fn_comp` (`F(e₁', …) ∘ F(e₁, …) ≡ F(e₁' ∘ e₁, …)`, the composites taken in `C^{vᵢ}`: `e₁ ∘ e₁'` for a contravariant argument, the identity for a fixed one). We did not choose the alternative of assuming `Θ` contains these laws. All three hold in every CSL structure (`FreeCat.Rel.sound`), so the result is still initial among all models of `Θ`.
+- Impact: none on Thm 2.6.9 as stated in the paper. For theories coming from CDT declarations the added laws should be derivable anyway.
+- Lean: `CPL.FreeCat.Rel` (CPL/CSL/FreeCat.lean), `CPL.FreeCat.Rel.sound` (CPL/CSL/FreeSound.lean)
+
+## D9: No free-variant functors in the free structure
+
+- Paper: Section 2.6 (pdf page 46) assumes "for simplicity" that `Γ` has no free-variant (`⊥`) functors, noting that such arguments can always be discarded.
+- Problem: an object of `C^⊥` is the single object of the one-point category. It carries no expression, so `ξF` cannot recover the argument expression from it.
+- Change: the hypothesis is explicit: `CSig.NoFree S` (no functor symbol has a `⊥` argument) is an argument of `FreeCat.assignment`, `FreeCat.struct` and the results built on them. The reduction that discards free-variant arguments is not formalized.
+- Impact: Prop 2.6.8 and Thm 2.6.9 are stated for signatures satisfying `CSig.NoFree`. The free category `FreeCat Θ` and the congruence do not need it.
+- Lean: `CPL.CSig.NoFree`, `CPL.FreeCat.assignment` (CPL/CSL/FreeStruct.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
-- **Def 2.6.5 / Prop 2.6.8** (pdf pages 47–48): the congruence ≡ that defines the free category has no functor laws (F(I) = I, F(e∘e′) = F(e)∘F(e′)). For a general CSL theory, ξF may then fail to be a functor. Options: add the functor laws to ≡, or assume Θ contains them. For theories coming from CDT declarations, the laws should follow from LFEQ/RFEQ and uniqueness (LCEQ/RCEQ).
-- **Section 2.6** assumes Γ has no free-variant (⊥) functors "without loss of generality". This needs to be stated as an explicit hypothesis, or the reduction justified.
 - **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.
 - **Def 4.3.5** iterates over ordinals. The formalization will use Knaster–Tarski least/greatest fixed points instead (no change to the statement).

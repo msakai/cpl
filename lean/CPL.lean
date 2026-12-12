@@ -12,5 +12,10 @@ public import CPL.CSL.Exp
 public import CPL.CSL.Denotation
 public import CPL.CSL.DenotationSubst
 public import CPL.CSL.Sentence
+public import CPL.CSL.FreeCat
+public import CPL.CSL.FreeSound
+public import CPL.CSL.FreeStruct
+public import CPL.CSL.FreeModel
+public import CPL.CSL.FreeInitial
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
