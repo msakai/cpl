@@ -161,17 +161,17 @@ macro "ccc_obj" : tactic => `(tactic| first
   | simp [sig, ntDom, ntCod, facPremDom, facPremCod, facDom, facCod, ρ, prodE_subst, expE_subst,
       FExp.obj_subst, obj_prodE, obj_expE])
 
-variable {C : Type} [Category C] (ξ : sig.Assignment C) (ω : MorAssignment ξ ρ) (A : Fin 3 → C)
+variable {C : Type} [Category C] (ξ : sig.Assignment C) (A : Fin 3 → C) (ω : MorAssignment ξ ρ A)
 
 /-- Hagino, Example 2.4.11: for objects `A, B, C` (here `A 0, A 1, A 2`) and
 `ω(f, A, B, C) : ξprod(A, B) → ξexp(B, C)`, the denotation of `ev ∘ pair(f, π₂)` is
 `ξev_{B,C} ∘ ξpair_{ξexp(B,C), B, ξprod(A,B)}(ω(f, A, B, C), ξπ₂_{A,B})`, up to the `eqToHom`s
 between the objects `ξK(A)` computed in different ways. -/
-theorem e_den : den ξ ω A e _ _ e_hasType =
+theorem e_den : den ξ A ω e _ _ e_hasType =
     eqToHom (by ccc_obj) ≫
       ξ.fac (n := 3) (m := 2) Fac.pair ![(expE Y Z).obj ξ.fn A, A 1, (prodE X Y).obj ξ.fn A]
         (fun i => match i with
-          | 0 => eqToHom (by ccc_obj) ≫ ω .f A ≫ eqToHom (by ccc_obj)
+          | 0 => eqToHom (by ccc_obj) ≫ ω .f ≫ eqToHom (by ccc_obj)
           | 1 => eqToHom (by ccc_obj) ≫ ξ.nt (n := 2) NT.snd ![A 0, A 1] ≫ eqToHom (by ccc_obj)) ≫
       eqToHom (by ccc_obj) ≫ ξ.nt (n := 2) NT.ev ![A 1, A 2] ≫ eqToHom (by ccc_obj) := by
   simp only [e, den]

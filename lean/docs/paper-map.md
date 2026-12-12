@@ -41,4 +41,8 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Prop 2.4.7 | `CPL.AExp.HasType.subst` | CPL/CSL/Exp.lean | proved | |
 | Def 2.4.10 | `CPL.AExp.den`, `CPL.AExp.MorAssignment`; clauses `CPL.AExp.den_id`, `den_comp`, `den_nt`, `den_fac`, `den_fn`, `den_var` | CPL/CSL/Denotation.lean | proved | defined for every typing derivation; well-definedness (Prop 2.1.18) appears as `eqToHom` along `FExp.obj_subst`/`FExp.obj_app` |
 | Ex 2.4.11 (typing) | `CPL.Examples.CCC.e_hasType` | CPL/Examples/CCC.lean | proved | the type of the most general annotation of `ev ∘ pair(f, π₂)` |
+| Prop 2.1.18 (denotations) | `CPL.AExp.den_subst`, `CPL.AExp.den_bind` | CPL/CSL/DenotationSubst.lean | proved | denotations of `e[K₁, …, Kₗ]` (as `HEq`) and of `e[e''/f]` |
 | Ex 2.4.11 (denotation) | `CPL.Examples.CCC.e_den` | CPL/Examples/CCC.lean | proved | in any structure of the CCC signature, up to `eqToHom` |
+| Def 2.5.1 | `CPL.TEq`, `CPL.CEq`, `CPL.CTheory` | CPL/CSL/Sentence.lean | proved | sides are annotated expressions; see D6 |
+| Def 2.5.2 | `CPL.CSig.Assignment.Satisfies`, `CPL.CStruct.Satisfies`, `Models` | CPL/CSL/Sentence.lean | proved | closed under instances: `Satisfies.inst` (soundness of Def 2.6.5 (6)) |
+| Ex 2.5.3 | `CPL.Examples.CCC.theory`, `eq1`–`eq11`, `fstNat_holds` | CPL/Examples/CCCTheory.lean | proved | equations 9 and 11 corrected (D7); naturality of `π₁` derived in every model |
