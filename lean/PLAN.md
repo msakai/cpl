@@ -51,6 +51,7 @@ lean/
       Inference.lean      注釈なし式の主型推論（2.4.4, 2.4.8、後回しでよい）
     CDT/                第 3 章
       Dialgebra.lean      DAlg(F,G), Left/Right（3.1）
+      Adjoint.lean        随伴との対応（Prop 3.1.5）
       Decl.lean           CDT 宣言・シグネチャ拡大・変性計算（3.2）
       Semantics.lean      理論拡大 LEQ/LCEQ/LFEQ, REQ/RCEQ/RFEQ（3.4）
       Examples.lean       1, 0, prod, coprod, exp, nat, list, inflist, conat, dyn（3.3）
@@ -138,7 +139,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 - Mathlib から使うもの: `Category`, `Functor`, `NatTrans`, `Iso`, `eqToHom`, `Opposite`, 積圏、`Discrete`, `IsInitial`/`IsTerminal`, `Adjunction`（`Adjunction.mkOfHomEquiv`）, `Type` の圏、`OrderHom.lfp`/`gfp`
 - [x] 自作するもの: 変性 v による圏 C^v（`VarCat`）、埋め込み e_{u,v}（Prop 2.1.7）、C^+ ≌ C と C^− ≌ Cᵒᵖ。n 項積圏は Mathlib の `Pi` 圏を使う
 - [x] 設計判断 §2.3-2（混合変性関手の表現）のスパイク（結果は §2.3-2）
-- [ ] factorizer 形式の随伴（hom 同型 ψ）と Mathlib の `Adjunction` の対応（3a で必要になったときに作る）
+- [x] factorizer 形式の随伴（hom 同型 ψ）と Mathlib の `Adjunction` の対応（3a の `CDT/Adjoint.lean` で `Adjunction.mkOfHomEquiv` を使って作った）
 
 **完了条件**: Phase 3a の Prop 3.1.4/3.1.5 が書けるだけの道具がそろう。
 
@@ -164,7 +165,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 
 | ステップ | 内容 | 論文 |
 |---|---|---|
-| 3a | F,G-dialgebra の圏、Left/Right、Left の関手性、随伴との対応 | Def 3.1.1–3.1.3, **Prop 3.1.4, 3.1.5** |
+| 3a ✅ | F,G-dialgebra の圏、Left/Right、Left の関手性、随伴との対応 | Def 3.1.1–3.1.3, **Prop 3.1.4, 3.1.5** |
 | 3b | CDT 宣言の構文、変性の制約（F は共変か free）、宣言された関手の変性計算 (∗)(∗∗)、シグネチャ拡大 | **Def 3.2.2** |
 | 3c | 理論拡大（LEQ_i, LCEQ, LFEQ / REQ_i, RCEQ, RFEQ）、宣言列の意味論、モデルでは ξL = Left[F⃗, G⃗] | **Def 3.4.1, 3.4.3, Prop 3.4.4** |
 | 3d | 標準宣言のライブラリ（Fig 3.1）。CDT で宣言した 1/prod/exp から CCC の等式 (Ex 2.5.3) が導けること | Fig 3.1, 3.3 節 |
@@ -270,4 +271,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1（3a 用の随伴の補助を除く）、2a〜2h は完了。次の一歩: Phase 3（2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a は完了。次の一歩: 3b（2i は後回し可）。
