@@ -151,8 +151,9 @@ variable {S : CSig}
 /-- Hagino, Def 2.3.3: a CSL structure morphism `T : ⟨C, ξ⟩ → ⟨D, ζ⟩`: a functor `T : C → D`
 which commutes with the functors, natural transformations and factorizers assigned to the
 symbols. Since `ξK(A)` and `ζK(T(A))` are only propositionally equal (`FExp.obj_map`), the
-conditions on natural transformations and factorizers are stated up to `eqToHom`. -/
-@[ext] structure Hom (X Y : CStruct.{v₁, u₁} S) where
+conditions on natural transformations and factorizers are stated up to `eqToHom`. The two
+structures may live in different universes (the free structure of Section 2.6 is in `Type`). -/
+@[ext] structure Hom (X : CStruct.{v₁, u₁} S) (Y : CStruct.{v₂, u₂} S) where
   /-- The functor `T`. -/
   functor : X.carrier ⥤ Y.carrier
   /-- (1) `T ∘ ξF = ζF ∘ (T^{v₁} × ⋯ × T^{vₖ})`. -/
@@ -183,7 +184,8 @@ def id (X : CStruct.{v₁, u₁} S) : Hom X X where
   map_fac ψ A f := by simp
 
 /-- Composition of structure morphisms: the composite of the functors. -/
-def comp {X Y Z : CStruct.{v₁, u₁} S} (T : Hom X Y) (T' : Hom Y Z) : Hom X Z where
+def comp {X : CStruct.{v₁, u₁} S} {Y : CStruct.{v₂, u₂} S} {Z : CStruct.{v₃, u₃} S}
+    (T : Hom X Y) (T' : Hom Y Z) : Hom X Z where
   functor := T.functor ⋙ T'.functor
   map_fn _ _ F := by
     rw [← Functor.assoc, T.map_fn, Functor.assoc, T'.map_fn, ← Functor.assoc]

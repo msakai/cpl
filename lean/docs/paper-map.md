@@ -46,3 +46,11 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 2.5.1 | `CPL.TEq`, `CPL.CEq`, `CPL.CTheory` | CPL/CSL/Sentence.lean | proved | sides are annotated expressions; see D6 |
 | Def 2.5.2 | `CPL.CSig.Assignment.Satisfies`, `CPL.CStruct.Satisfies`, `Models` | CPL/CSL/Sentence.lean | proved | closed under instances: `Satisfies.inst` (soundness of Def 2.6.5 (6)) |
 | Ex 2.5.3 | `CPL.Examples.CCC.theory`, `eq1`–`eq11`, `fstNat_holds` | CPL/Examples/CCCTheory.lean | proved | equations 9 and 11 corrected (D7); naturality of `π₁` derived in every model |
+| Def 2.6.1 | `CPL.FreeCat`, `CPL.FreeCat.category`, `CPL.GFExp` | CPL/CSL/FreeCat.lean | proved | objects: closed functorial expressions of no variables |
+| Def 2.6.2, Prop 2.6.3 | `CPL.GExp` | CPL/CSL/FreeCat.lean | proved | `AExp S Empty 0`; Prop 2.6.3 holds by construction (types of `AExp S V 0` have no variables) |
+| Def 2.6.4 | `CPL.FreeCat.homSetoid` | CPL/CSL/FreeCat.lean | proved | `{e // ∅ ⊢ e : K → L}` |
+| Def 2.6.5 | `CPL.FreeCat.Rel`, `CPL.FreeCat.Rel.typed` | CPL/CSL/FreeCat.lean | proved | with associativity and functor laws added; see D8 |
+| Prop 2.6.6 | `CPL.FreeCat.category` | CPL/CSL/FreeCat.lean | proved | |
+| Def 2.6.7 | `CPL.FreeCat.assignment`, `fnFunctor`, `CPL.FreeCat.struct` | CPL/CSL/FreeStruct.lean | proved | assumes `CSig.NoFree`; see D9 |
+| Prop 2.6.8 | `CPL.FreeCat.models`, `struct_models`, `den_free` | CPL/CSL/FreeModel.lean | proved | functoriality of `ξF` from D8 |
+| Thm 2.6.9 | `CPL.FreeCat.initial`, `lift`, `lift_unique`; well-definedness `CPL.FreeCat.Rel.sound` | CPL/CSL/FreeInitial.lean, CPL/CSL/FreeSound.lean | proved | initial among models in any universe |
