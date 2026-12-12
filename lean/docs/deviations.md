@@ -88,6 +88,14 @@ Format for each entry:
 - Impact: Prop 2.6.8 and Thm 2.6.9 are stated for signatures satisfying `CSig.NoFree`. The free category `FreeCat Θ` and the congruence do not need it.
 - Lean: `CPL.CSig.NoFree`, `CPL.FreeCat.assignment` (CPL/CSL/FreeStruct.lean)
 
+## D10: Variances of the parameter of `Right`, and the equation characterizing `Left(f)`
+
+- Paper: Def 3.1.3 (pdf page 57) takes `F : C × D → E` and `G : C × D⁻ → E` for both `Left[F, G]` and `Right[F, G]`, and Prop 3.1.4 makes `Right[F, G]` a functor `D⁻ → C`. The proof of Prop 3.1.4 characterizes `Left(f)` by `G(Left(f), f) ∘ η_B ∘ F(Left(f), f) = η_A`.
+- Problem: Prop 3.1.5 uses `Right[λ(X, Y). F(X), λ(X, Y). Y]`, where `λ(X, Y). Y` is covariant in `Y`. This does not fit `G : C × D⁻ → E`. Separately, the equation for `Left(f)` does not type-check: `G(Left(f), f)` starts at `G(Left(A), B)`, not at `G(Left(B), B)` where `η_B` ends, and `η_A` ends at `G(Left(A), A)`, not at `G(Left(B), A)`. The diagram in the same proof gives the intended condition.
+- Change: `Right` takes `F : C × Dᵒᵖ ⥤ E` and `G : C × D ⥤ E`, and `Right[F, G]` is a functor `D ⥤ C`. This is the paper's definition with `D` replaced by `Dᵒᵖ`. `Left` keeps the paper's variances. `Left(f)` is characterized by `G(Left(f), I) ∘ η_A = G(I, f) ∘ η_B ∘ F(Left(f), f)`, read off the diagram. Dually, `Right(f)` is characterized by `G(Right(f), f) ∘ ε_A ∘ F(I, f) = ε_B ∘ F(Right(f), I)`.
+- Impact: none on the results. In Chapter 3 the declared functors take parameters of mixed variance, so the parameter category is a product of categories `C^v` and either convention covers it.
+- Lean: `CPL.RightAt`, `CPL.rightFunctor`, `CPL.leftMap_comm`, `CPL.rightMap_comm` (CPL/CDT/Dialgebra.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
 - **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.

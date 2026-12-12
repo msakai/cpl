@@ -54,3 +54,8 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 2.6.7 | `CPL.FreeCat.assignment`, `fnFunctor`, `CPL.FreeCat.struct` | CPL/CSL/FreeStruct.lean | proved | assumes `CSig.NoFree`; see D9 |
 | Prop 2.6.8 | `CPL.FreeCat.models`, `struct_models`, `den_free` | CPL/CSL/FreeModel.lean | proved | functoriality of `ξF` from D8 |
 | Thm 2.6.9 | `CPL.FreeCat.initial`, `lift`, `lift_unique`; well-definedness `CPL.FreeCat.Rel.sound` | CPL/CSL/FreeInitial.lean, CPL/CSL/FreeSound.lean | proved | initial among models in any universe |
+| Def 3.1.1 | `CPL.Dialgebra` with `G = 𝟭` | CPL/CDT/Dialgebra.lean | proved | no separate definition: `DAlg(T, I)` is the category of `T`-algebras |
+| Def 3.1.2 | `CPL.Dialgebra`, `Dialgebra.Hom`, `Dialgebra.category` | CPL/CDT/Dialgebra.lean | proved | |
+| Def 3.1.3 | `CPL.LeftAt`, `CPL.RightAt`, `CPL.LDAlg`, `CPL.RDAlg` | CPL/CDT/Dialgebra.lean | proved | variances of `Right` swapped; see D10 |
+| Prop 3.1.4 | `CPL.leftFunctor`, `leftMap_comm`, `leftMap_unique`; `CPL.rightFunctor`, `rightMap_comm`, `rightMap_unique` | CPL/CDT/Dialgebra.lean | proved | characterizing equation of `Left(f)` corrected; see D10 |
+| Prop 3.1.5 | `CPL.leftAdjunction`, `CPL.rightAdjunction`; converses `leftAtOfAdjunction`, `rightAtOfAdjunction` | CPL/CDT/Adjoint.lean | proved | Mathlib `Adjunction`; unit is `η`, counit is `ε` |

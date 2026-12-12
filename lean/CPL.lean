@@ -17,5 +17,7 @@ public import CPL.CSL.FreeSound
 public import CPL.CSL.FreeStruct
 public import CPL.CSL.FreeModel
 public import CPL.CSL.FreeInitial
+public import CPL.CDT.Dialgebra
+public import CPL.CDT.Adjoint
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
