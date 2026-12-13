@@ -75,7 +75,7 @@ lean/
       SetModel.lean       集合（Lean の型）モデル（予定、3f）
       Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
     Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl）
-    CPL/                第 4 章（予定。※ 名前空間 CPL.CPL になるので、作るときに名前を再検討する）
+    Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
       Element.lean        元・正準元（4.1.1, 4.1.3, 4.3.4）
       Reduction.lean      ⇒ と ⇝ の規則（4.1.7）、決定性
@@ -204,7 +204,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 
 | ステップ | 内容 | 論文 |
 |---|---|---|
-| 4a | productive な関手式、computable な left/right object、unconditioned な right object | Def 4.1.5, 4.1.6 |
+| 4a ✅ | productive な関手式、computable な left/right object、unconditioned な object。関手記号の productivity は Bool の述語として宣言列に沿って拡張し、すべて決定可能。Fig 3.1 の宣言列が computable で、ladjlist/radjlist が computable でないことを `decide` で確認 | Def 4.1.5, 4.1.6 |
 | 4b | 元（`1` からの ground な式）、正準元、正準元の形の分類 | Def 4.1.1, 4.1.3, **Prop 4.3.4** |
 | 4c | 簡約 ⟨e,c⟩ ⇒ c′ と ⟨c,E,R⟩ ⇝ ⟨ψ_R(e⃗), c′⟩ を帰納的述語として定義する。決定性と「行き詰まらないこと」を示す | **Def 4.1.7** |
 | 4d | REQC、簡約の健全性（自由圏の ≡ で e∘c ≡ c′。Thm 2.6.9 により任意のモデルで成立） | **Prop 4.1.4, Thm 4.3.1** |
@@ -212,6 +212,11 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 4f | computable な対象は領域方程式の解であること、productive な関手は積に分解されること | Thm 4.4.1–4.4.3 |
 | 4g | FULL 簡約と LAZY 簡約の関係、FULL の正規化 | Def 4.5.1, 4.5.2, Prop 4.5.3, Thm 4.5.4 |
 | ~~4h~~ | **（当面対象外）** 実行可能な評価器。燃料付き評価器が簡約関係と一致することを示し、`samples/` の例で Haskell 実装と結果を突き合わせる | 5.1 |
+
+**Phase 4 の設計メモ（4a の時点）**:
+- 簡約で扱う式は、自由圏と同じ ground な注釈付き式（`GExp`）とする予定。正準元は `GExp` の部分集合を表す帰納的述語か別の帰納型にする。4b で決める。
+- 簡約規則は「宣言列のどの宣言の記号か」に依存する。宣言列の各宣言について、途中のシグネチャ S_k、宣言 D_k、シグネチャの射 S_k.extend D_k ⟶ S' を組にした「エントリ」の族を作る。規則はエントリについて量化して述べ、記号の検索関数は作らない。正規化などの証明では「S' のどの記号もどれかのエントリから来る」という分類補題を使う。4c で作る。
+- 論文は「元に関手は現れない（factorizer で置き換えられる）」と仮定する。一方で L-FACT は E[ψ_L(e⃗)/L] を作るので、関手適用が現れる。関手適用は LFEQ/RFEQ で factorizer に展開する規則（または同値な扱い）が必要になる。deviations.md の候補に記録した。
 
 **リスクを下げる進め方（推奨）**: 一般の CDT 宣言でいきなり始めず、まず **具体的な宣言（1, prod, exp, nat, coprod, list, inflist）に固定した「縦切り版」** で 4b〜4e を通す。そのあと一般化する。論文の 4.3 節は「単純な left object の場合」や「R̃′ の 2 つの形」（脚注 2, 3）だけを示し、一般の場合を「明らか」としている。縦切り版で証明の骨格を確かめてから、一般の (RC)/(LC)/(P) の形に広げる。
 
@@ -294,4 +299,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e は完了。次の一歩: 3f または Phase 4（2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a は完了。次の一歩: 4b（3f と 2i は後回し可）。

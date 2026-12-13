@@ -39,6 +39,8 @@ public import CPL.CDT.Library
 public import CPL.CDT.LibrarySem
 public import CPL.CDT.NNO
 public import CPL.CDT.ListAdjoint
+public import CPL.Prog.Computable
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
 public import CPL.Examples.CDTDecl
+public import CPL.Examples.Computable

@@ -86,3 +86,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | 3.3.5 (`list`) | `CPL.ListObj`, `ListObj.map` | CPL/CDT/ListAdjoint.lean | proved | `list(f) = prl(nil, cons ∘ prod(f, I))` |
 | Prop 3.3.8 | `CPL.LAdjList`, `LAdjList.isInitial`, `LAdjList.eq_toUnit_nil` | CPL/CDT/ListAdjoint.lean | proved | the paper's proof has a gap; see D12 |
 | Prop 3.3.9 | `CPL.RAdjList`, `RAdjList.isoInitial`, `RAdjList.iso` | CPL/CDT/ListAdjoint.lean | proved | given an initial object and `radjlist(0)` |
+| Def 4.1.5 | `CPL.FExp.Productive`, `CPL.Decl.ProductiveIn`, `CPL.Decl.extProductive`, `CPL.DeclSeq.productive` | CPL/Prog/Computable.lean | proved | productivity of functor symbols is a Boolean predicate extended along the declaration sequence; decidable |
+| 4.1 (after Prop 4.1.4) | `CPL.Decl.Unconditioned` | CPL/Prog/Computable.lean | proved | also the dual for left objects (footnote 1) |
+| Def 4.1.6 | `CPL.Decl.Computable`, `CPL.DeclSeq.Computable` | CPL/Prog/Computable.lean | proved | (RC) and (LC) |
+| 4.1 (examples after Def 4.1.5, 4.1.6) | `CPL.Examples.Computable.library_computable`, `prod_productive`, `exp_not_productive`, `example₁_productive`, `ladjlist_not_computable`, `radjlist_not_computable` | CPL/Examples/Computable.lean | proved | by `decide` |

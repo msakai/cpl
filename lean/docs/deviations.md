@@ -128,5 +128,6 @@ Format for each entry:
 
 ## Candidates (to be confirmed when the relevant phase is reached)
 
+- **Functors in the reduction rules (Section 4.1, pdf page 88)**: the paper assumes that elements contain no functor applications, "because we can always replace them with factorizers". But rule L-FACT produces `ej ∘ EL,j[ψL(e⃗)/L]` and rule R-NAT produces `E'R,j[ψR(e⃗)/R] ∘ ej`, and `E[e/X]` applies functors. The reduction of a functor application has to be given, presumably by expanding it with `LFEQ`/`RFEQ`.
 - **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.
 - **Def 4.3.5** iterates over ordinals. The formalization will use Knaster–Tarski least/greatest fixed points instead (no change to the statement).
