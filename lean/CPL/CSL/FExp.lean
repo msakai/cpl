@@ -42,6 +42,11 @@ structure FSig where
   /-- The functor symbols of varity `v₁ … vₖ`. -/
   Sym : (k : ℕ) → (Fin k → Var) → Type
 
+/-- No functor symbol has a free-variant (`⊥`) argument. Hagino assumes this in Section 2.6; it
+also makes the expressions `E[e⃗]` of Section 3.4 typable (`docs/deviations.md` D9, D11). -/
+def FSig.NoFree (Γ : FSig) : Prop :=
+  ∀ ⦃k : ℕ⦄ ⦃v : Fin k → Var⦄ (_ : Γ.Sym k v) (j : Fin k), v j ≠ .free
+
 /-- Closed functorial expressions of `n` variables over `Γ` (Hagino, `CFE(Γ)`, Section 2.1).
 The variable `Xᵢ` of `λ(X₁, …, Xₙ). E` is `var i`. -/
 inductive FExp (Γ : FSig) (n : ℕ) : Type

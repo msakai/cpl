@@ -51,7 +51,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 2.6.4 | `CPL.FreeCat.homSetoid` | CPL/CSL/FreeCat.lean | proved | `{e // ∅ ⊢ e : K → L}` |
 | Def 2.6.5 | `CPL.FreeCat.Rel`, `CPL.FreeCat.Rel.typed` | CPL/CSL/FreeCat.lean | proved | with associativity and functor laws added; see D8 |
 | Prop 2.6.6 | `CPL.FreeCat.category` | CPL/CSL/FreeCat.lean | proved | |
-| Def 2.6.7 | `CPL.FreeCat.assignment`, `fnFunctor`, `CPL.FreeCat.struct` | CPL/CSL/FreeStruct.lean | proved | assumes `CSig.NoFree`; see D9 |
+| Def 2.6.7 | `CPL.FreeCat.assignment`, `fnFunctor`, `CPL.FreeCat.struct` | CPL/CSL/FreeStruct.lean | proved | assumes `FSig.NoFree`; see D9 |
 | Prop 2.6.8 | `CPL.FreeCat.models`, `struct_models`, `den_free` | CPL/CSL/FreeModel.lean | proved | functoriality of `ξF` from D8 |
 | Thm 2.6.9 | `CPL.FreeCat.initial`, `lift`, `lift_unique`; well-definedness `CPL.FreeCat.Rel.sound` | CPL/CSL/FreeInitial.lean, CPL/CSL/FreeSound.lean | proved | initial among models in any universe |
 | Def 3.1.1 | `CPL.Dialgebra` with `G = 𝟭` | CPL/CDT/Dialgebra.lean | proved | no separate definition: `DAlg(T, I)` is the category of `T`-algebras |

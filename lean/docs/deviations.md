@@ -84,9 +84,9 @@ Format for each entry:
 
 - Paper: Section 2.6 (pdf page 46) assumes "for simplicity" that `Γ` has no free-variant (`⊥`) functors, noting that such arguments can always be discarded.
 - Problem: an object of `C^⊥` is the single object of the one-point category. It carries no expression, so `ξF` cannot recover the argument expression from it.
-- Change: the hypothesis is explicit: `CSig.NoFree S` (no functor symbol has a `⊥` argument) is an argument of `FreeCat.assignment`, `FreeCat.struct` and the results built on them. The reduction that discards free-variant arguments is not formalized.
-- Impact: Prop 2.6.8 and Thm 2.6.9 are stated for signatures satisfying `CSig.NoFree`. The free category `FreeCat Θ` and the congruence do not need it.
-- Lean: `CPL.CSig.NoFree`, `CPL.FreeCat.assignment` (CPL/CSL/FreeStruct.lean)
+- Change: the hypothesis is explicit: `S.Γ.NoFree` (`FSig.NoFree`: no functor symbol has a `⊥` argument) is an argument of `FreeCat.assignment`, `FreeCat.struct` and the results built on them. The reduction that discards free-variant arguments is not formalized.
+- Impact: Prop 2.6.8 and Thm 2.6.9 are stated for signatures satisfying `FSig.NoFree`. The free category `FreeCat Θ` and the congruence do not need it.
+- Lean: `CPL.FSig.NoFree` (CPL/CSL/FExp.lean), `CPL.FreeCat.assignment` (CPL/CSL/FreeStruct.lean)
 
 ## D10: Variances of the parameter of `Right`, and the equation characterizing `Left(f)`
 

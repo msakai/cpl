@@ -25,10 +25,6 @@ Two details are needed to make this typable:
 
 namespace CPL
 
-/-- No functor symbol has a free-variant (`⊥`) argument. -/
-def FSig.NoFree (Γ : FSig) : Prop :=
-  ∀ ⦃k : ℕ⦄ ⦃v : Fin k → Var⦄ (_ : Γ.Sym k v) (j : Fin k), v j ≠ .free
-
 namespace FExp
 
 variable {S : CSig} {V : Type} {n l : ℕ}

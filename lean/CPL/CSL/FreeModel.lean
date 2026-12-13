@@ -30,7 +30,7 @@ theorem Rel.cast {K L K' L' : GFExp S} {e e' : GExp S} (hK : K = K') (hL : L = L
     (h : Rel Θ K L e e') : Rel Θ K' L' e e' :=
   hK ▸ hL ▸ h
 
-variable (hS : S.NoFree)
+variable (hS : S.Γ.NoFree)
 
 /-- `ξF(ofHom ⟨e₁⟩, …, ofHom ⟨eₖ⟩) = ⟨F(e₁, …, eₖ)⟩`. -/
 theorem fnMap_ofHom {k : ℕ} {v : Fin k → Var} (F : S.Γ.Sym k v) (es : Fin k → GExp S)
@@ -181,12 +181,12 @@ theorem holds_iff {V : Type} {l : ℕ} {ρ : Ctx S V l} (E : TEq ρ) (A : Fin l 
     exact eq_of_heq (hl.trans ((heq_of_eq ((mk_eq_mk _ _).2 r)).trans hr.symm))
 
 /-- Hagino, Prop 2.6.8: the free structure `⟨C, ξ⟩` is a model of `Θ`. -/
-theorem models (Θ : CTheory S) (hS : S.NoFree) : (assignment (Θ := Θ) hS).Models Θ :=
+theorem models (Θ : CTheory S) (hS : S.Γ.NoFree) : (assignment (Θ := Θ) hS).Models Θ :=
   fun _ hφ A ω hprem =>
     (holds_iff hS _ A ω).2 (Rel.inst hφ _ _ _ fun i => (holds_iff hS _ A ω).1 (hprem i))
 
 /-- Hagino, Prop 2.6.8: the free structure `⟨C, ξ⟩` is a model of `Θ`. -/
-theorem struct_models (Θ : CTheory S) (hS : S.NoFree) : (struct Θ hS).Models Θ :=
+theorem struct_models (Θ : CTheory S) (hS : S.Γ.NoFree) : (struct Θ hS).Models Θ :=
   models Θ hS
 
 end FreeCat

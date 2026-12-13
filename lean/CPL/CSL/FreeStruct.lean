@@ -11,12 +11,11 @@ The interpretation `ξ` on the free category `FreeCat Θ`:
 * `ξα_{K₁, …, Kₙ} = ⟨α[K₁, …, Kₙ]⟩`;
 * `ξψ_{K₁, …, Kₙ}(⟨e₁⟩, …, ⟨eₘ⟩) = ⟨ψ[K₁, …, Kₙ](e₁, …, eₘ)⟩`.
 
-As in the paper, the functor symbols must have no free-variant (`⊥`) arguments (`CSig.NoFree`):
+As in the paper, the functor symbols must have no free-variant (`⊥`) arguments (`FSig.NoFree`):
 an object of `C^⊥` carries no expression to put in that argument (`docs/deviations.md` D9).
 
 Main definitions:
 
-* `CSig.NoFree`: no functor symbol has a free-variant argument.
 * `FreeCat.assignment`: the interpretation `ξ` (Def 2.6.7).
 * `FreeCat.struct`: the CSL structure `⟨C, ξ⟩`.
 
@@ -33,11 +32,6 @@ Main results:
 namespace CPL
 
 open CategoryTheory AExp
-
-/-- No functor symbol of the signature has a free-variant (`⊥`) argument. Hagino assumes this in
-Section 2.6. -/
-def CSig.NoFree (S : CSig) : Prop :=
-  ∀ ⦃k : ℕ⦄ ⦃v : Fin k → Var⦄ (_ : S.Γ.Sym k v) (j : Fin k), v j ≠ .free
 
 namespace FreeCat
 
@@ -110,7 +104,7 @@ theorem repV_ofHom (v : Var) (hv : v ≠ .free) {X Y : FreeCat Θ} (e : GExp S)
     exact .refl h
   | free => exact absurd rfl hv
 
-variable (hS : S.NoFree)
+variable (hS : S.Γ.NoFree)
 
 /-- `ξF(K₁, …, Kₖ) = F(K₁, …, Kₖ)`. -/
 abbrev fnObj {k : ℕ} {v : Fin k → Var} (F : S.Γ.Sym k v) (X : ∀ j, VarCat (FreeCat Θ) (v j)) :
@@ -174,7 +168,7 @@ noncomputable abbrev assignment : S.Assignment (FreeCat Θ) where
         hasType_cast (obj_fnAssign hS _ _) (obj_fnAssign hS _ _) (rep (f i)).2))
 
 /-- The free CSL structure `⟨C, ξ⟩` of `Θ`. -/
-noncomputable abbrev struct (Θ : CTheory S) (hS : S.NoFree) : CStruct.{0, 0} S :=
+noncomputable abbrev struct (Θ : CTheory S) (hS : S.Γ.NoFree) : CStruct.{0, 0} S :=
   ⟨FreeCat Θ, assignment (Θ := Θ) hS⟩
 
 end FreeCat
