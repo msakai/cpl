@@ -104,6 +104,24 @@ def var : Fin D.n → Var :=
   | .left => Finset.univ.sup fun i => D.paramVarDom i ⊔ negSeq (D.paramVarCod i)
   | .right => Finset.univ.sup fun i => negSeq (D.paramVarDom i) ⊔ D.paramVarCod i
 
+/-- The variance given to the declared functor in the extended signature: `Decl.var` with `⊥`
+replaced by `+` (`docs/deviations.md` D11). A parameter of variance `⊥` does not occur in any
+`Eᵢ`, `Eᵢ'`; declaring it covariant instead keeps the signature free of free-variant arguments,
+which the equations of Section 3.4 need to be typable. -/
+def extVar : Fin D.n → Var := fun j => if D.var j = .free then .pos else D.var j
+
+theorem var_le_extVar (j : Fin D.n) : D.var j ≤ D.extVar j := by
+  unfold extVar
+  split_ifs with h
+  · rw [h]; exact bot_le
+  · exact le_rfl
+
+theorem extVar_ne_free (j : Fin D.n) : D.extVar j ≠ .free := by
+  unfold extVar
+  split_ifs with h
+  · decide
+  · exact h
+
 end Decl
 
 /-! ## The extended signature -/
@@ -134,7 +152,7 @@ namespace Decl
 variable {Γ : FSig} (D : Decl Γ)
 
 /-- The functor symbols `Γ ∪ {F}` of the extension by `D`. -/
-def extΓ : FSig := ⟨ExtSym Γ D.n D.var⟩
+def extΓ : FSig := ⟨ExtSym Γ D.n D.extVar⟩
 
 /-- The inclusion `Γ ↪ Γ ∪ {F}`. -/
 def inclΓ : Γ.Hom D.extΓ := ⟨fun _ _ F => ExtSym.old F⟩
@@ -214,7 +232,7 @@ def extFacCod : {k l : ℕ} → ExtFac S.Fac D.n D.m k l → FExp D.extΓ k
 
 /-- Hagino, Def 3.2.2 (continued): the signature `⟨Γ ∪ {F}, Δ ∪ {α₁, …, αₘ}, Ψ ∪ {ψ}⟩`
 given by the declaration `D`. -/
-def extend : CSig where
+abbrev extend : CSig where
   Γ := D.extΓ
   NT := ExtNT S.NT D.n D.m
   ntDom := S.extNtDom D
@@ -239,7 +257,7 @@ def extendHom : S ⟶ S.extend D where
   facCod_fac _ := rfl
 
 /-- The new functor symbol `F`. -/
-def newSym : (S.extend D).Γ.Sym D.n D.var := ExtSym.new
+def newSym : (S.extend D).Γ.Sym D.n D.extVar := ExtSym.new
 
 /-- The new natural transformation symbol `αᵢ`. -/
 def newNT (i : Fin D.m) : (S.extend D).NT D.n := ExtNT.new i

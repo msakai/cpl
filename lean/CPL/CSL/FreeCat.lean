@@ -36,12 +36,6 @@ open CategoryTheory
 
 variable {S : CSig}
 
-@[simp] theorem Var.src_self {α : Type*} (v : Var) (a : α) : v.src a a = a := by
-  cases v <;> rfl
-
-@[simp] theorem Var.tgt_self {α : Type*} (v : Var) (a : α) : v.tgt a a = a := by
-  cases v <;> rfl
-
 namespace AExp
 
 variable {V : Type} {l : ℕ}
