@@ -46,10 +46,10 @@ theorem succ_ty : HasType (Ctx.empty S₁₀ 0) (.nt succNT ![]) natE natE :=
   cast_ty (.nt _ _) app0 app0
 
 /-- `succ ∘ zero ∘ I`. -/
-abbrev two : GExp S₁₀ := .comp (.nt succNT ![]) (.comp (.nt zeroNT ![]) (.id oneE))
+abbrev succZero : GExp S₁₀ := .comp (.nt succNT ![]) (.comp (.nt zeroNT ![]) (.id oneE))
 
 /-- Hagino, Example 4.1.2 and Def 4.1.3: `succ ∘ zero` is a canonical element of `nat`. -/
-theorem two_canonical : seq.IsCanonicalElement oneE two natE := by
+theorem succZero_canonical : seq.IsCanonicalElement oneE succZero natE := by
   refine ⟨.nt ⟨natIdx, _, rfl, rfl⟩ (.nt ⟨natIdx, _, rfl, rfl⟩ (.id _)), ?_⟩
   exact .comp succ_ty (.comp zero_ty (.id _))
 
