@@ -58,7 +58,9 @@ lean/
       SemanticsInitial.lean 各 A⃗ での始・終 dialgebra（Prop 3.4.4、対象）
       Semantics.lean      モデルでは ξL = Left[F⃗, G⃗]（Prop 3.4.4、関手）
       SemanticsSeq.lean   Prop 3.4.4 を宣言列の各宣言に適用
-      Examples.lean       1, 0, prod, coprod, exp, nat, list, inflist, conat, dyn（3.3）
+      Library.lean        Fig 3.1 の標準宣言（3.3）
+      Universal.lean      射影型・注入型の宣言の普遍性（3.3.1, 3.3.2）
+      LibrarySem.lean     モデルで 1, 0, prod, coprod が終・始対象、積、余積になること
       SetModel.lean       集合（Lean の型）モデル
       Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
     Examples/           論文の例の確認（例: FunctorialCalculus.lean = Example 2.1.17 など）
@@ -174,12 +176,14 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 3c-1 ✅ | 理論拡大（LEQ_i, LCEQ, LFEQ / REQ_i, RCEQ, RFEQ）、宣言列の理論と自由構造。準備として、シグネチャの射による式・等式の翻訳と E[e⃗]（`FExp.mapE`）の型付け | **Def 3.4.1, 3.4.3**, Ex 3.4.2 |
 | 3c-2 ✅ | モデルでは ξL = Left[F⃗, G⃗]（ξ(E[e⃗]) が関手 ξE の作用であること、始 dialgebra であること、関手としての一致） | **Prop 3.4.4** |
 | 3c-3 ✅ | 構造の reduct（シグネチャの射に沿った制限）と充足条件 `ξ'|σ ⊨ φ ↔ ξ' ⊨ σφ`。これで Prop 3.4.4 を宣言列の各宣言に適用できる（3c-2 は宣言 1 つの拡大について述べている） | Prop 3.4.4（宣言列への適用） |
-| 3d | 標準宣言のライブラリ（Fig 3.1）。CDT で宣言した 1/prod/exp から CCC の等式 (Ex 2.5.3) が導けること | Fig 3.1, 3.3 節 |
+| 3d ✅ | 標準宣言のライブラリ（Fig 3.1）を空シグネチャからの宣言列として定義。モデルでは 1 が終対象、0 が始対象、prod が積、coprod が余積（射影型・注入型の宣言の普遍性 `DeclSem.right_proj_universal` / `left_inj_universal`）。exp の指数の性質は Prop 3.4.4 そのもの（ξexp(A, B) は DAlg(ξprod(·, A), B) の終対象） | Fig 3.1, 3.3.1–3.3.3 |
 | 3e | NNO を持つ CCC の原始再帰、ladjlist の自明性、radjlist による退化 | Prop 3.3.2, 3.3.8, **3.3.9** |
 | 3f | 集合モデル: Lean の型で 1/0/prod/coprod/exp/nat/list を、`ℕ → A` で inflist を、`ℕ∪{∞}` の表現で conat を与える | Prop 3.3.3, 3.3.5 |
 | ~~3g~~ | **（当面対象外）** ω-余極限による Left/Right の存在 | Prop 3.5.1, Thm 3.5.2, 3.5.5 |
 
 3a は第 2 章と独立なので、Phase 1 の直後に並行して進められる（早い段階での成果になる）。
+
+**3d についての注記**: 当初は「CDT で宣言した 1/prod/exp から CCC の等式（Ex 2.5.3）が導けること」を予定していた。しかし Fig 2.1 の CCC シグネチャと CDT 宣言から得られるシグネチャでは、`pair` と `curry` の変数の順序が異なる（λ(X, Y, Z) と λ(Z, X, Y)。論文でもそうなっている）。そのため、シグネチャの射（Def 2.2.4）では両者を結べない。代わりに、論文 3.3 節の主張そのもの（各宣言がモデルで普遍性を満たすこと）を形式化した。
 
 **完了条件**: 3a〜3e。3f は第 4 章の健全性をモデルで確かめるのに役立つので、3e と同時期に行うとよい。
 
@@ -277,4 +281,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3c は完了。次の一歩: 3d（2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3d は完了。次の一歩: 3e（2i は後回し可）。

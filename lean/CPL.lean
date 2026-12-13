@@ -29,6 +29,9 @@ public import CPL.CDT.SemanticsArgs
 public import CPL.CDT.SemanticsInitial
 public import CPL.CDT.Semantics
 public import CPL.CDT.SemanticsSeq
+public import CPL.CDT.Universal
+public import CPL.CDT.Library
+public import CPL.CDT.LibrarySem
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
 public import CPL.Examples.CDTDecl
