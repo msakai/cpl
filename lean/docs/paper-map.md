@@ -79,3 +79,10 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | 3.3.1 | `CPL.CDT.Library.one_isTerminal`, `zero_isInitial` | CPL/CDT/LibrarySem.lean | proved | Mathlib `IsTerminal`, `IsInitial` |
 | 3.3.2 | `CPL.CDT.Library.prod_isLimit`, `coprod_isColimit`; in a model of the whole library `prod_isLimit_seq`, `coprod_isColimit_seq` | CPL/CDT/LibrarySem.lean | proved | Mathlib `BinaryFan`/`BinaryCofan` limits |
 | 3.3.3 | `CPL.DeclSem.rightAtOfC` for `CDT.Library.exp` | CPL/CDT/SemanticsInitial.lean | proved | the exponential property is Prop 3.4.4 itself: `⟨ξexp(A, B), ξeval⟩` is final in `DAlg(ξprod(·, A), B)` |
+| 3.3.4 (`nat`) | `CPL.NNO` | CPL/CDT/NNO.lean | proved | the universal property of the declaration, in a category with chosen finite products |
+| Def 3.3.1 | `CPL.NNO.IsRec`, `CPL.NNO.IsPrimRec`, `IsPrimRec.of_isRec` | CPL/CDT/NNO.lean | proved | rule 8 uses the unique solution `primRec`; see D12 |
+| Prop 3.3.2 | `CPL.NNO.primRec_existsUnique`, `primRec`, `primRec_isRec` | CPL/CDT/NNO.lean | proved | in a Mathlib CCC; also uniqueness; codomain generalized to any `Y` |
+| 3.3.4 (`add`) | `CPL.NNO.add`, `add_zero`, `add_succ`, `isPrimRec_add` | CPL/CDT/NNO.lean | proved | defined by rule 8, not by the paper's `eval`-formula |
+| 3.3.5 (`list`) | `CPL.ListObj`, `ListObj.map` | CPL/CDT/ListAdjoint.lean | proved | `list(f) = prl(nil, cons ∘ prod(f, I))` |
+| Prop 3.3.8 | `CPL.LAdjList`, `LAdjList.isInitial`, `LAdjList.eq_toUnit_nil` | CPL/CDT/ListAdjoint.lean | proved | the paper's proof has a gap; see D12 |
+| Prop 3.3.9 | `CPL.RAdjList`, `RAdjList.isoInitial`, `RAdjList.iso` | CPL/CDT/ListAdjoint.lean | proved | given an initial object and `radjlist(0)` |

@@ -3,6 +3,7 @@ module
 public import CPL.CSL.Variance
 public import CPL.CSL.FExp
 public import CPL.Category.VarianceCat
+public import CPL.Category.CCC
 public import CPL.CSL.MixedFunctor
 public import CPL.CSL.MixedFunctorLaws
 public import CPL.Examples.FunctorialCalculus
@@ -32,6 +33,8 @@ public import CPL.CDT.SemanticsSeq
 public import CPL.CDT.Universal
 public import CPL.CDT.Library
 public import CPL.CDT.LibrarySem
+public import CPL.CDT.NNO
+public import CPL.CDT.ListAdjoint
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
 public import CPL.Examples.CDTDecl
