@@ -96,6 +96,20 @@ Format for each entry:
 - Impact: none on the results. In Chapter 3 the declared functors take parameters of mixed variance, so the parameter category is a product of categories `C^v` and either convention covers it.
 - Lean: `CPL.RightAt`, `CPL.rightFunctor`, `CPL.leftMap_comm`, `CPL.rightMap_comm` (CPL/CDT/Dialgebra.lean)
 
+## D11: `E[e⃗]` in the equations of Section 3.4, and no free-variant declared functors
+
+- Paper: Def 3.4.1 (pdf pages 77–78) writes `Eᵢ[ψ(f⃗)/L]`, `Eᵢ[g/L]` and `Eᵢ[hᵢ/Xᵢ]` (footnotes 8, 9) for a functorial expression with morphisms put in for its variables. Def 3.2.2 gives the declared functor the variance (∗) or (∗∗), which is `⊥` for a parameter occurring in no `Eᵢ`, `Eᵢ'`.
+- Problem: read literally, `E[e⃗]` is not always typable by Def 2.4.5.
+  - At an argument of fixed variance, rule (5) demands a literal identity `I[K]`, but `E[e⃗]` puts a compound expression there.
+  - At an argument of free variance, rule (5) wants a morphism in a definite direction, which the variances below it do not determine.
+  - Free-variant symbols do arise: a parameter that occurs nowhere makes the declared functor free-variant in it. This also conflicts with Section 2.6, which assumes no free-variant symbols (D9).
+- Change:
+  - `FExp.mapE` puts `I[Eⱼ[K⃗]]` at arguments of fixed variance. All variables below such an argument have fixed variance and are mapped to identities, so the denotation is the same.
+  - The declared functor gets the variance `Decl.extVar`: `Decl.var` with `⊥` replaced by `+`. A functor constant in `Xⱼ` is also covariant in it. With this, the empty signature and every signature obtained from it by declarations have no free-variant symbols (`Decl.extΓ_noFree`), and `E[e⃗]` is typable (`FExp.mapE_hasType`).
+  - In `LFEQ`/`RFEQ`, for a parameter in which the declared functor has fixed variance, `Bⱼ` is `Aⱼ` and `hⱼ` is `I[Aⱼ]`, as rule (5) demands for `L(h₁, …, hₙ)`.
+- Impact: none on the declarations of the paper, which have no unused parameters. The equations are stated for signatures with no free-variant symbols (`FSig.NoFree`), which covers every sequence of declarations starting from the empty signature.
+- Lean: `CPL.FExp.mapE`, `CPL.FExp.mapE_hasType` (CPL/CSL/MapExp.lean), `CPL.Decl.extVar` (CPL/CDT/Decl.lean), `CPL.DeclEq.objB`, `CPL.DeclEq.hArg` (CPL/CDT/Theory.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
 - **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.

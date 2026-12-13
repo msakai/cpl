@@ -1,6 +1,6 @@
 module
 
-public import CPL.CDT.Decl
+public import CPL.CDT.Theory
 
 /-!
 # Examples of CDT declarations (Hagino, Sections 3.2 and 3.3)
@@ -68,8 +68,25 @@ abbrev bad : Decl (S₂.extend exp).Γ :=
 
 example : ¬ bad.Valid := by decide
 
+theorem S₂_noFree : S₂.Γ.NoFree := prod.extΓ_noFree (one.extΓ_noFree CSig.empty_noFree)
+
+/-- Hagino, Example 3.4.2: `LEQ_{nat,1}` is `pr(f, g) ∘ zero = f ∘ 1` (the paper writes `f` for
+`f ∘ 1`, where `1` is the functor `1` applied to no morphisms). -/
+example : (DeclEq.leq S₂ nat S₂_noFree (by decide) rfl 0).concl.lhs =
+    .comp (DeclEq.psiF S₂ nat) (DeclEq.alphaA S₂ nat 0) := rfl
+
+/-- Hagino, Example 3.4.2: `LEQ_{nat,2}` is `pr(f, g) ∘ succ = g ∘ pr(f, g)`. -/
+example : (DeclEq.leq S₂ nat S₂_noFree (by decide) rfl 1).concl =
+    { lhs := .comp (DeclEq.psiF S₂ nat) (DeclEq.alphaA S₂ nat 1)
+      rhs := .comp (.var (some 1)) (DeclEq.psiF S₂ nat)
+      dom := _, cod := _, lhs_ty := (DeclEq.leq S₂ nat S₂_noFree (by decide) rfl 1).concl.lhs_ty
+      rhs_ty := (DeclEq.leq S₂ nat S₂_noFree (by decide) rfl 1).concl.rhs_ty } := rfl
+
 /-- The sequence `1`, `prod`, `exp` of declarations. -/
 def seq : DeclSeq S₀ (S₂.extend exp) :=
   .cons one (by decide) (.cons prod (by decide) (.cons exp (by decide) (.nil _)))
+
+/-- The theory of the sequence `1`, `prod`, `exp` (Def 3.4.3). -/
+noncomputable example : CTheory (S₂.extend exp) := seq.theory
 
 end CPL.Examples.CDTDecl

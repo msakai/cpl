@@ -57,6 +57,12 @@ theorem Var.tgt_map {α β : Type*} (f : α → β) (v : Var) (a b : α) :
     f (v.tgt a b) = v.tgt (f a) (f b) := by
   cases v <;> rfl
 
+@[simp] theorem Var.src_self {α : Type*} (v : Var) (a : α) : v.src a a = a := by
+  cases v <;> rfl
+
+@[simp] theorem Var.tgt_self {α : Type*} (v : Var) (a : α) : v.tgt a a = a := by
+  cases v <;> rfl
+
 @[simp] theorem Var.src_src_tgt {α : Type*} (v : Var) (a b : α) :
     v.src (v.src a b) (v.tgt a b) = a := by
   cases v <;> rfl

@@ -17,9 +17,12 @@ public import CPL.CSL.FreeSound
 public import CPL.CSL.FreeStruct
 public import CPL.CSL.FreeModel
 public import CPL.CSL.FreeInitial
+public import CPL.CSL.Rename
+public import CPL.CSL.MapExp
 public import CPL.CDT.Dialgebra
 public import CPL.CDT.Adjoint
 public import CPL.CDT.Decl
+public import CPL.CDT.Theory
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
 public import CPL.Examples.CDTDecl
