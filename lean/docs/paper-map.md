@@ -95,3 +95,6 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 4.1.3 | `CPL.DeclSeq.Canonical`, `DeclSeq.IsCanonicalElement`, `IsLeftNT`, `IsRightFac` | CPL/Prog/Element.lean | proved | right-nested compositions ending in `I` |
 | Ex 4.1.2 | `CPL.Examples.Element.succZero_canonical`, `fstPair_element`, `fstPair_not_canonical` | CPL/Examples/Element.lean | proved | `succ ∘ zero` is canonical, `pi1 ∘ pair(zero, zero)` is an element but not canonical |
 | Prop 4.3.4 | `CPL.DeclSeq.canonical_right`, `canonical_left` | CPL/Prog/Element.lean | proved | with the case `c = I`; needs (LC) for the left objects only; see D13 |
+| Def 4.1.7 | `CPL.DeclSeq.Red`, `CPL.DeclSeq.Dest` | CPL/Prog/Reduction.lean | proved | mutually inductive; with the extra rule FN for functor applications (`Entry.fnExpand`) and unique choices in R-NAT-F; see D14 |
+| Def 4.1.7 (determinism) | `CPL.DeclSeq.Red.det`, `CPL.DeclSeq.Dest.det` | CPL/Prog/ReductionDet.lean | proved | not stated in the paper |
+| 4.2 (rules R-NAT'pi1, R-NAT'eval, L-FACT) | `CPL.Examples.Reduction.fstPair_red`, `prSuccZero_red`, `evalPair_red` | CPL/Examples/Reduction.lean | proved | derivations in the library of Fig 3.1 |
