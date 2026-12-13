@@ -69,8 +69,6 @@ theorem le_var_right (h : D.side = .right) (i : Fin D.m) (j : Fin D.n) :
 
 end Decl
 
-@[simp] theorem Var.pos_mul (a : Var) : Var.pos * a = a := by cases a <;> rfl
-
 namespace FExp
 
 variable {S : CSig} {V : Type} {l : ℕ}
