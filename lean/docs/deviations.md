@@ -110,6 +110,22 @@ Format for each entry:
 - Impact: none on the declarations of the paper, which have no unused parameters. The equations are stated for signatures with no free-variant symbols (`FSig.NoFree`), which covers every sequence of declarations starting from the empty signature.
 - Lean: `CPL.FExp.mapE`, `CPL.FExp.mapE_hasType` (CPL/CSL/MapExp.lean), `CPL.Decl.extVar` (CPL/CDT/Decl.lean), `CPL.DeclEq.objB`, `CPL.DeclEq.hArg` (CPL/CDT/Theory.lean)
 
+## D12: The proof of Prop 3.3.8 (`ladjlist` is initial), and the form of Def 3.3.1
+
+- Paper: the proof of Prop 3.3.8 (pdf page 76) says that the initial object `0` makes the characteristic diagram of `ladjlist(A)` commute, because `list(0) ≅ 1`. Def 3.3.1 rule 8 (pdf page 67) admits any `f : prod(nat, A) → nat` that satisfies two equations, and Prop 3.3.2 shows such an `f` exists.
+- Problem: for `0` (with `α : A → list(0) ≅ 1`) to be `ladjlist(A)`, every `f : A → list(B)` must factor as `list(h) ∘ α` with `h : 0 → B`, that is, `f` must be `nil ∘ !`. The proof does not show this, and in general it is false: in `Set`, `A = 1` and `f` a one-element list. The proposition is still true, because `ladjlist(A)` existing forces it.
+- Change: we prove that if `ladjlist(A)` exists, every `f : A → list(B)` is `nil ∘ !` (`LAdjList.eq_toUnit_nil`).
+  1. Morphisms `A → list(1)` correspond to morphisms `ladjlist(A) → 1`, so `nil ∘ ! = [*] ∘ !`.
+  2. Folding `list(1)` into `exp(A, Y)` then gives `s ∘ y = y` for all `y : A → Y` and `s : Y → Y` (`ListObj.comp_eq_self_of_nil_eq_single`).
+  3. Take `s = nil ∘ !`.
+
+  Then `ladjlist(A)` is initial directly, without assuming an initial object.
+- Further changes:
+  - Rule 8 is generalized from codomain `nat` to any codomain `Y`, and Prop 3.3.2 also proves uniqueness (`NNO.primRec_existsUnique`).
+  - In the inductive `NNO.IsPrimRec`, rule 8 takes the unique solution `primRec g h`. `IsPrimRec.of_isRec` recovers the paper's form.
+- Impact: none on the statements. Prop 3.3.8 is stated as `IsInitial`. Prop 3.3.9 assumes an initial object and `radjlist(0)`, as the paper's proof does.
+- Lean: `CPL.LAdjList.isInitial`, `CPL.LAdjList.eq_toUnit_nil` (CPL/CDT/ListAdjoint.lean), `CPL.NNO.IsPrimRec`, `CPL.NNO.primRec_existsUnique` (CPL/CDT/NNO.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
 - **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.
