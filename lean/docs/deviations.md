@@ -108,7 +108,7 @@ Format for each entry:
   - The declared functor gets the variance `Decl.extVar`: `Decl.var` with `⊥` replaced by `+`. A functor constant in `Xⱼ` is also covariant in it. With this, the empty signature and every signature obtained from it by declarations have no free-variant symbols (`Decl.extΓ_noFree`), and `E[e⃗]` is typable (`FExp.mapE_hasType`).
   - In `LFEQ`/`RFEQ`, for a parameter in which the declared functor has fixed variance, `Bⱼ` is `Aⱼ` and `hⱼ` is `I[Aⱼ]`, as rule (5) demands for `L(h₁, …, hₙ)`.
 - Impact: none on the declarations of the paper, which have no unused parameters. The equations are stated for signatures with no free-variant symbols (`FSig.NoFree`), which covers every sequence of declarations starting from the empty signature.
-- Lean: `CPL.FExp.mapE`, `CPL.FExp.mapE_hasType` (CPL/CSL/MapExp.lean), `CPL.Decl.extVar` (CPL/CDT/Decl.lean), `CPL.DeclEq.objB`, `CPL.DeclEq.hArg` (CPL/CDT/Theory.lean)
+- Lean: `CPL.FExp.mapE`, `CPL.FExp.mapE_hasType` (CPL/CSL/MapExp.lean), `CPL.Decl.extVar` (CPL/CDT/Decl.lean), `CPL.DeclEq.objB`, `CPL.DeclEq.hArg` (CPL/CDT/TheoryFEQ.lean)
 
 ## D12: The proof of Prop 3.3.8 (`ladjlist` is initial), and the form of Def 3.3.1
 

@@ -66,7 +66,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | 3.3 (variances of examples) | `CPL.Examples.CDTDecl` | CPL/Examples/CDTDecl.lean | proved | `1`, `prod`, `exp` (`−+`), `coprod`, `nat`, `list` checked by `decide` |
 | Def 2.2.4 (action on expressions and sentences) | `CPL.AExp.rename`, `AExp.HasType.rename`, `CPL.TEq.rename`, `CPL.CEq.rename`, `CPL.CTheory.rename` | CPL/CSL/Rename.lean | proved | translation of expressions, equations and theories along a signature morphism |
 | Def 3.4.1 (`E[e⃗]`, footnotes 8, 9) | `CPL.FExp.mapE`, `FExp.mapE_hasType` | CPL/CSL/MapExp.lean | proved | identities at fixed-variance arguments; assumes `FSig.NoFree`; see D11 |
-| Def 3.4.1 | `CPL.DeclEq.leq`, `lceq`, `req`, `rceq`, `feq`; `CPL.CSig.declEqs`, `CSig.declTheory`, `rename_subset_declTheory` | CPL/CDT/Theory.lean | proved | `feq` is `LFEQ`/`RFEQ`; see D11 |
+| Def 3.4.1 | `CPL.DeclEq.leq`, `lceq`, `req`, `rceq`, `feq`; `CPL.CSig.declEqs`, `CSig.declTheory`, `rename_subset_declTheory` | CPL/CDT/TheoryEq.lean, CPL/CDT/TheoryFEQ.lean, CPL/CDT/Theory.lean | proved | `feq` is `LFEQ`/`RFEQ`; see D11 |
 | Ex 3.4.2 | examples in `CPL.Examples.CDTDecl` | CPL/Examples/CDTDecl.lean | proved | `LEQ_{nat,1}`, `LEQ_{nat,2}` checked by `rfl` |
 | Def 3.4.3 | `CPL.DeclSeq.theory`, `DeclSeq.IsModel`, `DeclSeq.freeStruct`, `freeStructInitial` | CPL/CDT/Theory.lean | proved | free structure via Section 2.6 |
 | Def 2.4.10 + Def 3.4.1 (`ξ(E[e⃗])`) | `CPL.FExp.den_mapE` | CPL/CSL/MapExpDen.lean | proved | the denotation of `E[e⃗]` is the mixed variant functor `ξE` applied to the `ξeᵢ` |

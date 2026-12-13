@@ -26,34 +26,43 @@
 
 ## 2. 全体の設計方針
 
-### 2.1 ディレクトリ構成（案）
+### 2.1 ディレクトリ構成
+
+Phase 3 までに作ったファイルと、第 4 章の予定。（予定）と書いたものはまだない。
 
 ```
 lean/
   PLAN.md               この文書
-  CLAUDE.md             Claude Code 向けの作業規約（Phase 0 で作成）
+  CLAUDE.md             Claude Code 向けの作業規約
   lakefile.toml, lean-toolchain
   CPL.lean              ルート（全モジュールを import）
   CPL/
-    Category/           Mathlib にない圏論の補助（必要になった分だけ）
+    Category/           Mathlib にない圏論の補助
       VarianceCat.lean    C^v（C^⊤ = 恒等射だけの圏、C^⊥ = 一点圏）と埋め込み e_{u,v}
-      Adjunction.lean     factorizer 形式（hom 同型）の随伴と Mathlib の Adjunction の橋渡し
+      VarianceHom.lean    C の射と C^v の射の変換（VarCat.ofHom など）、変性ごとの HEq 補題
+      HEq.lean            射の HEq に関する汎用の補題
+      CCC.lean            Mathlib の CCC での評価射と β 規則
     CSL/                第 2 章
-      Variance.lean       Var, •, ⊑, ⊔（Def 2.1.1–2.1.7）
+      Variance.lean       Var, •, ⊑, ⊔（Def 2.1.1–2.1.7）、射の向き Var.src/tgt
+      MixedFunctor.lean, MixedFunctorLaws.lean  混合変性関手とその合成則（2.1）
       FExp.lean           関手式の構文・代入・変性計算
-      MixedFunctor.lean   混合変性関手と関手式の解釈（2.1）
       Signature.lean      シグネチャとその射（2.2）
       Structure.lean      構造とその射（2.3）
       Exp.lean            注釈付き式・型付け・代入（2.4）
-      Denotation.lean     表示（Def 2.4.10）
-      Equation.lean       条件付き等式と充足（2.5）
-      FreeCat.lean        自由圏と始性（2.6）
-      Inference.lean      注釈なし式の主型推論（2.4.4, 2.4.8、後回しでよい）
+      Denotation.lean, DenotationSubst.lean  表示（Def 2.4.10）と代入
+      Sentence.lean       条件付き等式と充足（2.5）
+      FreeCat.lean, FreeSound.lean, FreeStruct.lean, FreeModel.lean, FreeInitial.lean
+                          自由圏と始性（2.6）
+      Rename.lean, Reduct.lean  シグネチャの射に沿った翻訳、reduct と充足条件
+      MapExp.lean, MapExpDen.lean  E[e⃗] とその表示
+      Inference.lean      注釈なし式の主型推論（2.4.4, 2.4.8、予定・後回しでよい）
     CDT/                第 3 章
       Dialgebra.lean      DAlg(F,G), Left/Right（3.1）
       Adjoint.lean        随伴との対応（Prop 3.1.5）
       Decl.lean           CDT 宣言・シグネチャ拡大・変性計算（3.2）
-      Theory.lean         理論拡大 LEQ/LCEQ/LFEQ, REQ/RCEQ/RFEQ（Def 3.4.1, 3.4.3）
+      TheoryEq.lean       LEQ/LCEQ, REQ/RCEQ（Def 3.4.1）
+      TheoryFEQ.lean      LFEQ/RFEQ（Def 3.4.1）
+      Theory.lean         理論拡大と宣言列の理論（Def 3.4.1, 3.4.3）
       SemanticsArgs.lean  F⃗, G⃗ の引数関手と E[x/L] の表示（Prop 3.4.4 の準備）
       SemanticsInitial.lean 各 A⃗ での始・終 dialgebra（Prop 3.4.4、対象）
       Semantics.lean      モデルでは ξL = Left[F⃗, G⃗]（Prop 3.4.4、関手）
@@ -61,10 +70,12 @@ lean/
       Library.lean        Fig 3.1 の標準宣言（3.3）
       Universal.lean      射影型・注入型の宣言の普遍性（3.3.1, 3.3.2）
       LibrarySem.lean     モデルで 1, 0, prod, coprod が終・始対象、積、余積になること
-      SetModel.lean       集合（Lean の型）モデル
+      NNO.lean            NNO と原始再帰（3.3.4, Prop 3.3.2）
+      ListAdjoint.lean    list とその随伴（3.3.5, Prop 3.3.8, 3.3.9）
+      SetModel.lean       集合（Lean の型）モデル（予定、3f）
       Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
-    Examples/           論文の例の確認（例: FunctorialCalculus.lean = Example 2.1.17 など）
-    CPL/                第 4 章（※ 名前空間 CPL.CPL になるので、作るときに名前を再検討する）
+    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl）
+    CPL/                第 4 章（予定。※ 名前空間 CPL.CPL になるので、作るときに名前を再検討する）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
       Element.lean        元・正準元（4.1.1, 4.1.3, 4.3.4）
       Reduction.lean      ⇒ と ⇝ の規則（4.1.7）、決定性

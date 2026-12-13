@@ -33,33 +33,6 @@ theorem toC_map_heq (v : Var) (h : 1 ≤ v) (hv : v = .pos) {X Y : VarCat C v} (
     (toC v h).map f ≍ f := by
   subst hv; rfl
 
-theorem ofHom_heq_self (v : Var) (hv : v = .pos ∨ v = .neg) {X Y : C}
-    (f : v.src X Y ⟶ v.tgt X Y) (h : v = .fixed → X = Y) : ofHom v f h ≍ f := by
-  rcases hv with rfl | rfl <;> rfl
-
-theorem hom_heq_of_fixed (v : Var) (hv : v = .fixed) {X Y X' Y' : VarCat C v} (f : X ⟶ Y)
-    (g : X' ⟶ Y') (hX : X = X') (hY : Y = Y') : f ≍ g := by
-  subst hv hX hY
-  exact heq_of_eq (fixed_hom_ext f g)
-
-theorem embed_map_heq_self (a b : Var) (h : a ≤ b) (hab : a = b) {X Y : VarCat C b}
-    (f : X ⟶ Y) : (embed a b h).map f ≍ f := by
-  subst hab
-  cases a <;> rfl
-
-/-- The image of a morphism of `C^⊤` in `C^±` is an identity. -/
-theorem embed_fixed_map_heq (a : Var) (ha : a = .pos ∨ a = .neg) (h : a ≤ .fixed) {X Y : C}
-    (f : ofC (C := C) .fixed X ⟶ ofC .fixed Y) : (embed a .fixed h).map f ≍ 𝟙 X := by
-  have hXY : X = Y := fixed_eq f
-  subst hXY
-  rcases ha with rfl | rfl
-  · exact heq_of_eq (eqToHom_refl (C := C) X rfl)
-  · exact heq_of_eq (eqToHom_refl (C := C) X rfl)
-
-theorem negMap_heq_self (v : Var) (hv : v = .pos ∨ v = .neg) {X Y : VarCat C v} (f : X ⟶ Y) :
-    negMap v f ≍ f := by
-  rcases hv with rfl | rfl <;> rfl
-
 end VarCat
 
 namespace MixedFunctor
@@ -98,13 +71,6 @@ theorem den_id_heq {K K' L : FExp S.Γ l} (h : HasType ρ (.id K') K L) :
   subst h₁ h₂
   exact heq_of_eq (den_id ξ A ω _)
 
-theorem _root_.CPL.eqToHom_comp_comp_eqToHom_heq {a b c d : C} (p : a = b) (f : b ⟶ c)
-    (q : c = d) : eqToHom p ≫ f ≫ eqToHom q ≍ f := by
-  subst p q; simp
-
-theorem _root_.CPL.id_heq_id {a b : C} (h : a = b) : 𝟙 a ≍ 𝟙 b := by
-  subst h; rfl
-
 theorem den_heq_of_eq {e e' : AExp S V l} (he : e = e') {K L K' L' : FExp S.Γ l}
     (h : HasType ρ e K L) (h' : HasType ρ e' K' L') :
     den ξ A ω e K L h ≍ den ξ A ω e' K' L' h' := by
@@ -112,17 +78,6 @@ theorem den_heq_of_eq {e e' : AExp S V l} (he : e = e') {K L K' L' : FExp S.Γ l
   exact den_heq ξ A ω h h'
 
 end AExp
-
-namespace VarCat
-
-/-- The image under `e_{a,⊤}` of a morphism of `C^⊤` between objects coming from `C`. -/
-theorem embed_fixed_map_heq' (a b : Var) (ha : a = .pos ∨ a = .neg) (hb : b = .fixed)
-    (h : a ≤ b) {x y : C} {X Y : VarCat C b} (hX : X = ofC b x) (hY : Y = ofC b y)
-    (f : X ⟶ Y) : (embed a b h).map f ≍ 𝟙 x := by
-  subst hb hX hY
-  exact embed_fixed_map_heq (C := C) a ha h f
-
-end VarCat
 
 namespace FExp
 

@@ -183,4 +183,40 @@ theorem le_neg_mul_neg_mul (v : Var) : v ≤ neg * (neg * v) := by revert v; dec
 
 end Var
 
+/-! ### Direction of a morphism of variance `v` -/
+
+/-- `e : K →ᵛ L` (Def 2.4.5 (5)) is a morphism `K → L` for `v = +, ⊥, ⊤` and `L → K` for `v = −`:
+`v.src K L` is its domain. -/
+def Var.src {α : Type*} : Var → α → α → α
+  | .neg, _, L => L
+  | _, K, _ => K
+
+/-- `e : K →ᵛ L` (Def 2.4.5 (5)) is a morphism `K → L` for `v = +, ⊥, ⊤` and `L → K` for `v = −`:
+`v.tgt K L` is its codomain. -/
+def Var.tgt {α : Type*} : Var → α → α → α
+  | .neg, K, _ => K
+  | _, _, L => L
+
+theorem Var.src_map {α β : Type*} (f : α → β) (v : Var) (a b : α) :
+    f (v.src a b) = v.src (f a) (f b) := by
+  cases v <;> rfl
+
+theorem Var.tgt_map {α β : Type*} (f : α → β) (v : Var) (a b : α) :
+    f (v.tgt a b) = v.tgt (f a) (f b) := by
+  cases v <;> rfl
+
+@[simp] theorem Var.src_self {α : Type*} (v : Var) (a : α) : v.src a a = a := by
+  cases v <;> rfl
+
+@[simp] theorem Var.tgt_self {α : Type*} (v : Var) (a : α) : v.tgt a a = a := by
+  cases v <;> rfl
+
+@[simp] theorem Var.src_src_tgt {α : Type*} (v : Var) (a b : α) :
+    v.src (v.src a b) (v.tgt a b) = a := by
+  cases v <;> rfl
+
+@[simp] theorem Var.tgt_src_tgt {α : Type*} (v : Var) (a b : α) :
+    v.tgt (v.src a b) (v.tgt a b) = b := by
+  cases v <;> rfl
+
 end CPL

@@ -101,54 +101,6 @@ theorem conArgs_map_zero (E : FExp Γ (n + 1)) (h₀ : E.varity 0 ≤ .pos)
 
 end DeclSem
 
-
-/-- A morphism of `C^v` between objects of `C` as a morphism of `C` (`v ≠ ⊥`); the inverse of
-`VarCat.ofHom`. -/
-def VarCat.toHom' : (v : Var) → v ≠ .free → {x y : C} → (VarCat.ofC v x ⟶ VarCat.ofC v y) →
-    (v.src x y ⟶ v.tgt x y)
-  | .pos, _, _, _, f => f
-  | .neg, _, _, _, f => f
-  | .fixed, _, _, _, f => eqToHom (VarCat.fixed_eq f)
-  | .free, h, _, _, _ => absurd rfl h
-
-theorem VarCat.toHom'_heq (v : Var) (hv : v ≠ .free) (hv' : v = .pos ∨ v = .neg) {x y : C}
-    (f : VarCat.ofC v x ⟶ VarCat.ofC v y) : VarCat.toHom' v hv f ≍ f := by
-  rcases hv' with rfl | rfl <;> rfl
-
-/-- An object of `C^v` as an object of `C` (`v ≠ ⊥`); the inverse of `VarCat.ofC`. -/
-def VarCat.unC : (v : Var) → v ≠ .free → VarCat C v → C
-  | .pos, _, X => X
-  | .neg, _, X => X
-  | .fixed, _, X => X
-  | .free, h, _ => absurd rfl h
-
-omit [Category.{v₁} C] in
-theorem VarCat.ofC_unC (v : Var) (hv : v ≠ .free) (X : VarCat C v) :
-    VarCat.ofC v (VarCat.unC v hv X) = X := by
-  cases v
-  · rfl
-  · rfl
-  · exact absurd rfl hv
-  · rfl
-
-omit [Category.{v₁} C] in
-theorem VarCat.unC_ofC (v : Var) (hv : v ≠ .free) (x : C) :
-    VarCat.unC v hv (VarCat.ofC v x) = x := by
-  cases v
-  · rfl
-  · rfl
-  · exact absurd rfl hv
-  · rfl
-
-theorem VarCat.eq_of_hom_fixed (v : Var) (hv : v = .fixed) {x y : C}
-    (f : VarCat.ofC v x ⟶ VarCat.ofC v y) : x = y := by
-  subst hv; exact VarCat.fixed_eq f
-
-
-theorem VarCat.id_heq (v : Var) (hv : v = .pos ∨ v = .neg) (x : C) :
-    𝟙 (VarCat.ofC v x) ≍ 𝟙 x := by
-  rcases hv with rfl | rfl <;> rfl
-
 namespace DeclSem
 
 variable {S : CSig} {D : Decl S.Γ} (hS : S.Γ.NoFree) (hD : D.Valid)
@@ -223,7 +175,6 @@ theorem ntCod_obj (a : Fin D.n → C) (i : Fin D.m) :
   · change (FExp.var j).obj ξ.fn a = _
     rw [obj_var]
     rfl
-
 
 /-! ## The denotation of `E[x/L]` -/
 

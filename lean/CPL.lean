@@ -3,6 +3,8 @@ module
 public import CPL.CSL.Variance
 public import CPL.CSL.FExp
 public import CPL.Category.VarianceCat
+public import CPL.Category.HEq
+public import CPL.Category.VarianceHom
 public import CPL.Category.CCC
 public import CPL.CSL.MixedFunctor
 public import CPL.CSL.MixedFunctorLaws
@@ -25,6 +27,8 @@ public import CPL.CSL.Reduct
 public import CPL.CDT.Dialgebra
 public import CPL.CDT.Adjoint
 public import CPL.CDT.Decl
+public import CPL.CDT.TheoryEq
+public import CPL.CDT.TheoryFEQ
 public import CPL.CDT.Theory
 public import CPL.CDT.SemanticsArgs
 public import CPL.CDT.SemanticsInitial

@@ -40,17 +40,6 @@ theorem FExp.obj_rename {Γ Γ' : FSig} (σ : Γ.Hom Γ') (ξ : Γ'.Assignment C
   | app F E ih =>
     simp only [FExp.rename_app, FExp.obj_app, ih]
 
-theorem eqToHom_comp_heq_self {X X' Y : C} (p : X = X') (f : X' ⟶ Y) : eqToHom p ≫ f ≍ f := by
-  subst p; simp
-
-theorem comp_eqToHom_heq_self {X Y Y' : C} (f : X ⟶ Y) (p : Y = Y') : f ≫ eqToHom p ≍ f := by
-  subst p; simp
-
-/-- `eqToHom ≫ eqToHom ≫ f ≫ eqToHom ≫ eqToHom ≍ f`. -/
-theorem eqToHom_eqToHom_heq {W X X' Y Y' Z : C} (p : W = X) (q : X = X') (f : X' ⟶ Y)
-    (r : Y = Y') (t : Y' = Z) : eqToHom p ≫ eqToHom q ≫ f ≫ eqToHom r ≫ eqToHom t ≍ f := by
-  subst p q r t; simp
-
 namespace CSig.Assignment
 
 /-- The reduct `ξ'|σ` of an assignment of `S'` along `σ : S ⟶ S'`. -/
