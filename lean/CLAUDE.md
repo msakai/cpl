@@ -80,6 +80,10 @@ lake env lean CPL/Foo.lean   # check a single file
 
 - `Fin ds.length` for a concrete `ds` defined with `def` (e.g. `CDT.Library.seq`) has no numerals: write `⟨5, by decide⟩`. `DeclSeq.length` is `@[reducible]` so that `Fin (cons D hD ds).length` and `Fin (ds.length + 1)` agree when rewriting; name the validity proof (`hD`, not `_`) or the two do not unify.
 - In proofs about `ds.entry i`, a hypothesis to `rw` with must mention the same implicit indices as the goal (e.g. `classifyNT (k := ((cons D hD ds).entry i.succ).D.n) …`). State it with the goal's form and prove it by the lemma; it is accepted up to defeq.
+- `cases` on a derivation whose index has an entry symbol (e.g. `h : ds.Red T (.nt ((ds.entry i).nt j) Ks) c c'`) fails: unifying `(ds.entry i).D.n` with `(ds.entry i').D.n` is not a constructor problem. First `generalize he : AExp.nt … = e at h`, then `cases h` and recover `i = i'` from `he` with `nt_entry_index`/`fac_entry_index`/`fn_entry_index`/`app_entry_index` (CPL/Prog/ReductionDet.lean). Prove such inversion lemmas once and use them.
+- Mutual inductive predicates (`DeclSeq.Red`/`Dest`) do not work with the `induction` tactic. Mutual structural recursion works: a `mutual` block of theorems with term-mode `match h₁ with` and recursive calls on the subderivations.
+- When building a derivation with `refine`, a side condition such as `(Es q).Occurs 0` may mention arguments that are still metavariables, and `by decide` fails ("Expected type must not contain metavariables"). Leave it as `?_` and finish with `all_goals decide`. Pass the implicit arguments that only occur in premises (e.g. `Ks'` of `Red.lfact`) explicitly.
+- A function on `Fin 0` built by `mapE` (`fun j => if … then … else …`) is not definitionally `![]`. To state a result in the `![]` form, rewrite with `congrArg`s and close the leftovers with `funext k; exact k.elim0` (see `CPL.Examples.Reduction.prSuccZero_red`).
 
 ### Name resolution
 

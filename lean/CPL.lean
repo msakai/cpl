@@ -42,8 +42,11 @@ public import CPL.CDT.ListAdjoint
 public import CPL.Prog.Computable
 public import CPL.Prog.Entry
 public import CPL.Prog.Element
+public import CPL.Prog.Reduction
+public import CPL.Prog.ReductionDet
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
 public import CPL.Examples.CDTDecl
 public import CPL.Examples.Computable
 public import CPL.Examples.Element
+public import CPL.Examples.Reduction

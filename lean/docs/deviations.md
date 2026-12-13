@@ -139,8 +139,21 @@ Format for each entry:
 - Impact: none on the reduction rules. The `I` case is exactly when there is nothing left to reduce.
 - Lean: `CPL.AExp.IsElement`, `CPL.DeclSeq.Canonical`, `DeclSeq.canonical_right`, `DeclSeq.canonical_left` (CPL/Prog/Element.lean)
 
+## D14: The reduction rules (Def 4.1.7)
+
+- Paper: Def 4.1.7 (pdf pages 96–97) gives the rules for `⟨e, c⟩ ⇒ c'` and `⟨c, E, R⟩ ⇝ ⟨ψR(e⃗), c''⟩`. Section 4.1 (pdf page 88) assumes that elements contain no functor applications, "because we can always replace them with factorizers". In R-NAT-F, the side conditions `R ∈ Eᵢ` and `Yᵢ ∈ E'_{P,j}` choose `i` and `j`.
+- Problems:
+  - Rule L-FACT produces `eⱼ ∘ E_{L,j}[ψL(e⃗)/L]` and rule R-NAT produces `E'_{R,j}[ψR(e⃗)/R] ∘ eⱼ`. `E[e/X]` applies functors, so the premises contain functor applications, for which no rule is given. The paper's proof of Prop 4.3.9 reduces `L(e)` and `R(e)` by expanding them with `LFEQ`/`RFEQ`.
+  - The choices of `i` and `j` in R-NAT-F are unique only because `E` is productive in `R`. That is an assumption on how the rule is used, not part of the rule.
+- Changes:
+  - A new rule FN: `⟨F(e⃗), c⟩ ⇒ c'` when `⟨ψ(…), c⟩ ⇒ c'`, where `ψ(…)` is the right-hand side of `LFEQ` (resp. `RFEQ`) of the declaration of `F` at `h⃗ = e⃗` (`Entry.fnExpand`). The objects `A⃗`, `B⃗` of `LFEQ` are read off the types of `e⃗`.
+  - R-NAT-F has the extra premises that `i` and `j` are the only choices and that `E_{P,j}` is `P`. Then `⇝` is deterministic without assumptions.
+  - The relations are defined on all ground expressions, not only on canonical elements, with the terminal object `T` as a parameter (R-NAT-F builds `ψP(…) ∘ I[T]`). `⇝` has a functorial expression `E` of one variable, which stands for `R`. The other objects of `E` are already substituted.
+  - L-FACT takes the objects of `E_{L,j}[ψL(e⃗)/L]` from the annotation of `ψL`, not from that of `α_{L,j}`. R-NAT-F gives the new `ψP` the objects `T, E⃗[C/R]`, where `C` is the domain of `ψR(e⃗)`. For well-typed configurations they agree with the others.
+- Impact: Thm 4.3.1 (4d) has to cover FN, which is sound by `LFEQ`/`RFEQ`. The normalization theorem (4e) has to cover it as well, as the paper's Prop 4.3.9 does.
+- Lean: `CPL.DeclSeq.Red`, `CPL.DeclSeq.Dest`, `CPL.DeclSeq.Entry.fnExpand` (CPL/Prog/Reduction.lean), `DeclSeq.Red.det`, `DeclSeq.Dest.det` (CPL/Prog/ReductionDet.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
-- **Functors in the reduction rules (Section 4.1, pdf page 88)**: the paper assumes that elements contain no functor applications, "because we can always replace them with factorizers". But rule L-FACT produces `ej ∘ EL,j[ψL(e⃗)/L]` and rule R-NAT produces `E'R,j[ψR(e⃗)/R] ∘ ej`, and `E[e/X]` applies functors. The reduction of a functor application has to be given, presumably by expanding it with `LFEQ`/`RFEQ`.
 - **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.
 - **Def 4.3.5** iterates over ordinals. The formalization will use Knaster–Tarski least/greatest fixed points instead (no change to the statement).
