@@ -90,3 +90,8 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | 4.1 (after Prop 4.1.4) | `CPL.Decl.Unconditioned` | CPL/Prog/Computable.lean | proved | also the dual for left objects (footnote 1) |
 | Def 4.1.6 | `CPL.Decl.Computable`, `CPL.DeclSeq.Computable` | CPL/Prog/Computable.lean | proved | (RC) and (LC) |
 | 4.1 (examples after Def 4.1.5, 4.1.6) | `CPL.Examples.Computable.library_computable`, `prod_productive`, `exp_not_productive`, `example₁_productive`, `ladjlist_not_computable`, `radjlist_not_computable` | CPL/Examples/Computable.lean | proved | by `decide` |
+| 4.1 (symbols of a declaration sequence) | `CPL.DeclSeq.Entry`, `DeclSeq.entry`, `classify`, `classifyNT`, `classifyFac`, `entry_sym_injective`, `entry_nt_injective`, `entry_fac_injective` | CPL/Prog/Entry.lean | proved | not numbered; which declaration introduced a symbol |
+| Def 4.1.1 | `CPL.AExp.IsElement` | CPL/Prog/Element.lean | proved | the terminal object `T` is a parameter; see D13 |
+| Def 4.1.3 | `CPL.DeclSeq.Canonical`, `DeclSeq.IsCanonicalElement`, `IsLeftNT`, `IsRightFac` | CPL/Prog/Element.lean | proved | right-nested compositions ending in `I` |
+| Ex 4.1.2 | `CPL.Examples.Element.succZero_canonical`, `fstPair_element`, `fstPair_not_canonical` | CPL/Examples/Element.lean | proved | `succ ∘ zero` is canonical, `pi1 ∘ pair(zero, zero)` is an element but not canonical |
+| Prop 4.3.4 | `CPL.DeclSeq.canonical_right`, `canonical_left` | CPL/Prog/Element.lean | proved | with the case `c = I`; needs (LC) for the left objects only; see D13 |
