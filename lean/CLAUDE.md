@@ -78,6 +78,9 @@ lake env lean CPL/Foo.lean   # check a single file
 - Inside a proof, a `let`-bound tuple (`let Ms := ![…]`) and a `![…]` built from `X`/`Y`/`Z` with implicit arity in a `have` statement can leave unification stuck. Use top-level `abbrev`s, and take contexts from the equation itself (`(CEq.ofTEq eq4).ρ f`) rather than restating them.
 - `lake env lean` on a single file does not catch everything `lake build` does (e.g. an undeclared universe `u` in `CStruct.{v, u}`). Always finish with `lake build`.
 
+- `Fin ds.length` for a concrete `ds` defined with `def` (e.g. `CDT.Library.seq`) has no numerals: write `⟨5, by decide⟩`. `DeclSeq.length` is `@[reducible]` so that `Fin (cons D hD ds).length` and `Fin (ds.length + 1)` agree when rewriting; name the validity proof (`hD`, not `_`) or the two do not unify.
+- In proofs about `ds.entry i`, a hypothesis to `rw` with must mention the same implicit indices as the goal (e.g. `classifyNT (k := ((cons D hD ds).entry i.succ).D.n) …`). State it with the goal's form and prove it by the lemma; it is accepted up to defeq.
+
 ### Name resolution
 
 - Inside `namespace CPL.MixedFunctor` (and similar), `Functor.ext` can resolve to the root `Functor.ext` (the Haskell-style class). Write `CategoryTheory.Functor.ext`.

@@ -126,6 +126,19 @@ Format for each entry:
 - Impact: none on the statements. Prop 3.3.8 is stated as `IsInitial`. Prop 3.3.9 assumes an initial object and `radjlist(0)`, as the paper's proof does.
 - Lean: `CPL.LAdjList.isInitial`, `CPL.LAdjList.eq_toUnit_nil` (CPL/CDT/ListAdjoint.lean), `CPL.NNO.IsPrimRec`, `CPL.NNO.primRec_existsUnique` (CPL/CDT/NNO.lean)
 
+## D13: Elements and the form of canonical elements (Def 4.1.1, Prop 4.3.4)
+
+- Paper: Def 4.1.1 (pdf page 86) defines elements as expressions `ρ ⊢ e : λ(X⃗).1 → K` and assumes that the first declaration is that of `1`. Prop 4.3.4 (pdf pages 104–105) says that a canonical element of `R(E⃗)` for a right object `R` (RC) is `ψR(e⃗) ∘ c`, and one of `L(E⃗)` for a left object `L` (LC) is `αL,j ∘ c`.
+- Problems:
+  - `I : 1 → 1` is a canonical element of `1 = R()` (`R` = the terminal object, a right object), but it is not `ψ₁() ∘ c`.
+  - The proof needs every *left* object of the sequence to have the form (LC). Otherwise `αL ∘ c` can have the codomain `R(E⃗)`, for example with `α : 1 → prod(L, L)`. Whether `R` itself has the form (RC) does not matter.
+- Changes:
+  - `T`, the terminal object, is a parameter of `AExp.IsElement` rather than the first declaration.
+  - Prop 4.3.4 (`DeclSeq.canonical_right`, `canonical_left`) has a third case, `c = I` with codomain equal to the domain `T`. It assumes `DeclSeq.LeftComputable`, which follows from `DeclSeq.Computable`.
+  - It is stated for canonical expressions of any type, not only elements.
+- Impact: none on the reduction rules. The `I` case is exactly when there is nothing left to reduce.
+- Lean: `CPL.AExp.IsElement`, `CPL.DeclSeq.Canonical`, `DeclSeq.canonical_right`, `DeclSeq.canonical_left` (CPL/Prog/Element.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
 - **Functors in the reduction rules (Section 4.1, pdf page 88)**: the paper assumes that elements contain no functor applications, "because we can always replace them with factorizers". But rule L-FACT produces `ej ∘ EL,j[ψL(e⃗)/L]` and rule R-NAT produces `E'R,j[ψR(e⃗)/R] ∘ ej`, and `E[e/X]` applies functors. The reduction of a functor application has to be given, presumably by expanding it with `LFEQ`/`RFEQ`.

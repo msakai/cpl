@@ -77,6 +77,7 @@ lean/
     Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl）
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
+      Entry.lean          宣言列のエントリと記号の分類
       Element.lean        元・正準元（4.1.1, 4.1.3, 4.3.4）
       Reduction.lean      ⇒ と ⇝ の規則（4.1.7）、決定性
       Soundness.lean      Prop 4.1.4, Thm 4.3.1
@@ -205,7 +206,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | ステップ | 内容 | 論文 |
 |---|---|---|
 | 4a ✅ | productive な関手式、computable な left/right object、unconditioned な object。関手記号の productivity は Bool の述語として宣言列に沿って拡張し、すべて決定可能。Fig 3.1 の宣言列が computable で、ladjlist/radjlist が computable でないことを `decide` で確認 | Def 4.1.5, 4.1.6 |
-| 4b | 元（`1` からの ground な式）、正準元、正準元の形の分類 | Def 4.1.1, 4.1.3, **Prop 4.3.4** |
+| 4b ✅ | 元（`T` からの式、`T` は終対象として与える）、正準元（`DeclSeq.Canonical`）、正準元の形の分類（Prop 4.3.4、恒等射の例外つき）。宣言列のエントリと記号の分類（`DeclSeq.entry`, `classify`, `classifyNT`, `classifyFac`）、Library での例 | Def 4.1.1, 4.1.3, **Prop 4.3.4** |
 | 4c | 簡約 ⟨e,c⟩ ⇒ c′ と ⟨c,E,R⟩ ⇝ ⟨ψ_R(e⃗), c′⟩ を帰納的述語として定義する。決定性と「行き詰まらないこと」を示す | **Def 4.1.7** |
 | 4d | REQC、簡約の健全性（自由圏の ≡ で e∘c ≡ c′。Thm 2.6.9 により任意のモデルで成立） | **Prop 4.1.4, Thm 4.3.1** |
 | 4e | F̃（Knaster–Tarski）、Ω、calculable、関手は計算可能性を保つこと、各構成子が calculable であること、正規化 | Def 4.3.5–4.3.7, Prop 4.3.9, Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, **Thm 4.3.2, Cor 4.3.3** |
@@ -215,7 +216,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 
 **Phase 4 の設計メモ（4a の時点）**:
 - 簡約で扱う式は、自由圏と同じ ground な注釈付き式（`GExp`）とする予定。正準元は `GExp` の部分集合を表す帰納的述語か別の帰納型にする。4b で決める。
-- 簡約規則は「宣言列のどの宣言の記号か」に依存する。宣言列の各宣言について、途中のシグネチャ S_k、宣言 D_k、シグネチャの射 S_k.extend D_k ⟶ S' を組にした「エントリ」の族を作る。規則はエントリについて量化して述べ、記号の検索関数は作らない。正規化などの証明では「S' のどの記号もどれかのエントリから来る」という分類補題を使う。4c で作る。
+- 簡約規則は「宣言列のどの宣言の記号か」に依存する。宣言列の各宣言について、途中のシグネチャ S_k、宣言 D_k、シグネチャの射 S_k.extend D_k ⟶ S' を組にした「エントリ」（`DeclSeq.Entry`, `ds.entry i`）を使う。規則はエントリについて量化して述べる。証明では分類関数 `classify`/`classifyNT`/`classifyFac`（どの記号も初期シグネチャの記号か、ちょうど1つのエントリの記号）を使う。4b で作った（`CPL/Prog/Entry.lean`）。異なる個数の変数をもつ記号の比較はシグマ型（`FSig.AnySym` など）で行う。
 - 論文は「元に関手は現れない（factorizer で置き換えられる）」と仮定する。一方で L-FACT は E[ψ_L(e⃗)/L] を作るので、関手適用が現れる。関手適用は LFEQ/RFEQ で factorizer に展開する規則（または同値な扱い）が必要になる。deviations.md の候補に記録した。
 
 **リスクを下げる進め方（推奨）**: 一般の CDT 宣言でいきなり始めず、まず **具体的な宣言（1, prod, exp, nat, coprod, list, inflist）に固定した「縦切り版」** で 4b〜4e を通す。そのあと一般化する。論文の 4.3 節は「単純な left object の場合」や「R̃′ の 2 つの形」（脚注 2, 3）だけを示し、一般の場合を「明らか」としている。縦切り版で証明の骨格を確かめてから、一般の (RC)/(LC)/(P) の形に広げる。
@@ -299,4 +300,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a は完了。次の一歩: 4b（3f と 2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a、4b は完了。次の一歩: 4c（3f と 2i は後回し可）。
