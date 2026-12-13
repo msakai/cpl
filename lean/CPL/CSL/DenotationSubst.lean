@@ -35,28 +35,6 @@ variable {C : Type u₁} [Category.{v₁} C]
 
 /-! ### `HEq` congruence lemmas -/
 
-theorem VarCat.ofHom_heq (v : Var) {X Y X' Y' : C} (hX : X = X') (hY : Y = Y')
-    {f : v.src X Y ⟶ v.tgt X Y} {f' : v.src X' Y' ⟶ v.tgt X' Y'} (hf : f ≍ f')
-    (h : v = .fixed → X = Y) (h' : v = .fixed → X' = Y') :
-    VarCat.ofHom v f h ≍ VarCat.ofHom v f' h' := by
-  subst hX hY
-  cases eq_of_heq hf
-  rfl
-
-theorem Functor.map_heq_of_heq {D E : Type*} [Category D] [Category E] (G : D ⥤ E)
-    {X Y X' Y' : D} (hX : X = X') (hY : Y = Y') {f : X ⟶ Y} {f' : X' ⟶ Y'} (hf : f ≍ f') :
-    G.map f ≍ G.map f' := by
-  subst hX hY
-  cases eq_of_heq hf
-  rfl
-
-theorem pi_hom_heq {ι : Type*} {D : ι → Type*} [∀ i, Category (D i)] {X Y X' Y' : ∀ i, D i}
-    (hX : ∀ i, X i = X' i) (hY : ∀ i, Y i = Y' i) {f : X ⟶ Y} {f' : X' ⟶ Y'}
-    (hf : ∀ i, f i ≍ f' i) : f ≍ f' := by
-  obtain rfl : X = X' := funext hX
-  obtain rfl : Y = Y' := funext hY
-  exact heq_of_eq (funext fun i => eq_of_heq (hf i))
-
 namespace CSig.Assignment
 
 variable {S : CSig} (ξ : S.Assignment C)

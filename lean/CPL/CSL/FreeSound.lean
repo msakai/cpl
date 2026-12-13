@@ -11,7 +11,6 @@ same denotation in every CSL structure satisfying `Θ`. This is the well-defined
 
 Main results:
 
-* `VarCat.ofHom_eqToHom`, `VarCat.ofHom_comp`: `ofHom` preserves identities and composition.
 * `AExp.den_vcomp`: the denotation of a composite in `C^v`.
 * `FreeCat.Rel.sound`: `e ≡ e'` implies `ζe = ζe'` in every model of `Θ`.
 -/
@@ -25,47 +24,6 @@ open CategoryTheory
 universe v₁ u₁
 
 variable {C : Type u₁} [Category.{v₁} C]
-
-/-- The composite in `C^v` of `f : O(a) →ᵛ O(b)` and `g : O(b) →ᵛ O(c)`, as a morphism of `C`. -/
-def Var.compHom {α : Type*} (O : α → C) : (v : Var) → {a b c : α} →
-    (O (v.src a b) ⟶ O (v.tgt a b)) → (O (v.src b c) ⟶ O (v.tgt b c)) →
-      (O (v.src a c) ⟶ O (v.tgt a c))
-  | .neg, _, _, _, f, g => g ≫ f
-  | .pos, _, _, _, f, g => f ≫ g
-  | .free, _, _, _, f, g => f ≫ g
-  | .fixed, _, _, _, f, g => f ≫ g
-
-namespace VarCat
-
-/-- `ofHom` sends an `eqToHom` to an identity. -/
-theorem ofHom_eqToHom (v : Var) {X : C} (p : v.src X X = v.tgt X X) (h : v = .fixed → X = X) :
-    VarCat.ofHom v (eqToHom p) h = 𝟙 _ := by
-  cases v <;> rfl
-
-/-- `ofHom` preserves composition. -/
-theorem ofHom_comp {α : Type*} (O : α → C) (v : Var) {a b c : α}
-    (f : O (v.src a b) ⟶ O (v.tgt a b)) (g : O (v.src b c) ⟶ O (v.tgt b c))
-    (h₁ : v = .fixed → O a = O b) (h₂ : v = .fixed → O b = O c)
-    (h₃ : v = .fixed → O a = O c) :
-    VarCat.ofHom v (X := O a) (Y := O b)
-        (eqToHom (Var.src_map O _ _ _).symm ≫ f ≫ eqToHom (Var.tgt_map O _ _ _)) h₁ ≫
-      VarCat.ofHom v (X := O b) (Y := O c)
-        (eqToHom (Var.src_map O _ _ _).symm ≫ g ≫ eqToHom (Var.tgt_map O _ _ _)) h₂ =
-      VarCat.ofHom v (X := O a) (Y := O c)
-        (eqToHom (Var.src_map O _ _ _).symm ≫ Var.compHom O v f g ≫
-          eqToHom (Var.tgt_map O _ _ _)) h₃ := by
-  have key : ∀ {X Y Z : C} (p₁ : X = X) (p₂ : Y = Y) (p₃ : Y = Y) (p₄ : Z = Z) (p₅ : X = X)
-      (p₆ : Z = Z) (f : X ⟶ Y) (g : Y ⟶ Z),
-      (eqToHom p₁ ≫ f ≫ eqToHom p₂) ≫ eqToHom p₃ ≫ g ≫ eqToHom p₄ =
-        eqToHom p₅ ≫ (f ≫ g) ≫ eqToHom p₆ := by
-    intros; simp
-  cases v
-  · exact key _ _ _ _ _ _ f g
-  · exact key _ _ _ _ _ _ g f
-  · rfl
-  · exact Subsingleton.elim _ _
-
-end VarCat
 
 namespace AExp
 

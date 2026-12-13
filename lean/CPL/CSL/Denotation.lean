@@ -2,6 +2,7 @@ module
 
 public import CPL.CSL.Exp
 public import CPL.CSL.Structure
+public import CPL.Category.VarianceHom
 
 /-!
 # Denotation of annotated expressions (Hagino, Def 2.4.10)
@@ -35,17 +36,6 @@ open CategoryTheory
 universe v₁ u₁
 
 variable {C : Type u₁} [Category.{v₁} C]
-
-/-- A morphism `v.src X Y → v.tgt X Y` of `C` as a morphism `X → Y` of `C^v`: the morphism itself
-for `v = +`, its opposite for `v = −`, the unique morphism for `v = ⊥`, and the identity for
-`v = ⊤` (where `X = Y` is required). This is how the denotations of the arguments of
-`F(e₁, …, eₖ)` are passed to `ξF` (Hagino, Def 2.4.10 (5)). -/
-def VarCat.ofHom : (v : Var) → {X Y : C} → (v.src X Y ⟶ v.tgt X Y) → (v = .fixed → X = Y) →
-    (VarCat.ofC v X ⟶ VarCat.ofC v Y)
-  | .pos, _, _, f, _ => f
-  | .neg, _, _, f, _ => f
-  | .free, _, _, _, _ => PUnit.unit
-  | .fixed, _, _, _, h => ⟨⟨h rfl⟩⟩
 
 namespace CSig.Assignment
 

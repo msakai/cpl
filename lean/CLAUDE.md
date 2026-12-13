@@ -61,32 +61,49 @@ lake env lean CPL/Foo.lean   # check a single file
 
 ## Lean pitfalls met so far
 
+### Variance categories `C^v`
+
 - `VarCat C v` is a `def`, so `(X : C)` ascriptions do not unfold it. Use `@Quiver.Hom C _ X Y`, `CategoryStruct.id (obj := C)`, or the helpers `VarCat.homPos`/`homNeg`/`ofHomPos`/`ofHomNeg`.
 - Instance search does not see through computed variances (e.g. `Subsingleton` for homs of `VarCat C (neg * fixed)`). Use explicit lemmas such as `VarCat.fixed_hom_ext`.
-- Morphisms of Mathlib's `Type` category are wrapped functions: build them with `TypeCat.ofHom f`, apply them with `f.hom'.toFun x` (plain coercion may fail to elaborate when the objects are not syntactically types).
-- Matrix notation `![…]` needs `Mathlib.Data.Fin.VecNotation`. Write varity matrices as `Matrix.of (fun k => …)` so `Matrix.vecMul` lemmas apply.
-- Inside `namespace CPL.MixedFunctor` (and similar), `Functor.ext` can resolve to the root `Functor.ext` (the Haskell-style class). Write `CategoryTheory.Functor.ext`.
 - Equalities whose two sides have types that agree only up to computation on variances (e.g. a functor into `VarCat C (.neg * .pos)` and one into `VarCat C .neg`) break `rw`, `change` and `calc` ("motive is not type correct", "failed to synthesize `Trans`"). Prove two equalities with uniform types and join them with `exact s₁.trans s₂.symm`, which unifies at default transparency. Unfolding lemmas proved by `rfl` (e.g. `argFunctor_pos`) are more robust than `change`.
 - To prove an equality of functors built from per-variance pieces: state the per-variance equality for a variable `v : Var`, prove it by `cases v <;> rfl`, then lift it with `congrArg Functor.pi (funext …)`. `Functor.pi F ⋙ Functor.pi G` and `Functor.pi (fun i => F i ⋙ G i)` are definitionally equal, as are `(F ⋙ G).op` and `F.op ⋙ G.op`.
+
+### Transparency and elaboration
+
+- Define a concrete signature with `abbrev` (as `CPL.Examples.CCC.sig`), not `def`. Otherwise `sig.Γ` and `Γ` do not unify at instance transparency, and `rw` fails with "motive is not type correct" on goals that mix `FExp sig.Γ n` and `FExp Γ n`.
+- `FreeCat Θ` is a `def` synonym of `FExp S.Γ 0`. A term of type `FExp` used where an object of `FreeCat Θ` is expected elaborates, but `simp`/`rw` then fail ("not type-correct under the `implicit` transparency level"). Wrap such terms with `FreeCat.of Θ`, and make helpers that build objects or assignments `abbrev` (`fnObj`, `assignment`, `struct`) so that `(assignment hS).fn` reduces to `fnAssign hS`. In these situations, strip `eqToHom`s with `refine (eqToHom_comp_heq_iff _ _ _).2 ((comp_eqToHom_heq_iff _ _ _).2 ?_)` instead of `simp only`.
+- Functors defined with `def` (Mathlib's `Prod.sectL`, our `leftFunctor` before it became an `abbrev`) do not unfold at instance transparency, so `rw` on terms typed through them fails. Use `abbrev` for such functors (`CPL.param`) and for objects built from data (`LeftAt.pull`).
 - Structure fields with implicit index binders (e.g. `CSig.ntDom : ∀ {n}, NT n → FExp Γ n`) cannot be filled in with `| pat => …` alternatives. Define the function separately by pattern matching (`def ntDom : {n : ℕ} → NT n → … | _, .fst => …`) and pass it in. For fields with strict-implicit binders (`∀ ⦃k v⦄ (F : …)`), name the binders when proving them in `where`: `map_fn _ _ F := …`.
+- A structure field proved by a tactic block is elaborated after the other fields, so a later field whose type mentions it (e.g. `CStruct.Hom.map_nt` mentions `map_fn`) sees a metavariable ("declaration has metavariables"). Prove such a field as a separate theorem first (`FreeCat.liftFunctor_map_fn`).
+- Inside a proof, a `let`-bound tuple (`let Ms := ![…]`) and a `![…]` built from `X`/`Y`/`Z` with implicit arity in a `have` statement can leave unification stuck. Use top-level `abbrev`s, and take contexts from the equation itself (`(CEq.ofTEq eq4).ρ f`) rather than restating them.
+- `lake env lean` on a single file does not catch everything `lake build` does (e.g. an undeclared universe `u` in `CStruct.{v, u}`). Always finish with `lake build`.
+
+### Name resolution
+
+- Inside `namespace CPL.MixedFunctor` (and similar), `Functor.ext` can resolve to the root `Functor.ext` (the Haskell-style class). Write `CategoryTheory.Functor.ext`.
+- Inside `namespace CPL` with `open CategoryTheory`, `Functor.comp_map`, `Functor.map_id` and `Functor.map_comp` can resolve to the root (Haskell-style) lemmas, and `Prod.snd C D` to the root `Prod.snd`. Write `CategoryTheory.Functor.comp_map`, `CategoryTheory.Prod.snd C D`, or use the dot form `U.map_id`.
 - Inside `namespace CPL.CSig`, names such as `Γ` and `NT` resolve to the structure's projections. Put helper definitions for a concrete signature in their own namespace (as `CPL.EqSig` and `CPL.Examples.CCC` do).
+- `AExp.Ctx` is an `abbrev` of a function type, so dot notation `ρ.rename` fails ("`Function.rename`"). Call such functions as `Ctx.rename σ ρ`.
+- Inside the namespace of a structure (e.g. `CPL.NNO`), `rec` is the structure's recursor: a `def rec` fails with "has already been declared". Use another name (`primRec`).
+
+### Functorial expressions and tuples
+
+- Matrix notation `![…]` needs `Mathlib.Data.Fin.VecNotation`. Write varity matrices as `Matrix.of (fun k => …)` so `Matrix.vecMul` lemmas apply.
 - `(FExp.app F ![a, b]).subst Ms` and `FExp.app F ![a.subst Ms, b.subst Ms]` are not definitionally equal (the argument functions differ for a variable index). Prove such equalities with `congrArg (FExp.app F) (funext fun i => by fin_cases i <;> rfl)`. `fin_cases` needs `Mathlib.Tactic.FinCases`.
 - `injection` on an equality of `FExp.app` with the same indices gives plain equalities, not `HEq`.
-- Define a concrete signature with `abbrev` (as `CPL.Examples.CCC.sig`), not `def`. Otherwise `sig.Γ` and `Γ` do not unify at instance transparency, and `rw` fails with "motive is not type correct" on goals that mix `FExp sig.Γ n` and `FExp Γ n`.
 - After `fin_cases i`, an index appears as `⟨1, ⋯⟩` and `![a, b] ⟨1, ⋯⟩` does not reduce by itself. Use `simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]`; simp handles the dependent typing proofs.
+
+### Denotations and `HEq`
+
 - To compare denotations up to `eqToHom`: unfold `den` with `simp only [den]`, change the objects of `ξ.nt`/`ξ.fac` with `CSig.Assignment.nt_congr`/`fac_congr`, merge the `eqToHom`s with `simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]`, then `congr` (see `CPL.Examples.CCC.e_den`).
 - Statements relating denotations whose types are only propositionally equal (e.g. of `e[K₁, …, Kₗ]` at `A` and of `e` at `ξK(A)`) are easiest as `HEq`: strip `eqToHom`s with Mathlib's `eqToHom_comp_heq_iff`, `comp_eqToHom_heq_iff`, `heq_eqToHom_comp_iff`, `heq_comp_eqToHom_iff`, combine with `heq_comp`, and use the congruence lemmas in `CPL/CSL/DenotationSubst.lean` (see `AExp.den_subst`). Generalize the induction over the types (`induction h generalizing K' L'`).
-- Inside a proof, a `let`-bound tuple (`let Ms := ![…]`) and a `![…]` built from `X`/`Y`/`Z` with implicit arity in a `have` statement can leave unification stuck. Use top-level `abbrev`s, and take contexts from the equation itself (`(CEq.ofTEq eq4).ρ f`) rather than restating them.
-- `FreeCat Θ` is a `def` synonym of `FExp S.Γ 0`. A term of type `FExp` used where an object of `FreeCat Θ` is expected elaborates, but `simp`/`rw` then fail ("not type-correct under the `implicit` transparency level"). Wrap such terms with `FreeCat.of Θ`, and make helpers that build objects or assignments `abbrev` (`fnObj`, `assignment`, `struct`) so that `(assignment hS).fn` reduces to `fnAssign hS`. In these situations, strip `eqToHom`s with `refine (eqToHom_comp_heq_iff _ _ _).2 ((comp_eqToHom_heq_iff _ _ _).2 ?_)` instead of `simp only`.
-- A structure field proved by a tactic block is elaborated after the other fields, so a later field whose type mentions it (e.g. `CStruct.Hom.map_nt` mentions `map_fn`) sees a metavariable ("declaration has metavariables"). Prove such a field as a separate theorem first (`FreeCat.liftFunctor_map_fn`).
 - `rw [den_comp]` without its typing arguments leaves them as new goals. Pass them (`rw [den_comp ξ A ω h₁ h₂]`).
-- Inside `namespace CPL` with `open CategoryTheory`, `Functor.comp_map`, `Functor.map_id` and `Functor.map_comp` can resolve to the root (Haskell-style) lemmas, and `Prod.snd C D` to the root `Prod.snd`. Write `CategoryTheory.Functor.comp_map`, `CategoryTheory.Prod.snd C D`, or use the dot form `U.map_id`.
-- Functors defined with `def` (Mathlib's `Prod.sectL`, our `leftFunctor` before it became an `abbrev`) do not unfold at instance transparency, so `rw` on terms typed through them fails. Use `abbrev` for such functors (`CPL.param`) and for objects built from data (`LeftAt.pull`).
-- In the dialgebras of `CPL/CDT/Adjoint.lean`, morphisms such as `η_A` have types like `(Prod.snd C D).obj (X, A) ⟶ (Prod.fst C Dᵒᵖ ⋙ U).obj (X, op A)`, and `rw [U.map_id]` fails to find its pattern even after `change` (`rw [← adj.homEquiv_unit]` fails even in a clean context). Restate the condition with clean types in a helper lemma, prove it with term-mode `congrArg`/`Eq.trans`, and pass the helper where the dialgebra condition is expected (it is accepted up to defeq).
-- `lake env lean` on a single file does not catch everything `lake build` does (e.g. an undeclared universe `u` in `CStruct.{v, u}`). Always finish with `lake build`.
-- `AExp.Ctx` is an `abbrev` of a function type, so dot notation `ρ.rename` fails ("`Function.rename`"). Call such functions as `Ctx.rename σ ρ`.
 - `rw [den_comp …]` can fail with "not type-correct under the `implicit` transparency level" when a typing was built with `▸` casts or mixes `(S.extend D).Γ` and `D.extΓ`. State the equation with `have c := den_comp ξ A ω h₁ h₂` and use it through `heq_of_eq c`.
 - In `HEq` chains, write `refine HEq.trans (lemma …) ?_` rather than `refine (lemma …).trans ?_` when the lemma's implicit arguments must come from the goal; the dot form elaborates the lemma first and leaves stuck metavariables ("typeclass instance problem is stuck").
-- Mathlib's `eqToHom_comp_heq_iff` needs both sides in the same category. To strip `eqToHom`s from a morphism of `C` compared with one of `C^v`, use `CPL.eqToHom_comp_comp_eqToHom_heq`.
-- Inside the namespace of a structure (e.g. `CPL.NNO`), `rec` is the structure's recursor: a `def rec` fails with "has already been declared". Use another name (`primRec`).
+- Mathlib's `eqToHom_comp_heq_iff` needs both sides in the same category. To strip `eqToHom`s from a morphism of `C` compared with one of `C^v`, use `CPL.eqToHom_comp_comp_eqToHom_heq`. Generic `HEq` lemmas are in `CPL/Category/HEq.lean`; those for morphisms of `C^v` (`VarCat.ofHom`, `toHom'`, per-variance `HEq`s) in `CPL/Category/VarianceHom.lean`. Look there before writing a new one.
+
+### Mathlib categories
+
+- Morphisms of Mathlib's `Type` category are wrapped functions: build them with `TypeCat.ofHom f`, apply them with `f.hom'.toFun x` (plain coercion may fail to elaborate when the objects are not syntactically types).
+- In the dialgebras of `CPL/CDT/Adjoint.lean`, morphisms such as `η_A` have types like `(Prod.snd C D).obj (X, A) ⟶ (Prod.fst C Dᵒᵖ ⋙ U).obj (X, op A)`, and `rw [U.map_id]` fails to find its pattern even after `change` (`rw [← adj.homEquiv_unit]` fails even in a clean context). Restate the condition with clean types in a helper lemma, prove it with term-mode `congrArg`/`Eq.trans`, and pass the helper where the dialgebra condition is expected (it is accepted up to defeq).
 - In a cartesian closed category, unfold `curry`/`uncurry` with `CPL.CCC.beta` (`lift p (m ≫ curry F) ≫ ev A Y = lift p m ≫ F`) rather than `simp`: simp's right-associated normal form hides the `m ≫ curry F` pattern. Keep the composites short by first proving helper equations in `@[reassoc]` form.
