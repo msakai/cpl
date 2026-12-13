@@ -54,7 +54,9 @@ lean/
       Adjoint.lean        随伴との対応（Prop 3.1.5）
       Decl.lean           CDT 宣言・シグネチャ拡大・変性計算（3.2）
       Theory.lean         理論拡大 LEQ/LCEQ/LFEQ, REQ/RCEQ/RFEQ（Def 3.4.1, 3.4.3）
-      Semantics.lean      モデルでは ξL = Left[F⃗, G⃗]（Prop 3.4.4）
+      SemanticsArgs.lean  F⃗, G⃗ の引数関手と E[x/L] の表示（Prop 3.4.4 の準備）
+      SemanticsInitial.lean 各 A⃗ での始・終 dialgebra（Prop 3.4.4、対象）
+      Semantics.lean      モデルでは ξL = Left[F⃗, G⃗]（Prop 3.4.4、関手）
       Examples.lean       1, 0, prod, coprod, exp, nat, list, inflist, conat, dyn（3.3）
       SetModel.lean       集合（Lean の型）モデル
       Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
@@ -158,7 +160,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 2h ✅ | 自由圏 ⟨C, ξ⟩ と始性 | Def 2.6.1–2.6.7, Prop 2.6.6, 2.6.8, **Thm 2.6.9** |
 | 2i | （後回し可）注釈なし式の最汎単一化子と主型 | Prop 2.4.4, 2.4.8 |
 
-**注意（論文の穴の候補）**: Def 2.6.5 の同値関係 ≡ には関手則 F(I) = I や F(e∘e′) = F(e)∘F(e′) が含まれていない。そのため一般の CSL 理論では、Prop 2.6.8 の「ξF が関手である」が成り立たない可能性がある。対処の候補は 2 つ。(i) ≡ に関手則を加える。(ii) Θ が関手則を含むことを仮定する。CDT 由来の理論では、LFEQ/RFEQ と一意性から関手則が導けるはずなので、(ii) でも第 3・4 章には影響しない。どちらにするかは `deviations.md` に記録する。2.6 節の「Γ は free-variant な関手を含まない」という仮定も同様に記録する。→ (i) を採用し、合成の結合律も加えた（`deviations.md` D8）。自由変性の仮定は `CSig.NoFree` として明示した（D9）。
+**注意（論文の穴の候補）**: Def 2.6.5 の同値関係 ≡ には関手則 F(I) = I や F(e∘e′) = F(e)∘F(e′) が含まれていない。そのため一般の CSL 理論では、Prop 2.6.8 の「ξF が関手である」が成り立たない可能性がある。対処の候補は 2 つ。(i) ≡ に関手則を加える。(ii) Θ が関手則を含むことを仮定する。CDT 由来の理論では、LFEQ/RFEQ と一意性から関手則が導けるはずなので、(ii) でも第 3・4 章には影響しない。どちらにするかは `deviations.md` に記録する。2.6 節の「Γ は free-variant な関手を含まない」という仮定も同様に記録する。→ (i) を採用し、合成の結合律も加えた（`deviations.md` D8）。自由変性の仮定は `FSig.NoFree` として明示した（D9）。
 
 **完了条件**: Thm 2.6.9 が `sorry` なしで証明できている。
 
@@ -169,7 +171,8 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 3a ✅ | F,G-dialgebra の圏、Left/Right、Left の関手性、随伴との対応 | Def 3.1.1–3.1.3, **Prop 3.1.4, 3.1.5** |
 | 3b ✅ | CDT 宣言の構文、変性の制約（F は共変か free）、宣言された関手の変性計算 (∗)(∗∗)、シグネチャ拡大 | **Def 3.2.2** |
 | 3c-1 ✅ | 理論拡大（LEQ_i, LCEQ, LFEQ / REQ_i, RCEQ, RFEQ）、宣言列の理論と自由構造。準備として、シグネチャの射による式・等式の翻訳と E[e⃗]（`FExp.mapE`）の型付け | **Def 3.4.1, 3.4.3**, Ex 3.4.2 |
-| 3c-2 | モデルでは ξL = Left[F⃗, G⃗]（ξ(E[e⃗]) が関手 ξE の作用であること、始 dialgebra であること、関手としての一致） | **Prop 3.4.4** |
+| 3c-2 ✅ | モデルでは ξL = Left[F⃗, G⃗]（ξ(E[e⃗]) が関手 ξE の作用であること、始 dialgebra であること、関手としての一致） | **Prop 3.4.4** |
+| 3c-3 | 構造の reduct（シグネチャの射に沿った制限）と充足条件 `ξ'|σ ⊨ φ ↔ ξ' ⊨ σφ`。これで Prop 3.4.4 を宣言列の各宣言に適用できる（3c-2 は宣言 1 つの拡大について述べている） | Prop 3.4.4（宣言列への適用） |
 | 3d | 標準宣言のライブラリ（Fig 3.1）。CDT で宣言した 1/prod/exp から CCC の等式 (Ex 2.5.3) が導けること | Fig 3.1, 3.3 節 |
 | 3e | NNO を持つ CCC の原始再帰、ladjlist の自明性、radjlist による退化 | Prop 3.3.2, 3.3.8, **3.3.9** |
 | 3f | 集合モデル: Lean の型で 1/0/prod/coprod/exp/nat/list を、`ℕ → A` で inflist を、`ℕ∪{∞}` の表現で conat を与える | Prop 3.3.3, 3.3.5 |
@@ -273,4 +276,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a、3b、3c-1 は完了。次の一歩: 3c-2（2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a、3b、3c-1、3c-2 は完了。次の一歩: 3c-3 または 3d（2i は後回し可）。

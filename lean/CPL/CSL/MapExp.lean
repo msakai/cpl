@@ -25,9 +25,13 @@ Two details are needed to make this typable:
 
 namespace CPL
 
-/-- No functor symbol has a free-variant (`⊥`) argument. -/
-def FSig.NoFree (Γ : FSig) : Prop :=
-  ∀ ⦃k : ℕ⦄ ⦃v : Fin k → Var⦄ (_ : Γ.Sym k v) (j : Fin k), v j ≠ .free
+@[simp] theorem Var.pos_mul (a : Var) : Var.pos * a = a := by cases a <;> rfl
+
+@[simp] theorem Var.mul_pos (a : Var) : a * Var.pos = a := by cases a <;> rfl
+
+theorem Var.src_mul_neg {α : Type*} {u : Var} (hu : u = .pos ∨ u = .neg) (a b : α) :
+    (u * .neg).src a b = u.tgt a b ∧ (u * .neg).tgt a b = u.src a b := by
+  rcases hu with rfl | rfl <;> exact ⟨rfl, rfl⟩
 
 namespace FExp
 

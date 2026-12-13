@@ -19,10 +19,14 @@ public import CPL.CSL.FreeModel
 public import CPL.CSL.FreeInitial
 public import CPL.CSL.Rename
 public import CPL.CSL.MapExp
+public import CPL.CSL.MapExpDen
 public import CPL.CDT.Dialgebra
 public import CPL.CDT.Adjoint
 public import CPL.CDT.Decl
 public import CPL.CDT.Theory
+public import CPL.CDT.SemanticsArgs
+public import CPL.CDT.SemanticsInitial
+public import CPL.CDT.Semantics
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
 public import CPL.Examples.CDTDecl

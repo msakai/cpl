@@ -89,7 +89,7 @@ theorem map_repV (T : FreeCat Θ ⥤ D) (v : Var) (hv : v ≠ .free) {X Y : VarC
     (ofHom_repV v hv g).symm).trans ?_
   exact VarCat.map_ofHom T v _ _
 
-variable (hS : S.NoFree) (Y : CStruct.{v, u} S)
+variable (hS : S.Γ.NoFree) (Y : CStruct.{v, u} S)
 
 /-- The empty sequence of objects. -/
 def A₀ : Fin 0 → Y.carrier := Fin.elim0

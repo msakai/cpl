@@ -51,7 +51,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 2.6.4 | `CPL.FreeCat.homSetoid` | CPL/CSL/FreeCat.lean | proved | `{e // ∅ ⊢ e : K → L}` |
 | Def 2.6.5 | `CPL.FreeCat.Rel`, `CPL.FreeCat.Rel.typed` | CPL/CSL/FreeCat.lean | proved | with associativity and functor laws added; see D8 |
 | Prop 2.6.6 | `CPL.FreeCat.category` | CPL/CSL/FreeCat.lean | proved | |
-| Def 2.6.7 | `CPL.FreeCat.assignment`, `fnFunctor`, `CPL.FreeCat.struct` | CPL/CSL/FreeStruct.lean | proved | assumes `CSig.NoFree`; see D9 |
+| Def 2.6.7 | `CPL.FreeCat.assignment`, `fnFunctor`, `CPL.FreeCat.struct` | CPL/CSL/FreeStruct.lean | proved | assumes `FSig.NoFree`; see D9 |
 | Prop 2.6.8 | `CPL.FreeCat.models`, `struct_models`, `den_free` | CPL/CSL/FreeModel.lean | proved | functoriality of `ξF` from D8 |
 | Thm 2.6.9 | `CPL.FreeCat.initial`, `lift`, `lift_unique`; well-definedness `CPL.FreeCat.Rel.sound` | CPL/CSL/FreeInitial.lean, CPL/CSL/FreeSound.lean | proved | initial among models in any universe |
 | Def 3.1.1 | `CPL.Dialgebra` with `G = 𝟭` | CPL/CDT/Dialgebra.lean | proved | no separate definition: `DAlg(T, I)` is the category of `T`-algebras |
@@ -69,3 +69,6 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 3.4.1 | `CPL.DeclEq.leq`, `lceq`, `req`, `rceq`, `feq`; `CPL.CSig.declEqs`, `CSig.declTheory`, `rename_subset_declTheory` | CPL/CDT/Theory.lean | proved | `feq` is `LFEQ`/`RFEQ`; see D11 |
 | Ex 3.4.2 | examples in `CPL.Examples.CDTDecl` | CPL/Examples/CDTDecl.lean | proved | `LEQ_{nat,1}`, `LEQ_{nat,2}` checked by `rfl` |
 | Def 3.4.3 | `CPL.DeclSeq.theory`, `DeclSeq.IsModel`, `DeclSeq.freeStruct`, `freeStructInitial` | CPL/CDT/Theory.lean | proved | free structure via Section 2.6 |
+| Def 2.4.10 + Def 3.4.1 (`ξ(E[e⃗])`) | `CPL.FExp.den_mapE` | CPL/CSL/MapExpDen.lean | proved | the denotation of `E[e⃗]` is the mixed variant functor `ξE` applied to the `ξeᵢ` |
+| Prop 3.4.4 (on objects) | `CPL.DeclSem.leftF`, `leftG`, `leftAtOfC`, `leftAtOfC_desc`; `rightF`, `rightG`, `rightAtOfC`, `rightAtOfC_lift` | CPL/CDT/SemanticsArgs.lean, CPL/CDT/SemanticsInitial.lean | proved | `⟨ξL(A⃗), ξα⃗⟩` is an initial dialgebra with mediating morphism `ξψ` (from `LEQᵢ`, `LCEQ`); dually for right objects |
+| Prop 3.4.4 | `CPL.DeclSem.leftFunctor_eq`, `CPL.DeclSem.rightFunctor_eq` (families `leftAt`, `rightAt`) | CPL/CDT/Semantics.lean | proved | `ξL = Left[F⃗, G⃗]` as functors `P → C`, from `LFEQ`/`RFEQ`; stated for a structure of `S.extend D` satisfying the equations of `D` (application to sequences needs reducts, PLAN 3c-3); `Right` with the variances of D10 |
