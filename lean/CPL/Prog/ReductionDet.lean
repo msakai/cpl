@@ -172,7 +172,7 @@ theorem Dest.app_inv {i i' : Fin ds.length} {Es : Fin (ds.entry i').D.n → FExp
     ∃ q j c' c₀'', (Es q).Occurs 0 ∧ (∀ q', q' ≠ q → ¬ (Es q').Occurs 0) ∧
       (S'.facPremCod (ds.entry i').fac j).Occurs q.succ ∧
       (∀ j', j' ≠ j → ¬ (S'.facPremCod (ds.entry i').fac j').Occurs q.succ) ∧
-      ds.Red T (ês j) c c' ∧
+      ds.Red T ((ds.entry i').rnatArg j Ksp ês) c c' ∧
       ds.Dest T i c'
         ((S'.facPremCod (ds.entry i').fac j).subst (Fin.cons (.app (ds.entry i').sym Es) Es))
         KsR esR c₀'' ∧

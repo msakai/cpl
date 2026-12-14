@@ -169,9 +169,11 @@ variable {Γ : FSig} (D : Decl Γ)
 /-- The form (P) makes the declared functor covariant in the argument. -/
 theorem extVar_of_productiveIn (hΓ : Γ.NoFree) {p : SymPred Γ} (hp : p.Sound) {j : Fin D.n}
     (h : D.ProductiveIn p j) : D.extVar j = .pos := by
-  obtain ⟨hr, -, hdom, i, -, hcod, hcod'⟩ := h
+  obtain ⟨hr, -, hdom, i, hcod, hcod'⟩ := h
   have hd : ∀ i, D.paramVarDom i j = .free := fun i =>
-    FExp.varity_eq_free_of_not_occurs _ (hdom i)
+    FExp.varity_eq_free_of_not_occurs _ fun h => by
+      rw [FExp.isVar_iff.1 (hdom i)] at h
+      exact Fin.succ_ne_zero j h.symm
   have hc : ∀ i', i' ≠ i → D.paramVarCod i' j = .free := fun i' hi' =>
     FExp.varity_eq_free_of_not_occurs _ (hcod' i' hi')
   have hci : D.paramVarCod i j = .pos := hcod.varity hΓ hp

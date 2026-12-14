@@ -79,7 +79,7 @@ theorem evalPair_red :
   refine .rnat (i := expIdx) (j := ⟨0, by decide⟩) (by decide)
     -- `⟨pair(curry(pi2), zero) ∘ I, prod(exp, nat), exp⟩ ⇝ ⟨curry(pi2), pair(I, zero ∘ I) ∘ I⟩`
     (Dest.app (i' := prodIdx) (q := ⟨0, by decide⟩) (j := ⟨0, by decide⟩)
-      ?_ ?_ ?_ ?_ ?_ ?_ (.rfact (i := expIdx) (by decide) _ _ _) (.var _ _ _ _))
+      ?_ ?_ ?_ ?_ ?_ ?_ (.comp (.rfact (i := expIdx) (by decide) _ _ _) (.ident _ _)) (.var _ _ _ _))
     -- `⟨I ∘ pi2, pair(I, zero ∘ I) ∘ I⟩ ⇒ zero ∘ I`
     (.comp (.rnat (i := prodIdx) (j := ⟨1, by decide⟩) (by decide) (.var _ _ _ _)
         (.comp (.comp (.ident _ _) (.lnat (i := natIdx) (by decide) _ _ _)) (.ident _ _)))

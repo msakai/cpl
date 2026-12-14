@@ -75,7 +75,7 @@ lean/
       SetModel.lean       集合（Lean の型）モデル（予定、3f）
       Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
     （CSL/FreeMapE.lean: 自由圏での E[e⃗] の関手性と、型を明示しない ≡ である Eqv）
-    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction）
+    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization）
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
       Entry.lean          宣言列のエントリと記号の分類
@@ -89,7 +89,13 @@ lean/
       SoundnessRules.lean Thm 4.3.1 の各規則（R-NAT-F 以外）
       SoundnessNatF.lean  Thm 4.3.1 の R-NAT-F
       Soundness.lean      Thm 4.3.1
-      Normalization.lean  F̃, Ω, calculable, Thm 4.3.2, Cor 4.3.3
+      Interp.lean         F̃（Def 4.3.5、Knaster–Tarski）、Ẽ、Ω（Def 4.3.6）
+      NormBasic.lean      calculable（Def 4.3.7）、変性ごとの集合の関係、エントリの性質 GoodAt
+      NormExp.lean        関手式についての単調性・Prop 4.3.9・成分の取り出し・⇝ の存在
+      NormEntry.lean      エントリの F̃ の単調性と Prop 4.3.9
+      NormProd.lean       productive な関手の F̃ の性質（Lemma 4.3.13, 4.3.15 のため）
+      NormGood.lean       宣言の順序に関する帰納法（全エントリが GoodAt）
+      Normalization.lean  Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, Thm 4.3.2, Cor 4.3.3
       Properties.lean     Thm 4.4.1–4.4.3
       Full.lean           FULL 簡約（4.5）
       Eval.lean           実行可能な評価器（任意）
@@ -217,7 +223,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 4b ✅ | 元（`T` からの式、`T` は終対象として与える）、正準元（`DeclSeq.Canonical`）、正準元の形の分類（Prop 4.3.4、恒等射の例外つき）。宣言列のエントリと記号の分類（`DeclSeq.entry`, `classify`, `classifyNT`, `classifyFac`）、Library での例 | Def 4.1.1, 4.1.3, **Prop 4.3.4** |
 | 4c ✅ | 簡約 ⟨e,c⟩ ⇒ c′ と ⟨c,E,R⟩ ⇝ ⟨ψ_R(e⃗), c′⟩ を相互帰納的な述語（`DeclSeq.Red`, `DeclSeq.Dest`）として定義し、決定性を示す。関手適用は規則 FN で LFEQ/RFEQ の右辺に展開する（deviations.md D14）。Library での簡約の例。「行き詰まらないこと」は正規化（4e）の系として得る | **Def 4.1.7** |
 | 4d ✅ | REQC、簡約の健全性（自由圏の ≡ で e∘c ≡ c′、≡ の健全性により任意のモデルで成立）。computable な宣言列を仮定し、⇝ についても同時に示す（deviations.md D15）。Library での例 | **Prop 4.1.4, Thm 4.3.1** |
-| 4e | F̃（Knaster–Tarski）、Ω、calculable、関手は計算可能性を保つこと、各構成子が calculable であること、正規化 | Def 4.3.5–4.3.7, Prop 4.3.9, Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, **Thm 4.3.2, Cor 4.3.3** |
+| 4e ✅ | F̃（Knaster–Tarski）、Ω、calculable、関手は計算可能性を保つこと、各構成子が calculable であること、正規化。T は自然変換のない右対象（`IsTerminal`）とする。一般の productive な定義域を扱うため、形 (P) を「すべての E_{P,k} が P」に強め、R-NAT-F の第 1 前提を α_{P,j} の簡約にした（deviations.md D16）。Library での例 | Def 4.3.5–4.3.7, Prop 4.3.9, Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, **Thm 4.3.2, Cor 4.3.3** |
 | 4f | computable な対象は領域方程式の解であること、productive な関手は積に分解されること | Thm 4.4.1–4.4.3 |
 | 4g | FULL 簡約と LAZY 簡約の関係、FULL の正規化 | Def 4.5.1, 4.5.2, Prop 4.5.3, Thm 4.5.4 |
 | ~~4h~~ | **（当面対象外）** 実行可能な評価器。燃料付き評価器が簡約関係と一致することを示し、`samples/` の例で Haskell 実装と結果を突き合わせる | 5.1 |
@@ -229,6 +235,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 - 簡約関係（4c）は ground な式全体の上の相互帰納的な述語で、規則の右辺（L-FACT・R-NAT・FN の前提の式）は `mapE` で直接書いた。4d では、これらが LEQ/REQ/LFEQ/RFEQ の例（`TEq.inst` と signature morphism による rename）と構文的に一致することを示して健全性を導いた（`CPL/Prog/EntryEq.lean`）。
 - 4d の証明では、型を明示しない ≡（`FreeCat.Eqv`、ある型での `Rel`）を使うと、型の一致を毎回示さずに推移律・合成・結合律を使える（型が一意なので）。4e でも等式の計算にはこれを使うとよい。
 - 4e では Thm 4.3.1（`DeclSeq.Red.sound`）により、簡約の結果が正準元で型が保たれることを前提にできる。
+- 4e（完了）: F̃ は宣言列に沿って定義した（`DeclSeq.interpFrom`、productivity と同じ形）。単調性の証明を定義に含めないため、不動点は任意の写像の lfp/gfp（`SetFix`）とし、単調性は後で示した。各エントリの性質（単調性、Prop 4.3.9、productive な引数での成分の取り出しと ⇝ の存在）をまとめて `GoodAt` とし、宣言の順序に関する強い帰納法で示した。β に関する帰納法は lfp の帰納法と gfp の余帰納法に置き換えた。
 
 **リスクを下げる進め方（推奨）**: 一般の CDT 宣言でいきなり始めず、まず **具体的な宣言（1, prod, exp, nat, coprod, list, inflist）に固定した「縦切り版」** で 4b〜4e を通す。そのあと一般化する。論文の 4.3 節は「単純な left object の場合」や「R̃′ の 2 つの形」（脚注 2, 3）だけを示し、一般の場合を「明らか」としている。縦切り版で証明の骨格を確かめてから、一般の (RC)/(LC)/(P) の形に広げる。
 
@@ -311,4 +318,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a〜4d は完了。次の一歩: 4e（3f と 2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a〜4e は完了。次の一歩: 4f（3f と 2i は後回し可）。

@@ -51,6 +51,13 @@ public import CPL.Prog.REQC
 public import CPL.Prog.SoundnessRules
 public import CPL.Prog.SoundnessNatF
 public import CPL.Prog.Soundness
+public import CPL.Prog.Interp
+public import CPL.Prog.NormBasic
+public import CPL.Prog.NormExp
+public import CPL.Prog.NormEntry
+public import CPL.Prog.NormProd
+public import CPL.Prog.NormGood
+public import CPL.Prog.Normalization
 public import CPL.CSL.FreeMapE
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
@@ -58,3 +65,4 @@ public import CPL.Examples.CDTDecl
 public import CPL.Examples.Computable
 public import CPL.Examples.Element
 public import CPL.Examples.Reduction
+public import CPL.Examples.Normalization

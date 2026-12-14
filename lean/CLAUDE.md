@@ -95,6 +95,14 @@ lake env lean CPL/Foo.lean   # check a single file
 - In `Rel.inst` the premises are indexed by `Fin φ.n`. Annotate the binder (`fun (k : Fin (ds.entry i).D.m) => …`), or `rw` in the body fails with a type mismatch.
 - Lemmas stated with `fun p => Ks p.succ` and `Ks 0`, instantiated at `Ks := Fin.cons T A`, produce `Fin.cons T A p.succ`; normalize with `simp only [Fin.cons_zero, Fin.cons_succ] at h` before matching.
 
+### Computability sets (Section 4.3)
+
+- `F̃` is defined before its properties are known, so fixed points are `SetFix.lfp`/`gfp` of arbitrary maps; use `SetFix.lfp_le` (induction) and `SetFix.le_gfp` (coinduction), and `map_lfp_le`/`gfp_le_map` once the step is shown monotone (`leftStep_mono`, `rightStep_mono`).
+- To use a property of `F̃` for a symbol `F` of `S'` inside an induction on `FExp`, go through `GoodSym.mono`/`funct`/`decomp`/`dest` (built with `DeclSeq.sym_cases`), which turn `F` into the declared functor of an entry.
+- `rw` does not see through a `set` variable: a lemma whose left-hand side is a composite such as `((E.subst Fs).subst σ).subst _` does not match `(E''.subst σ).subst _` for `set E'' := E.subst Fs`. Use a version of the lemma for a plain `E` (`closeAt_subst'`) and rewrite with the `set` equation afterwards.
+- `obtain rfl : c' = c := h` and `rintro _ rfl` eliminate whichever side is a local variable, which may be the one still needed later (`c₀`). Rewrite instead: `rw [show c' = c from h]`.
+- `induction'` is not available. For strong induction on an index, state `∀ n, ∀ i, i.val = n → P i` with `suffices` and use `induction n using Nat.strong_induction_on`.
+
 ### Name resolution
 
 - Inside `namespace CPL.MixedFunctor` (and similar), `Functor.ext` can resolve to the root `Functor.ext` (the Haskell-style class). Write `CategoryTheory.Functor.ext`.

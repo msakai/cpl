@@ -14,8 +14,9 @@ The reduction rules of CPL (Def 4.1.7) work for sequences of *computable* declar
   other `Eⱼ` containing `R`, and `P` a functor *productive in its `i`-th argument*.
 
 A functor `P(Y₁, …, Yₙ)` is productive in `Yᵢ` (the form (P) of Def 4.1.5) when it is declared by an
-unconditioned right object (`Eₚ,ⱼ'` never mentions `P`) in which `Yᵢ` occurs in no `Eₚ,ⱼ`, and in
-exactly one `Eₚ,ⱼ'`, whose `Eₚ,ⱼ` is `P` itself and whose `Eₚ,ⱼ'` is productive in `Yᵢ`.
+unconditioned right object (`Eₚ,ⱼ'` never mentions `P`) whose every `Eₚ,ⱼ` is `P` itself, and in
+which `Yᵢ` occurs in exactly one `Eₚ,ⱼ'`, which is productive in `Yᵢ`. The paper only asks the
+`Eₚ,ⱼ` of that `Eₚ,ⱼ'` to be `P` (`docs/deviations.md` D16).
 
 Whether a functor symbol is productive in an argument depends on its declaration, which is only
 known along a sequence of declarations. We therefore carry a Boolean predicate on functor symbols
@@ -109,17 +110,18 @@ def Unconditioned : Prop :=
 instance : Decidable D.Unconditioned := by
   unfold Unconditioned; split <;> infer_instance
 
-/-- Hagino, Def 4.1.5, the form (P): the declared functor is productive in its `j`-th argument
-`Yⱼ`. It is a right object such that
+/-- Hagino, Def 4.1.5, the form (P), strengthened (`docs/deviations.md` D16): the declared
+functor is productive in its `j`-th argument `Yⱼ`. It is a right object such that
 1. it is unconditioned,
-2. `Yⱼ` occurs in no `Eᵢ`,
-3. `Yⱼ` occurs in exactly one `Eᵢ'`,
-4. that `Eᵢ` is the declared object itself, and
-5. that `Eᵢ'` is productive in `Yⱼ`. -/
+2. every `Eᵢ` is the declared object itself (the paper only asks this of the `Eᵢ` of item 3, and
+   that `Yⱼ` occur in no `Eᵢ`),
+3. `Yⱼ` occurs in exactly one `Eᵢ'`, and
+4. that `Eᵢ'` is productive in `Yⱼ`.
+
+The product `prod(X, Y)` has this form for both arguments. -/
 def ProductiveIn (j : Fin D.n) : Prop :=
-  D.side = .right ∧ D.Unconditioned ∧ (∀ i, ¬ (D.dom i).Occurs j.succ) ∧
-    ∃ i, (D.dom i).IsVar 0 ∧ (D.cod i).Productive p j.succ ∧
-      ∀ i', i' ≠ i → ¬ (D.cod i').Occurs j.succ
+  D.side = .right ∧ D.Unconditioned ∧ (∀ i, (D.dom i).IsVar 0) ∧
+    ∃ i, (D.cod i).Productive p j.succ ∧ ∀ i', i' ≠ i → ¬ (D.cod i').Occurs j.succ
 
 instance (j : Fin D.n) : Decidable (D.ProductiveIn p j) := by
   unfold ProductiveIn; infer_instance

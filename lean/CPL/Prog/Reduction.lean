@@ -30,6 +30,10 @@ Departures from the paper (`docs/deviations.md` D14):
 * In R-NAT-F, the paper's side conditions `R ∈ Eᵢ` and `Yᵢ ∈ E'_{P,j}` choose `i` and `j`; we add
   that the choices are unique (which holds when `E` is productive in `R`) and that `E_{P,j}` is
   `P`, so that `Dest` is deterministic without assumptions.
+* In R-NAT-F, the premise `⟨êⱼ, c⟩ ⇒ c'` is replaced by `⟨E'_{P,j}[ψP(ê⃗)/P] ∘ êⱼ, c⟩ ⇒ c'`, the
+  premise of R-NAT for `⟨α_{P,j}, ψP(ê⃗) ∘ c⟩` (`docs/deviations.md` D16). The two agree up to the
+  identity `E'_{P,j}[ψP(ê⃗)/P] = E'_{P,j}[I⃗]`, since `P` does not occur in `E'_{P,j}`; the
+  normalization proof (Thm 4.3.2) needs the reduction of `α_{P,j}` itself.
 -/
 
 @[expose] public section
@@ -170,7 +174,7 @@ inductive Dest : (i : Fin ds.length) → GExp S' → FExp S'.Γ 1 →
       (es : Fin (ds.entry i).D.m → GExp S') (c : GExp S') :
       Dest i (.comp (.fac (ds.entry i).fac Ks es) c) (.var 0) Ks es c
   /-- R-NAT-F: for `P` productive in `Y_q`, with `R` in `E_q` only and `Y_q` in `E'_{P,j}` only,
-  from `⟨êⱼ, c⟩ ⇒ c'` and `⟨c', E'_{P,j}[E⃗/Y⃗], R⟩ ⇝ ⟨ψR(e⃗), c''⟩`,
+  from `⟨E'_{P,j}[ψP(ê⃗)/P] ∘ êⱼ, c⟩ ⇒ c'` and `⟨c', E'_{P,j}[E⃗/Y⃗], R⟩ ⇝ ⟨ψR(e⃗), c''⟩`,
   `⟨ψP(ê⃗) ∘ c, P(E⃗), R⟩ ⇝ ⟨ψR(e⃗), ψP(ê₁ ∘ E_{P,1}[c/P], …, c'', …) ∘ I⟩`. -/
   | app {i i' : Fin ds.length} (hr : (ds.entry i').D.side = .right)
       {Es : Fin (ds.entry i').D.n → FExp S'.Γ 1} {q : Fin (ds.entry i').D.n}
@@ -181,7 +185,7 @@ inductive Dest : (i : Fin ds.length) → GExp S' → FExp S'.Γ 1 →
       {Ksp : Fin ((ds.entry i').D.n + 1) → FExp S'.Γ 0} {ês : Fin (ds.entry i').D.m → GExp S'}
       {c c' : GExp S'} {KsR : Fin ((ds.entry i).D.n + 1) → FExp S'.Γ 0}
       {esR : Fin (ds.entry i).D.m → GExp S'} {c'' : GExp S'} :
-      Red (ês j) c c' →
+      Red ((ds.entry i').rnatArg j Ksp ês) c c' →
       Dest i c' ((S'.facPremCod (ds.entry i').fac j).subst (Fin.cons (.app (ds.entry i').sym Es) Es))
         KsR esR c'' →
       Dest i (.comp (.fac (ds.entry i').fac Ksp ês) c) (.app (ds.entry i').sym Es) KsR esR
