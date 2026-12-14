@@ -84,6 +84,16 @@ lake env lean CPL/Foo.lean   # check a single file
 - Mutual inductive predicates (`DeclSeq.Red`/`Dest`) do not work with the `induction` tactic. Mutual structural recursion works: a `mutual` block of theorems with term-mode `match h₁ with` and recursive calls on the subderivations.
 - When building a derivation with `refine`, a side condition such as `(Es q).Occurs 0` may mention arguments that are still metavariables, and `by decide` fails ("Expected type must not contain metavariables"). Leave it as `?_` and finish with `all_goals decide`. Pass the implicit arguments that only occur in premises (e.g. `Ks'` of `Red.lfact`) explicitly.
 - A function on `Fin 0` built by `mapE` (`fun j => if … then … else …`) is not definitionally `![]`. To state a result in the `![]` form, rewrite with `congrArg`s and close the leftovers with `funext k; exact k.elim0` (see `CPL.Examples.Reduction.prSuccZero_red`).
+- In a `mutual` block of theorems, pass hypotheses such as `hC : ds.Computable` as explicit arguments, not through `variable … include`: the recursive calls do not count as uses, and the linter warns that the included variable is unused.
+- `injection` on `FExp.app (ds.entry i).sym Ks = FExp.app (ds.entry i).sym Ls` gives four equations (arity, varity, symbol, arguments): name the last one, `injection h with _ _ _ h'`.
+
+### Computing in the free category
+
+- Chains of `≡` are easiest with `FreeCat.Eqv` (`≡` at some type, CPL/CSL/FreeMapE.lean): `Eqv.trans`, `comp_left`, `comp_right`, `assoc`, `comp_of_id_left` only need a typing of the composite, since types are unique. Get the typing of the next term of a chain with `(e.rel ht).typed.2`, and go back to `Rel` with `Eqv.rel`/`Eqv.rel'`.
+- `rw … at e` on an `Eqv` chain rewrites both sides. To change one term, rewrite the auxiliary relation or typing before joining it to the chain (see `CPL.DeclSeq.dest_app` in CPL/Prog/SoundnessNatF.lean).
+- Instances of the equations of a declaration unfold with `simp only [CEq.rename, DeclEq.leq, CEq.ofTEq, TEq.inst, TEq.rename, DeclEq.leqT, AExp.rename, AExp.subst, AExp.bind, DeclEq.mapL, FExp.mapE_rename, FExp.mapE_subst, FExp.mapE_bind]` (adapt the names). Then `rw [Entry.fac, (ds.entry i).hom.facPremCod_fac]`, `congr 1` and `funext x; exact Fin.cases rfl (fun _ => rfl) x` (see `CPL.DeclSeq.leq_rel`).
+- In `Rel.inst` the premises are indexed by `Fin φ.n`. Annotate the binder (`fun (k : Fin (ds.entry i).D.m) => …`), or `rw` in the body fails with a type mismatch.
+- Lemmas stated with `fun p => Ks p.succ` and `Ks 0`, instantiated at `Ks := Fin.cons T A`, produce `Fin.cons T A p.succ`; normalize with `simp only [Fin.cons_zero, Fin.cons_succ] at h` before matching.
 
 ### Name resolution
 

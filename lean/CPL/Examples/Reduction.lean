@@ -1,7 +1,9 @@
 module
 
 public import CPL.Prog.ReductionDet
+public import CPL.Prog.Soundness
 public import CPL.Examples.Element
+public import CPL.Examples.Computable
 
 /-!
 # Examples of reductions (Hagino, Def 4.1.7 and Section 4.2)
@@ -15,6 +17,10 @@ With the declarations of Figure 3.1 and `T = 1`:
   `eval` is `prod(exp, X₁)`; Hagino's R-NAT'eval).
 
 Each derivation is built from the rules, and the result is checked by Lean.
+
+By the Well-Definedness Theorem (Thm 4.3.1), the first reduction gives
+`pi1 ∘ pair(zero, zero) ≡ zero` in the free category of the theory of Figure 3.1
+(`fstPair_sound`).
 -/
 
 @[expose] public section
@@ -79,5 +85,13 @@ theorem evalPair_red :
         (.comp (.comp (.ident _ _) (.lnat (i := natIdx) (by decide) _ _ _)) (.ident _ _)))
       (.ident _ _))
   all_goals decide
+
+/-- Hagino, Thm 4.3.1 applied to `⟨pi1, pair(zero, zero) ∘ I⟩ ⇒ zero ∘ I`: `zero ∘ I` is a
+canonical element of `nat` and `pi1 ∘ pair(zero, zero) ∘ I ≡ zero ∘ I`. -/
+theorem fstPair_sound :
+    seq.IsCanonicalElement oneE (.comp (.nt zeroNT ![]) (.id oneE)) natE ∧
+      FreeCat.Rel seq.theory oneE natE fstPair (.comp (.nt zeroNT ![]) (.id oneE)) :=
+  Red.sound CPL.Examples.Computable.library_computable fstPair_red
+    (.fac ⟨prodIdx, by decide, rfl⟩ (.id _)) fstPair_element
 
 end CPL.Examples.Reduction

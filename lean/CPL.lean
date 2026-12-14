@@ -44,6 +44,14 @@ public import CPL.Prog.Entry
 public import CPL.Prog.Element
 public import CPL.Prog.Reduction
 public import CPL.Prog.ReductionDet
+public import CPL.Prog.MapExpLemmas
+public import CPL.Prog.EntryTheory
+public import CPL.Prog.EntryEq
+public import CPL.Prog.REQC
+public import CPL.Prog.SoundnessRules
+public import CPL.Prog.SoundnessNatF
+public import CPL.Prog.Soundness
+public import CPL.CSL.FreeMapE
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
 public import CPL.Examples.CDTDecl
