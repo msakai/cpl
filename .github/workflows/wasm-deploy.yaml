@@ -30,7 +30,10 @@ jobs:
 
       - name: Setup GHC WebAssembly toolchain
         run: |
-          curl https://gitlab.haskell.org/haskell-wasm/ghc-wasm-meta/-/raw/master/bootstrap.sh | sh
+          # curl https://gitlab.haskell.org/haskell-wasm/ghc-wasm-meta/-/raw/master/bootstrap.sh | sh
+          cd "$(mktemp -d)"
+          curl -f -L --retry 5 https://github.com/haskell-wasm/ghc-wasm-meta/archive/refs/heads/master.tar.gz | tar xz --strip-components=1
+          exec ./setup.sh
           echo "Verifying installation..."
           source ${HOME}/.ghc-wasm/env
           wasm32-wasi-ghc --version
