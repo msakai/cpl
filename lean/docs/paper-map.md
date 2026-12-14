@@ -98,3 +98,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 4.1.7 | `CPL.DeclSeq.Red`, `CPL.DeclSeq.Dest` | CPL/Prog/Reduction.lean | proved | mutually inductive; with the extra rule FN for functor applications (`Entry.fnExpand`) and unique choices in R-NAT-F; see D14 |
 | Def 4.1.7 (determinism) | `CPL.DeclSeq.Red.det`, `CPL.DeclSeq.Dest.det` | CPL/Prog/ReductionDet.lean | proved | not stated in the paper |
 | 4.2 (rules R-NAT'pi1, R-NAT'eval, L-FACT) | `CPL.Examples.Reduction.fstPair_red`, `prSuccZero_red`, `evalPair_red` | CPL/Examples/Reduction.lean | proved | derivations in the library of Fig 3.1 |
+| Def 3.4.1 (equations of an entry, in the free category) | `CPL.DeclSeq.entry_declEqs_mem_theory`, `leq_rel`, `req_rel`, `rceq_rel`, `feq_eqv` | CPL/Prog/EntryTheory.lean, CPL/Prog/EntryEq.lean | proved | the instances used by the reduction rules, in the form of their right-hand sides |
+| Prop 4.1.4 (REQC) | `CPL.DeclSeq.reqc_eqv` | CPL/Prog/REQC.lean | proved | in the free category of the sequence, for a right object whose `E'ᵢ` do not mention it |
+| Thm 4.3.1 | `CPL.DeclSeq.Red.sound`, `CPL.DeclSeq.Dest.sound`, `CPL.DeclSeq.Red.den_eq` | CPL/Prog/Soundness.lean | proved | `e ∘ c ≡ c'` in the free category, hence `=` in every model; for computable sequences; see D15 |
+| 4.2 + Thm 4.3.1 | `CPL.Examples.Reduction.fstPair_sound` | CPL/Examples/Reduction.lean | proved | `pi1 ∘ pair(zero, zero) ≡ zero` |

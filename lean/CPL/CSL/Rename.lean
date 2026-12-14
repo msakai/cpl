@@ -67,6 +67,35 @@ theorem HasType.rename (σ : S ⟶ S') {ρ : Ctx S V l} {e : AExp S V l} {K L : 
     · simp only [AExp.rename, hfix i hv]
   | var f => exact .var f
 
+@[simp] theorem rename_id (e : AExp S V l) : e.rename (𝟙 S) = e := by
+  induction e with
+  | id K => exact congrArg AExp.id (FExp.rename_id K)
+  | comp e₁ e₂ ih₁ ih₂ => simp only [AExp.rename, ih₁, ih₂]
+  | nt α Ks => exact congrArg (AExp.nt α) (funext fun i => FExp.rename_id (Ks i))
+  | fac ψ Ks es ih =>
+    exact congrArg₂ (AExp.fac ψ) (funext fun i => FExp.rename_id (Ks i)) (funext ih)
+  | fn F es ih => exact congrArg (AExp.fn F) (funext ih)
+  | var f => rfl
+
+theorem rename_rename {S'' : CSig} (σ : S ⟶ S') (τ : S' ⟶ S'') (e : AExp S V l) :
+    (e.rename σ).rename τ = e.rename (σ ≫ τ) := by
+  induction e with
+  | id K => exact congrArg AExp.id (FExp.rename_rename _ _ K)
+  | comp e₁ e₂ ih₁ ih₂ => simp only [AExp.rename, ih₁, ih₂]
+  | nt α Ks =>
+    exact congrArg (AExp.nt _) (funext fun i => FExp.rename_rename _ _ (Ks i))
+  | fac ψ Ks es ih =>
+    exact congrArg₂ (AExp.fac _) (funext fun i => FExp.rename_rename _ _ (Ks i)) (funext ih)
+  | fn F es ih => exact congrArg (AExp.fn _) (funext ih)
+  | var f => rfl
+
+theorem Ctx.rename_id (ρ : Ctx S V l) : Ctx.rename (𝟙 S) ρ = ρ :=
+  funext fun _ => Prod.ext (FExp.rename_id _) (FExp.rename_id _)
+
+theorem Ctx.rename_rename {S'' : CSig} (σ : S ⟶ S') (τ : S' ⟶ S'') (ρ : Ctx S V l) :
+    Ctx.rename τ (Ctx.rename σ ρ) = Ctx.rename (σ ≫ τ) ρ :=
+  funext fun _ => Prod.ext (FExp.rename_rename _ _ _) (FExp.rename_rename _ _ _)
+
 end AExp
 
 namespace TEq
@@ -92,6 +121,38 @@ def CEq.rename (σ : S ⟶ S') (φ : CEq S) : CEq S' where
   n := φ.n
   prem i := (φ.prem i).rename σ
   concl := φ.concl.rename σ
+
+theorem TEq.heq_of_eq {ρ ρ' : Ctx S V l} (hρ : ρ = ρ') {E : TEq ρ} {E' : TEq ρ'}
+    (hl : E.lhs = E'.lhs) (hr : E.rhs = E'.rhs) (hd : E.dom = E'.dom) (hc : E.cod = E'.cod) :
+    E ≍ E' := by
+  subst hρ
+  cases E; cases E'
+  simp only at hl hr hd hc
+  subst hl hr hd hc
+  rfl
+
+theorem CEq.rename_id (φ : CEq S) : φ.rename (𝟙 S) = φ := by
+  obtain ⟨l, V, ρ, n, prem, concl⟩ := φ
+  have hρ := Ctx.rename_id ρ
+  simp only [CEq.rename, CEq.mk.injEq, heq_eq_eq, true_and]
+  refine ⟨hρ, Function.hfunext rfl fun i i' hi => ?_, ?_⟩
+  · cases hi
+    exact TEq.heq_of_eq hρ (AExp.rename_id _) (AExp.rename_id _) (FExp.rename_id _)
+      (FExp.rename_id _)
+  · exact TEq.heq_of_eq hρ (AExp.rename_id _) (AExp.rename_id _) (FExp.rename_id _)
+      (FExp.rename_id _)
+
+theorem CEq.rename_rename {S'' : CSig} (σ : S ⟶ S') (τ : S' ⟶ S'') (φ : CEq S) :
+    (φ.rename σ).rename τ = φ.rename (σ ≫ τ) := by
+  obtain ⟨l, V, ρ, n, prem, concl⟩ := φ
+  have hρ := Ctx.rename_rename σ τ ρ
+  simp only [CEq.rename, CEq.mk.injEq, heq_eq_eq, true_and]
+  refine ⟨hρ, Function.hfunext rfl fun i i' hi => ?_, ?_⟩
+  · cases hi
+    exact TEq.heq_of_eq hρ (AExp.rename_rename _ _ _) (AExp.rename_rename _ _ _)
+      (FExp.rename_rename _ _ _) (FExp.rename_rename _ _ _)
+  · exact TEq.heq_of_eq hρ (AExp.rename_rename _ _ _) (AExp.rename_rename _ _ _)
+      (FExp.rename_rename _ _ _) (FExp.rename_rename _ _ _)
 
 /-- The translation `σΘ` of a theory. -/
 def CTheory.rename (σ : S ⟶ S') (Θ : CTheory S) : CTheory S' := CEq.rename σ '' Θ

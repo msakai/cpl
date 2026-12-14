@@ -153,6 +153,20 @@ Format for each entry:
 - Impact: Thm 4.3.1 (4d) has to cover FN, which is sound by `LFEQ`/`RFEQ`. The normalization theorem (4e) has to cover it as well, as the paper's Prop 4.3.9 does.
 - Lean: `CPL.DeclSeq.Red`, `CPL.DeclSeq.Dest`, `CPL.DeclSeq.Entry.fnExpand` (CPL/Prog/Reduction.lean), `DeclSeq.Red.det`, `DeclSeq.Dest.det` (CPL/Prog/ReductionDet.lean)
 
+## D15: The Well-Definedness Theorem (Thm 4.3.1)
+
+- Paper: Thm 4.3.1 (pdf pages 102–104) says that if `⟨e, c⟩ ⇒ c'` for a canonical `c`, then `c'` is canonical and `e ∘ c = c'` holds in `⟨Γ, Δ, Ψ, Θ⟩` (or any structure of it). Its proof shows at the same time that if `⟨c, E, R⟩ ⇝ ⟨ψR(e⃗), c'⟩` for `E` productive in `R` and "more general than the type of `c`", then `c'` is canonical and `c = E[ψR(e⃗)/R] ∘ c'`. Section 4.3 assumes that all declarations are computable.
+- Problems:
+  - "More general than the type of `c`" and the type of `c'` are left implicit.
+  - In R-NAT-F the new factorizer `ψP(ê₁ ∘ E_{P,1}[c/P], …, c'', …)` is taken at the objects `E⃗[C/R]` instead of `E⃗[R(P⃗)/R]` (`C` is the domain of `ψR(e⃗)`). Its arguments `êₖ ∘ E_{P,k}[c/P]` keep their types only because `Y_q` (the argument of `P` containing `R`) occurs in no `E_{P,k}` and in no `E'_{P,k}` except `E'_{P,j}`. These are parts of the form (P) of Def 4.1.5, but the proof does not mention them.
+- Changes:
+  - `⇒`: if `e ∘ c : T → K`, then `c'` is a canonical element of `K` and `e ∘ c ≡ c'` in the free category of the theory of the sequence (`DeclSeq.Red.sound`). Equality in every model follows from the soundness of `≡` (`DeclSeq.Red.den_eq`).
+  - `⇝` (for a right object `R`, `E` productive in `R`): if `c : T → E[R(P⃗)]`, then `ψR` is taken at objects `C, P⃗`, `c''` is a canonical element of `E[C/R]`, and `c ≡ E[ψR(e⃗)/R] ∘ c''` (`DeclSeq.Dest.sound`).
+  - The proof uses the computability of the sequence: (LC) in L-FACT, (RC) to make `E_{R,j}` productive in R-NAT, and the whole form (P) (including the facts above) in R-NAT-F. The uniqueness premises added to R-NAT-F (D14) follow from productivity and are not used.
+  - `E[e⃗]` is a functor in `e⃗` up to `≡` (`FExp.mapE_rel`, `mapE_id_rel`, `mapE_comp_rel` in CPL/CSL/FreeMapE.lean). The paper uses this silently; it follows from the laws of D8.
+- Impact: none on the statement of the normalization theorem (4e), which can use `Red.sound` for the canonical forms it produces.
+- Lean: `CPL.DeclSeq.Red.sound`, `CPL.DeclSeq.Dest.sound`, `CPL.DeclSeq.Red.den_eq` (CPL/Prog/Soundness.lean, SoundnessRules.lean, SoundnessNatF.lean), `CPL.DeclSeq.reqc_eqv` (CPL/Prog/REQC.lean)
+
 ## Candidates (to be confirmed when the relevant phase is reached)
 
 - **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.
