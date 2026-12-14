@@ -86,7 +86,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | 3.3.5 (`list`) | `CPL.ListObj`, `ListObj.map` | CPL/CDT/ListAdjoint.lean | proved | `list(f) = prl(nil, cons ∘ prod(f, I))` |
 | Prop 3.3.8 | `CPL.LAdjList`, `LAdjList.isInitial`, `LAdjList.eq_toUnit_nil` | CPL/CDT/ListAdjoint.lean | proved | the paper's proof has a gap; see D12 |
 | Prop 3.3.9 | `CPL.RAdjList`, `RAdjList.isoInitial`, `RAdjList.iso` | CPL/CDT/ListAdjoint.lean | proved | given an initial object and `radjlist(0)` |
-| Def 4.1.5 | `CPL.FExp.Productive`, `CPL.Decl.ProductiveIn`, `CPL.Decl.extProductive`, `CPL.DeclSeq.productive` | CPL/Prog/Computable.lean | proved | productivity of functor symbols is a Boolean predicate extended along the declaration sequence; decidable |
+| Def 4.1.5 | `CPL.FExp.Productive`, `CPL.Decl.ProductiveIn`, `CPL.Decl.extProductive`, `CPL.DeclSeq.productive` | CPL/Prog/Computable.lean | proved | productivity of functor symbols is a Boolean predicate extended along the declaration sequence; decidable; the form (P) requires every `Eᵢ` to be `P` (D16) |
 | 4.1 (after Prop 4.1.4) | `CPL.Decl.Unconditioned` | CPL/Prog/Computable.lean | proved | also the dual for left objects (footnote 1) |
 | Def 4.1.6 | `CPL.Decl.Computable`, `CPL.DeclSeq.Computable` | CPL/Prog/Computable.lean | proved | (RC) and (LC) |
 | 4.1 (examples after Def 4.1.5, 4.1.6) | `CPL.Examples.Computable.library_computable`, `prod_productive`, `exp_not_productive`, `example₁_productive`, `ladjlist_not_computable`, `radjlist_not_computable` | CPL/Examples/Computable.lean | proved | by `decide` |
@@ -95,10 +95,25 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 4.1.3 | `CPL.DeclSeq.Canonical`, `DeclSeq.IsCanonicalElement`, `IsLeftNT`, `IsRightFac` | CPL/Prog/Element.lean | proved | right-nested compositions ending in `I` |
 | Ex 4.1.2 | `CPL.Examples.Element.succZero_canonical`, `fstPair_element`, `fstPair_not_canonical` | CPL/Examples/Element.lean | proved | `succ ∘ zero` is canonical, `pi1 ∘ pair(zero, zero)` is an element but not canonical |
 | Prop 4.3.4 | `CPL.DeclSeq.canonical_right`, `canonical_left` | CPL/Prog/Element.lean | proved | with the case `c = I`; needs (LC) for the left objects only; see D13 |
-| Def 4.1.7 | `CPL.DeclSeq.Red`, `CPL.DeclSeq.Dest` | CPL/Prog/Reduction.lean | proved | mutually inductive; with the extra rule FN for functor applications (`Entry.fnExpand`) and unique choices in R-NAT-F; see D14 |
+| Def 4.1.7 | `CPL.DeclSeq.Red`, `CPL.DeclSeq.Dest` | CPL/Prog/Reduction.lean | proved | mutually inductive; with the extra rule FN for functor applications (`Entry.fnExpand`) and unique choices in R-NAT-F; see D14; the first premise of R-NAT-F is the reduction of `α_{P,j}` (D16) |
 | Def 4.1.7 (determinism) | `CPL.DeclSeq.Red.det`, `CPL.DeclSeq.Dest.det` | CPL/Prog/ReductionDet.lean | proved | not stated in the paper |
 | 4.2 (rules R-NAT'pi1, R-NAT'eval, L-FACT) | `CPL.Examples.Reduction.fstPair_red`, `prSuccZero_red`, `evalPair_red` | CPL/Examples/Reduction.lean | proved | derivations in the library of Fig 3.1 |
 | Def 3.4.1 (equations of an entry, in the free category) | `CPL.DeclSeq.entry_declEqs_mem_theory`, `leq_rel`, `req_rel`, `rceq_rel`, `feq_eqv` | CPL/Prog/EntryTheory.lean, CPL/Prog/EntryEq.lean | proved | the instances used by the reduction rules, in the form of their right-hand sides |
 | Prop 4.1.4 (REQC) | `CPL.DeclSeq.reqc_eqv` | CPL/Prog/REQC.lean | proved | in the free category of the sequence, for a right object whose `E'ᵢ` do not mention it |
 | Thm 4.3.1 | `CPL.DeclSeq.Red.sound`, `CPL.DeclSeq.Dest.sound`, `CPL.DeclSeq.Red.den_eq` | CPL/Prog/Soundness.lean | proved | `e ∘ c ≡ c'` in the free category, hence `=` in every model; for computable sequences; see D15 |
 | 4.2 + Thm 4.3.1 | `CPL.Examples.Reduction.fstPair_sound` | CPL/Examples/Reduction.lean | proved | `pi1 ∘ pair(zero, zero) ≡ zero` |
+| Def 4.3.5 | `CPL.SetFix.lfp`, `SetFix.gfp`, `CPL.Decl.newInterp`, `CPL.DeclSeq.interpFrom`, `DeclSeq.symI`, `DeclSeq.sem`, `symI_left`, `symI_right` | CPL/Prog/Interp.lean | proved | `F̃` as least/greatest fixed points of arbitrary maps on sets, defined along the sequence; for a right object, `Ẽ_{R,j}({c}, C⃗)` in place of the paper's two forms (D16) |
+| Def 4.3.5 (well-definedness: monotonicity) | `CPL.DeclSeq.monoAt`, `DeclSeq.sem_varRel` | CPL/Prog/NormEntry.lean, CPL/Prog/NormExp.lean | proved | `VarRel` gives `⊆`, `⊇`, `=` by variance |
+| Def 4.3.6 | `CPL.DeclSeq.Omega`, `DeclSeq.omega_subst` | CPL/Prog/Interp.lean | proved | `Ω_K = K̃` for closed `K` |
+| Def 4.3.7 | `CPL.DeclSeq.Calc` | CPL/Prog/NormBasic.lean | proved | definition |
+| Prop 4.3.9 | `CPL.DeclSeq.functAt_left`, `functAt_right`, `DeclSeq.mapE_calc` | CPL/Prog/NormEntry.lean, CPL/Prog/NormExp.lean | proved | by (co)induction on the fixed points instead of on `β` |
+| Lemma 4.3.10, 4.3.11 | `CPL.DeclSeq.Calc.id`, `Calc.comp` | CPL/Prog/NormBasic.lean | proved | |
+| Lemma 4.3.12 | `CPL.DeclSeq.calc_nt_left` | CPL/Prog/Normalization.lean | proved | |
+| Lemma 4.3.13 | `CPL.DeclSeq.calc_nt_right`, `DeclSeq.sem_decomp`, `decompAt` | CPL/Prog/Normalization.lean, CPL/Prog/NormExp.lean, CPL/Prog/NormProd.lean | proved | for every domain productive in `R` (D16) |
+| Lemma 4.3.14 | `CPL.DeclSeq.calc_fac_left` | CPL/Prog/Normalization.lean | proved | |
+| Lemma 4.3.15 | `CPL.DeclSeq.calc_fac_right`, `DeclSeq.destGood`, `destAt` | CPL/Prog/Normalization.lean, CPL/Prog/NormExp.lean, CPL/Prog/NormProd.lean | proved | for every domain productive in `R` (D16) |
+| Thm 4.3.16 | `CPL.DeclSeq.calc_of_hasType` | CPL/Prog/Normalization.lean | proved | by induction on the typing; uses `DeclSeq.goodAt` (induction on the order of the declarations, CPL/Prog/NormGood.lean) |
+| Cor 4.3.17 | `CPL.DeclSeq.canonical_mem_omega` | CPL/Prog/Normalization.lean | proved | needs `T` terminal (`DeclSeq.IsTerminal`) |
+| Thm 4.3.2 | `CPL.DeclSeq.normalization` | CPL/Prog/Normalization.lean | proved | for computable sequences with `T` a right object without natural transformations; see D16 |
+| Cor 4.3.3 | `CPL.DeclSeq.exists_canonical` | CPL/Prog/Normalization.lean | proved | `≡` in the free category of the sequence |
+| 4.3 (Fig 3.1) | `CPL.Examples.Normalization.library_normalization`, `library_exists_canonical`, `one_terminal` | CPL/Examples/Normalization.lean | proved | |

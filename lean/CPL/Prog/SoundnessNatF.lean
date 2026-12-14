@@ -29,7 +29,7 @@ theorem dest_app {i i' : Fin ds.length} (hr' : (ds.entry i').D.side = .right)
     {Ksp : Fin ((ds.entry i').D.n + 1) → GFExp S'} {ês : Fin (ds.entry i').D.m → GExp S'}
     {c c' : GExp S'} {KsR : Fin ((ds.entry i).D.n + 1) → GFExp S'}
     {esR : Fin (ds.entry i).D.m → GExp S'} {c'' : GExp S'}
-    (ihr : RedSound ds T (ês j) c c')
+    (ihr : RedSound ds T ((ds.entry i').rnatArg j Ksp ês) c c')
     (ihd : DestSound ds T i c' ((S'.facPremCod (ds.entry i').fac j).subst
       (Fin.cons (.app (ds.entry i').sym Es) Es)) KsR esR c'') :
     DestSound ds T i (.comp (.fac (ds.entry i').fac Ksp ês) c) (.app (ds.entry i').sym Es) KsR esR
@@ -44,7 +44,10 @@ theorem dest_app {i i' : Fin ds.length} (hr' : (ds.entry i').D.side = .right)
   have hvq : (ds.entry i').D.extVar q = .pos :=
     (ds.entry i').D.extVar_of_productiveIn (ds.entry_noFree CSig.empty_noFree i')
       (entryProd_sound ds CSig.empty_noFree _ (fun _ _ F => nomatch F) i') hPI
-  obtain ⟨-, hUnc, hDom, j₀, -, hj₀prod, hj₀'⟩ := hPI
+  obtain ⟨-, hUnc, hDomV, j₀, hj₀prod, hj₀'⟩ := hPI
+  have hDom : ∀ k, ¬ ((ds.entry i').D.dom k).Occurs q.succ := fun k h => by
+    rw [FExp.isVar_iff.1 (hDomV k)] at h
+    exact Fin.succ_ne_zero q h.symm
   obtain rfl : j = j₀ := by_contra fun h => hj₀' j h ((occurs_facPremCod i' j _).1 hjq)
   simp only [Decl.Unconditioned, hr'] at hUnc
   have hU : ∀ k, ¬ (S'.facPremCod (ds.entry i').fac k).Occurs 0 :=
@@ -72,8 +75,28 @@ theorem dest_app {i i' : Fin ds.length} (hr' : (ds.entry i').D.side = .right)
       ((S'.facPremCod (ds.entry i').fac j).subst Ksp) := by
     have := hes j
     rwa [hjdom] at this
-  -- `⟨ê_j, c⟩ ⇒ c'`
-  obtain ⟨hc', htc', r'⟩ := ihr _ hc.comp_inv (.comp hesj hcT')
+  -- `⟨E'_{P,j}[ψP(ê⃗)/P] ∘ ê_j, c⟩ ⇒ c'`, where `E'_{P,j}[ψP(ê⃗)/P] ≡ I`
+  have hK : (Fin.cons (Ksp 0) fun p => Ksp p.succ) = Ksp := Fin.cons_self_tail Ksp
+  have hm : HasType (Ctx.empty S' 0)
+      (Entry.mapSelf (S'.facPremCod (ds.entry i').fac j) (Ksp 0) (fun p => Ksp p.succ)
+        (.fac (ds.entry i').fac Ksp ês))
+      ((S'.facPremCod (ds.entry i').fac j).subst Ksp)
+      ((S'.facPremCod (ds.entry i').fac j).subst Ksp) := by
+    have := FExp.mapE_hasType (ρ := Ctx.empty S' 0) hΓ (S'.facPremCod (ds.entry i').fac j)
+      (K := Fin.cons (Ksp 0) fun p => Ksp p.succ) (L := Fin.cons (Ksp 0) fun p => Ksp p.succ)
+      (es := Fin.cons (.fac (ds.entry i').fac Ksp ês) fun p => .id (Ksp p.succ)) (u := .pos)
+      (.inl rfl) fun x => by
+        refine Fin.cases (.inl (FExp.varity_eq_free_of_not_occurs _ (hU j)))
+          (fun p => FExp.ArgOK.id _ _ _) x
+    exact (congrArg₂ (HasType (Ctx.empty S' 0) _) (congrArg _ hK) (congrArg _ hK)).mp this
+  have hmc : HasType (Ctx.empty S' 0)
+      (.comp ((ds.entry i').rnatArg j Ksp ês) c) T ((S'.facPremCod (ds.entry i').fac j).subst Ksp) :=
+    HasType.comp (HasType.comp hm hesj) hcT'
+  obtain ⟨hc', htc', r''⟩ := ihr _ hc.comp_inv hmc
+  have r' : Eqv ds.theory (.comp (ês j) c) c' :=
+    ((Eqv.assoc hmc).trans (Eqv.comp_of_id_left
+      (mapE_cons_id_eqv (ds := ds) _ (hU j) (Fin.cons (Ksp 0) fun p => Ksp p.succ) _)
+      (HasType.comp hm (HasType.comp hesj hcT')))).symm.trans r''
   -- `⟨c', E'_{P,j}[E⃗/Y⃗], R⟩ ⇝ ⟨ψR(e⃗), c''⟩`
   have hE''sub : ((S'.facPremCod (ds.entry i').fac j).subst
       (Fin.cons (.app (ds.entry i').sym Es) Es)).subst (fun _ => .app (ds.entry i).sym Ps) =

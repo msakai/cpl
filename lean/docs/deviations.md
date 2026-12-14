@@ -167,7 +167,20 @@ Format for each entry:
 - Impact: none on the statement of the normalization theorem (4e), which can use `Red.sound` for the canonical forms it produces.
 - Lean: `CPL.DeclSeq.Red.sound`, `CPL.DeclSeq.Dest.sound`, `CPL.DeclSeq.Red.den_eq` (CPL/Prog/Soundness.lean, SoundnessRules.lean, SoundnessNatF.lean), `CPL.DeclSeq.reqc_eqv` (CPL/Prog/REQC.lean)
 
-## Candidates (to be confirmed when the relevant phase is reached)
+## D16: The normalization theorem (Thm 4.3.2)
 
-- **Section 4.3** (pdf pages 102–114) proves normalization only for simple left/right objects (footnotes 2 and 3) and leaves the general case as "obvious". The general case (Def 4.1.7 with productive objects (P)) has to be worked out.
-- **Def 4.3.5** iterates over ordinals. The formalization will use Knaster–Tarski least/greatest fixed points instead (no change to the statement).
+- Paper: Section 4.3 (pdf pages 104–114) proves normalization by Tait's computability method. Def 4.3.5 defines `F̃` for a simple left object and for right objects whose domains `E_{R,j}` are `R` or `prod(R, E'')` (footnotes 2 and 3), and says that the general case is obvious. `L̃` and `R̃` are computed by iteration over ordinals. Cor 4.3.17 uses that every canonical element of `1` is computable.
+- Problems:
+  - For a general domain `E_{R,j}` productive in `R` (Def 4.1.5), the definition of `R̃` has to say which elements of `E_{R,j}[R(E⃗)]` are built around a given `c`, and Lemmas 4.3.13 and 4.3.15 need two facts about them: such an element has a single `R`-component, and `⇝` takes it apart. Both are proved by induction on the productive functor `P` of the form (P), and the induction does not go through as the form is stated:
+    - If some `E_{P,k}` other than the one of `Y_q` is not `P` itself (say `prod(P, A)`), the element `ψP(ê⃗) ∘ c` produced by R-NAT-F must be shown computable by comparing `⟨êₖ, d⟩` for two canonical elements `d` that are only equal up to `≡`. Nothing relates `⟨êₖ, d⟩` for such `d`.
+    - R-NAT-F reduces `⟨êⱼ, c⟩`, while the computability of `ψP(ê⃗) ∘ c` gives the reduction of `⟨α_{P,j}, ψP(ê⃗) ∘ c⟩`, which is `⟨E'_{P,j}[ψP(ê⃗)/P] ∘ êⱼ, c⟩`. `E'_{P,j}[ψP(ê⃗)/P]` is `E'_{P,j}[I⃗]` but not `I`, and nothing says that the result of `⟨êⱼ, c⟩` is computable.
+  - The paper takes `T = 1` (the first declaration). With an arbitrary `T`, `I[T]` need not be computable (e.g. for `T = nat`), and `⟨αR, I⟩` is stuck when `T` is a right object `R(…)` with natural transformations.
+- Changes:
+  - The form (P) of Def 4.1.5 requires every `E_{P,k}` to be `P` itself (`Decl.ProductiveIn`). This implies the paper's condition that `Y_q` occurs in no `E_{P,k}`. `prod` has the form; the computability of Fig 3.1 is unchanged.
+  - The first premise of R-NAT-F is `⟨E'_{P,j}[ψP(ê⃗)/P] ∘ êⱼ, c⟩ ⇒ c'` (`Entry.rnatArg`, the premise of R-NAT for `⟨α_{P,j}, ψP(ê⃗) ∘ c⟩`) instead of `⟨êⱼ, c⟩ ⇒ c'`. Thm 4.3.1 still holds: `E'_{P,j}[ψP(ê⃗)/P] ≡ I` since `P` is unconditioned.
+  - `R̃(C⃗)` is the greatest fixed point of `S ↦ { c | for every j and c₀ ∈ Ẽ_{R,j}({c}, C⃗), ⟨α_{R,j}, c₀⟩ ⇒ c'' with c'' ∈ Ẽ'_{R,j}(S, C⃗) }`. For `E_{R,j} = R` it is the paper's definition; for `prod(R, E'')`, `Ẽ_{R,j}({c}, C⃗)` contains the pairs whose first component reduces to `c`.
+  - Fixed points are taken by Knaster–Tarski (least/greatest fixed points of arbitrary maps on sets), and the inductions on `β` become induction on the least fixed point and coinduction on the greatest one. Every `F̃(K⃗, C⃗)` contains only canonical elements of `F(K⃗)`, and carries its objects `K⃗`.
+  - The normalization theorem assumes that `T` is a right object with no natural transformations (`DeclSeq.IsTerminal`), as `1` is.
+  - Prop 4.3.9, the monotonicity of `F̃`, and the two facts above are proved together for each declared functor by induction on the order of the declarations (`DeclSeq.GoodAt`, `DeclSeq.goodAt`).
+- Impact: Thm 4.3.2 and Cor 4.3.3 hold for every computable sequence (with this form (P)) starting from the empty signature, with `T` terminal. Together with `Red.det`, the reduction rules define a total function.
+- Lean: `CPL.Decl.ProductiveIn` (CPL/Prog/Computable.lean), `CPL.DeclSeq.Dest` (CPL/Prog/Reduction.lean), `CPL.DeclSeq.symI`, `DeclSeq.rightStep` (CPL/Prog/Interp.lean), `DeclSeq.DecompAt`, `DeclSeq.DestAt`, `DeclSeq.IsTerminal` (CPL/Prog/NormBasic.lean), `DeclSeq.normalization` (CPL/Prog/Normalization.lean)
