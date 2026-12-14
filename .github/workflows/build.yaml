@@ -39,11 +39,11 @@ jobs:
             release: true
           - ghc: '9.10.3'
             os: ubuntu-latest
-            resolver: 'lts-24.17'
+            resolver: 'lts-24.72'
             flags: ''
-          - ghc: '9.12.2'
+          - ghc: '9.12.4'
             os: ubuntu-latest
-            resolver: 'nightly-2025-10-26'
+            resolver: 'nightly-2026-12-13'
             flags: ''
     steps:
       - uses: actions/checkout@v4
