@@ -96,7 +96,8 @@ lean/
       NormProd.lean       productive な関手の F̃ の性質（Lemma 4.3.13, 4.3.15 のため）
       NormGood.lean       宣言の順序に関する帰納法（全エントリが GoodAt）
       Normalization.lean  Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, Thm 4.3.2, Cor 4.3.3
-      Properties.lean     Thm 4.4.1–4.4.3
+      DomainEq.lean       Thm 4.4.1, 4.4.2（始代数・終余代数）
+      ProductiveIso.lean  Thm 4.4.3（productive な関手は積）
       Full.lean           FULL 簡約（4.5）
       Eval.lean           実行可能な評価器（任意）
   docs/
@@ -224,7 +225,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 4c ✅ | 簡約 ⟨e,c⟩ ⇒ c′ と ⟨c,E,R⟩ ⇝ ⟨ψ_R(e⃗), c′⟩ を相互帰納的な述語（`DeclSeq.Red`, `DeclSeq.Dest`）として定義し、決定性を示す。関手適用は規則 FN で LFEQ/RFEQ の右辺に展開する（deviations.md D14）。Library での簡約の例。「行き詰まらないこと」は正規化（4e）の系として得る | **Def 4.1.7** |
 | 4d ✅ | REQC、簡約の健全性（自由圏の ≡ で e∘c ≡ c′、≡ の健全性により任意のモデルで成立）。computable な宣言列を仮定し、⇝ についても同時に示す（deviations.md D15）。Library での例 | **Prop 4.1.4, Thm 4.3.1** |
 | 4e ✅ | F̃（Knaster–Tarski）、Ω、calculable、関手は計算可能性を保つこと、各構成子が calculable であること、正規化。T は自然変換のない右対象（`IsTerminal`）とする。一般の productive な定義域を扱うため、形 (P) を「すべての E_{P,k} が P」に強め、R-NAT-F の第 1 前提を α_{P,j} の簡約にした（deviations.md D16）。Library での例 | Def 4.3.5–4.3.7, Prop 4.3.9, Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, **Thm 4.3.2, Cor 4.3.3** |
-| 4f | computable な対象は領域方程式の解であること、productive な関手は積に分解されること | Thm 4.4.1–4.4.3 |
+| 4f ✅ | computable な対象は領域方程式の解であること（任意の構造で、Mathlib の `Endofunctor.Algebra` の始代数・終余代数として。同型は Lambek の補題から）、productive な関手は積に分解されること（対象の水準で。D16 の形 (P) のおかげで指数は不要。deviations.md D17）。Library での例 | Thm 4.4.1–4.4.3 |
 | 4g | FULL 簡約と LAZY 簡約の関係、FULL の正規化 | Def 4.5.1, 4.5.2, Prop 4.5.3, Thm 4.5.4 |
 | ~~4h~~ | **（当面対象外）** 実行可能な評価器。燃料付き評価器が簡約関係と一致することを示し、`samples/` の例で Haskell 実装と結果を突き合わせる | 5.1 |
 
@@ -318,4 +319,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a〜4e は完了。次の一歩: 4f（3f と 2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a〜4f は完了。次の一歩: 4g（3f と 2i は後回し可）。
