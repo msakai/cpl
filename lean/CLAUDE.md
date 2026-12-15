@@ -104,6 +104,9 @@ lake env lean CPL/Foo.lean   # check a single file
 - To use a property of `F̃` for a symbol `F` of `S'` inside an induction on `FExp`, go through `GoodSym.mono`/`funct`/`decomp`/`dest` (built with `DeclSeq.sym_cases`), which turn `F` into the declared functor of an entry.
 - `rw` does not see through a `set` variable: a lemma whose left-hand side is a composite such as `((E.subst Fs).subst σ).subst _` does not match `(E''.subst σ).subst _` for `set E'' := E.subst Fs`. Use a version of the lemma for a plain `E` (`closeAt_subst'`) and rewrite with the `set` equation afterwards.
 - `obtain rfl : c' = c := h` and `rintro _ rfl` eliminate whichever side is a local variable, which may be the one still needed later (`c₀`). Rewrite instead: `rw [show c' = c from h]`.
+- In a `mutual` block of structural recursion, `subst` (or `obtain rfl`) on a variable that a premise mentions replaces that premise by a cast, and the recursive call on it is no longer structural ("failed to eliminate recursive application"). Make the recursive calls first (`have h := FDest.ucan hd …`), then rewrite with `rw [hkj]` instead of `subst`.
+- When a lemma's hypothesis such as `Ks x = .app F (fun p => KsR p.succ)` is closed by `rfl`, pass `KsR` explicitly: with `_` it is solved from that equation (`KsR := Ks`), not from the later membership hypothesis.
+- The FULL versions of the Section 4.3 files (`CPL/Prog/F*.lean`) are copies of the LAZY ones with names prefixed by `f`/`F`. A change to a LAZY proof may need the same change there.
 - `induction'` is not available. For strong induction on an index, state `∀ n, ∀ i, i.val = n → P i` with `suffices` and use `induction n using Nat.strong_induction_on`.
 
 ### Name resolution

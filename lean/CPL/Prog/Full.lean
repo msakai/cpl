@@ -24,8 +24,9 @@ The rules differ from the paper as LAZY does (`DeclSeq.Red`, `docs/deviations.md
 * FULL-R-NAT reduces `⟨E'_{R,j}[ψR(e⃗)/R] ∘ eⱼ, p''⟩` (`Entry.rnatArg`), as the paper does, and
   takes the element `p` of `E_{R,j}[R]` apart with `FDest`: when `E_{R,j}` is `R`, `p` is
   `ψR(e⃗) ∘ p''` (`p'' = I` when `R` is unconditioned); when it is `P(E⃗)`, `p` is
-  `ψP(p⃗) ∘ I` for the productive (hence unconditioned) `P`, and `FDest` goes into the component
-  `pⱼ` of the `E'_{P,j}` containing `R`.
+  `ψP(p⃗) ∘ I` for the productive (hence unconditioned) `P`, and `FDest` goes into the result of
+  `α_{P,j}` on it, `⟨E'_{P,j}[ψP(p⃗)/P] ∘ pⱼ, I⟩ ⇒⇒ p'`, where `E'_{P,j}` contains `R` (D19);
+* in FULL-C-FACT, `e'ⱼ = eⱼ` when `p = I` (`Entry.cfactArg`, D19).
 -/
 
 @[expose] public section
@@ -65,6 +66,24 @@ inductive UCan : GExp S' → Prop
       (∀ k, (S'.facPremDom (ds.entry i).fac k).IsVar 0 → UCan (es k)) →
       UCan (.comp (.fac (ds.entry i).fac Ks es) (.id K))
 
+/-- The argument `e'ⱼ = eⱼ ∘ E_{C,j}[p/C]` of FULL-C-FACT for `E_{C,j}` other than `C`. When
+`p = I` it is `eⱼ` itself (`E_{C,j}[I/C] ≡ I`), so that `⟨p, I⟩ ⇒⇒ p` for every unconditioned
+canonical element (`docs/deviations.md` D19). -/
+def Entry.cfactArg {S' : CSig} (e : Entry S') (T : FExp S'.Γ 0)
+    (Ks : Fin (e.D.n + 1) → FExp S'.Γ 0) (es : Fin e.D.m → GExp S') (p : GExp S')
+    (j : Fin e.D.m) : GExp S' :=
+  match p with
+  | .id _ => es j
+  | _ => .comp (es j) (Entry.mapSelf (S'.facPremDom e.fac j) T (fun q => Ks q.succ) p)
+
+theorem Entry.cfactArg_cases {S' : CSig} (e : Entry S') (T : FExp S'.Γ 0)
+    (Ks : Fin (e.D.n + 1) → FExp S'.Γ 0) (es : Fin e.D.m → GExp S') (p : GExp S')
+    (j : Fin e.D.m) :
+    (∃ K, p = .id K ∧ e.cfactArg T Ks es p j = es j) ∨
+      e.cfactArg T Ks es p j =
+        .comp (es j) (Entry.mapSelf (S'.facPremDom e.fac j) T (fun q => Ks q.succ) p) := by
+  cases p <;> simp [Entry.cfactArg]
+
 mutual
 
 /-- Hagino, Def 4.5.2: `⟨e, p⟩ ⇒⇒ p'` in the system FULL. -/
@@ -83,14 +102,14 @@ inductive FRed : GExp S' → GExp S' → GExp S' → Prop
       (p : GExp S') :
       FRed (.fac (ds.entry i).fac Ks es) p (.comp (.fac (ds.entry i).fac Ks es) p)
   /-- FULL-C-FACT: `⟨ψC(e⃗), p⟩ ⇒⇒ ψC(e⃗') ∘ I` for an unconditioned `C`, where `e'ⱼ` is the
-  result of `⟨eⱼ, p⟩` when `E_{C,j}` is `C`, and `eⱼ ∘ E_{C,j}[p/C]` otherwise. -/
+  result of `⟨eⱼ, p⟩` when `E_{C,j}` is `C`, and `eⱼ ∘ E_{C,j}[p/C]` otherwise (`eⱼ` when
+  `p = I`, `Entry.cfactArg`). -/
   | cfact {i : Fin ds.length} (hu : ds.IsUncond i)
       {Ks : Fin ((ds.entry i).D.n + 1) → FExp S'.Γ 0} {es es' : Fin (ds.entry i).D.m → GExp S'}
       {p : GExp S'} :
       (∀ j, (S'.facPremDom (ds.entry i).fac j).IsVar 0 → FRed (es j) p (es' j)) →
       (∀ j, ¬ (S'.facPremDom (ds.entry i).fac j).IsVar 0 →
-        es' j = .comp (es j) (Entry.mapSelf (S'.facPremDom (ds.entry i).fac j) T
-          (fun q => Ks q.succ) p)) →
+        es' j = (ds.entry i).cfactArg T Ks es p j) →
       FRed (.fac (ds.entry i).fac Ks es) p
         (.comp (.fac (ds.entry i).fac (Fin.cons T fun q => Ks q.succ) es') (.id T))
   /-- FULL-L-FACT: from `⟨eⱼ ∘ E_{L,j}[ψL(e⃗)/L], p⟩ ⇒⇒ p'`, `⟨ψL(e⃗), α_{L,j} ∘ p⟩ ⇒⇒ p'`. -/
@@ -123,8 +142,9 @@ inductive FDest : (i : Fin ds.length) → GExp S' → FExp S'.Γ 1 →
       (es : Fin (ds.entry i).D.m → GExp S') (p : GExp S') :
       FDest i (.comp (.fac (ds.entry i).fac Ks es) p) (.var 0) Ks es p
   /-- For `P` productive in `Y_q`, with `R` in `E_q` only and `Y_q` in `E'_{P,j}` only: from
-  `⟨pⱼ, E'_{P,j}[E⃗/Y⃗], R⟩ ⇝⇝ ⟨ψR(e⃗), p''⟩`,
-  `⟨ψP(p⃗) ∘ I, P(E⃗), R⟩ ⇝⇝ ⟨ψR(e⃗), ψP(p₁, …, p'', …, pₘ) ∘ I⟩`. -/
+  `⟨E'_{P,j}[ψP(p⃗)/P] ∘ pⱼ, I⟩ ⇒⇒ p'` and `⟨p', E'_{P,j}[E⃗/Y⃗], R⟩ ⇝⇝ ⟨ψR(e⃗), p''⟩`,
+  `⟨ψP(p⃗) ∘ I, P(E⃗), R⟩ ⇝⇝ ⟨ψR(e⃗), ψP(p₁, …, p'', …, pₘ) ∘ I⟩`. As in LAZY (D16), the
+  component is the result of `α_{P,j}` on `ψP(p⃗) ∘ I`. -/
   | app {i i' : Fin ds.length} (hu : ds.IsUncond i')
       {Es : Fin (ds.entry i').D.n → FExp S'.Γ 1} {q : Fin (ds.entry i').D.n}
       (hq : (Es q).Occurs 0) (hq' : ∀ q', q' ≠ q → ¬ (Es q').Occurs 0)
@@ -133,8 +153,9 @@ inductive FDest : (i : Fin ds.length) → GExp S' → FExp S'.Γ 1 →
       (hj' : ∀ j', j' ≠ j → ¬ (S'.facPremCod (ds.entry i').fac j').Occurs q.succ)
       {Ksp : Fin ((ds.entry i').D.n + 1) → FExp S'.Γ 0} {ps : Fin (ds.entry i').D.m → GExp S'}
       {KsR : Fin ((ds.entry i).D.n + 1) → FExp S'.Γ 0}
-      {esR : Fin (ds.entry i).D.m → GExp S'} {p'' : GExp S'} :
-      FDest i (ps j) ((S'.facPremCod (ds.entry i').fac j).subst
+      {esR : Fin (ds.entry i).D.m → GExp S'} {p' p'' : GExp S'} :
+      FRed ((ds.entry i').rnatArg j Ksp ps) (.id T) p' →
+      FDest i p' ((S'.facPremCod (ds.entry i').fac j).subst
         (Fin.cons (.app (ds.entry i').sym Es) Es)) KsR esR p'' →
       FDest i (.comp (.fac (ds.entry i').fac Ksp ps) (.id T)) (.app (ds.entry i').sym Es) KsR esR
         (.comp (.fac (ds.entry i').fac (Fin.cons T fun p => (Es p).subst fun _ => KsR 0)
@@ -213,14 +234,15 @@ theorem FDest.ucan {i : Fin ds.length} {p : GExp S'} {E : FExp S'.Γ 1}
     rcases hp.fac_inv with ⟨_, hp⟩ | ⟨_, ⟨K, rfl⟩, _⟩
     · exact hp
     · exact .id K
-  | .app (j := j) hu _ _ hj _ _ hd, hp => by
+  | .app (j := j) hu _ _ _ _ _ hred hd, hp =>
+    have h'' := FDest.ucan hd (FRed.ucan hred (.id T))
+    by
     rcases hp.fac_inv with ⟨hnu, _⟩ | ⟨_, _, hps⟩
     · exact (hnu hu).elim
     · refine .cfac hu _ T fun k hk => ?_
       by_cases hkj : k = j
-      · subst hkj
-        rw [Function.update_self]
-        exact FDest.ucan hd (hps _ hj)
+      · rw [hkj, Function.update_self]
+        exact h''
       · rw [Function.update_of_ne hkj]
         exact hps k hk
 

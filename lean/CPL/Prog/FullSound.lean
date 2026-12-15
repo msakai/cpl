@@ -67,8 +67,7 @@ theorem red_cfact {i : Fin ds.length} (hu : ds.IsUncond i)
     {p : GExp S'}
     (ih : ∀ j, (S'.facPremDom (ds.entry i).fac j).IsVar 0 → RedSound ds T (es j) p (es' j))
     (hes' : ∀ j, ¬ (S'.facPremDom (ds.entry i).fac j).IsVar 0 →
-      es' j = .comp (es j) (Entry.mapSelf (S'.facPremDom (ds.entry i).fac j) T
-        (fun q => Ks q.succ) p)) :
+      es' j = (ds.entry i).cfactArg T Ks es p j) :
     RedSound ds T (.fac (ds.entry i).fac Ks es) p
       (.comp (.fac (ds.entry i).fac (Fin.cons T fun q => Ks q.succ) es') (.id T)) := by
   intro K hc ht
@@ -99,7 +98,12 @@ theorem red_cfact {i : Fin ds.length} (hu : ds.IsUncond i)
       intro _
       exact r
     · rw [hes' k hk]
-      exact Eqv.refl (hargs k)
+      cases p with
+      | id K₀ =>
+        obtain ⟨h₁, -⟩ := HasType.unique (.id K₀) hpT'
+        subst h₁
+        exact Eqv.comp_of_id_right (mapSelf_id_eqv _ _ _) (hargs k)
+      | _ => exact Eqv.refl (hargs k)
 
 /-! ### The destructuring of `ψP(p⃗) ∘ I` -/
 
@@ -110,23 +114,14 @@ theorem dest_app_full {i i' : Fin ds.length} (hu : ds.IsUncond i')
     (hjq : (S'.facPremCod (ds.entry i').fac j).Occurs q.succ)
     {Ksp : Fin ((ds.entry i').D.n + 1) → GFExp S'} {ps : Fin (ds.entry i').D.m → GExp S'}
     {KsR : Fin ((ds.entry i).D.n + 1) → GFExp S'} {esR : Fin (ds.entry i).D.m → GExp S'}
-    {p'' : GExp S'} (hpj : ds.UCan (ps j))
-    (ihd : DestSound ds T i (ps j) ((S'.facPremCod (ds.entry i').fac j).subst
+    {p' p'' : GExp S'}
+    (ihr : RedSound ds T ((ds.entry i').rnatArg j Ksp ps) (.id T) p')
+    (ihd : DestSound ds T i p' ((S'.facPremCod (ds.entry i').fac j).subst
       (Fin.cons (.app (ds.entry i').sym Es) Es)) KsR esR p'') :
     DestSound ds T i (.comp (.fac (ds.entry i').fac Ksp ps) (.id T)) (.app (ds.entry i').sym Es)
       KsR esR
       (.comp (.fac (ds.entry i').fac (Fin.cons T fun p => (Es p).subst fun _ => KsR 0)
         (Function.update ps j p'')) (.id T)) := by
-  -- `⟨E'_{P,j}[ψP(p⃗)/P] ∘ pⱼ, I⟩` gives `pⱼ` up to `≡`
-  have ihr : RedSound ds T ((ds.entry i').rnatArg j Ksp ps) (.id T) (ps j) := fun K _ ht => by
-    obtain ⟨h₁, h₂⟩ := ht.comp_inv
-    obtain ⟨-, hM⟩ := HasType.unique (.id T) h₂
-    rw [← hM] at h₁
-    have e₁ := Eqv.comp_id (Θ := ds.theory) h₁
-    have e₂ := Eqv.comp_of_id_left (Θ := ds.theory)
-      (mapE_cons_id_eqv (ds := ds) _ (hu.facPremCod j) (Fin.cons (Ksp 0) fun q => Ksp q.succ)
-        (.fac (ds.entry i').fac Ksp ps)) h₁
-    exact ⟨hpj.canonical, ((e₁.trans e₂).rel ht).typed.2, e₁.trans e₂⟩
   intro hr hprod hc Ps ht
   obtain ⟨hKs, hesR, -, ht'', r⟩ := dest_app hu.1 hq hj hjq ihr ihd hr hprod hc Ps ht
   have hargs := ht''.comp_inv.1.fac_inv'
@@ -164,8 +159,9 @@ theorem FDest.toDest (hC : ds.Computable) {i : Fin ds.length} {p : GExp S'} {E :
     {KsR : Fin ((ds.entry i).D.n + 1) → GFExp S'} {esR : Fin (ds.entry i).D.m → GExp S'}
     {p'' : GExp S'} : ds.FDest T i p E KsR esR p'' → ds.UCan p → DestSound ds T i p E KsR esR p''
   | .var i Ks es p, _ => dest_var i Ks es p
-  | .app hu hq _ hj hjq _ hd, hp =>
-    dest_app_full hu hq hj hjq (hp.cfac_arg hu hj) (FDest.toDest hC hd (hp.cfac_arg hu hj))
+  | .app hu hq _ hj hjq _ hred hd, _ =>
+    dest_app_full hu hq hj hjq (FRed.toRed hC hred (.id T))
+      (FDest.toDest hC hd (hred.ucan (.id T)))
 
 end
 

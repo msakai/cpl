@@ -1,7 +1,7 @@
 module
 
-public import CPL.Prog.FullSound
-public import CPL.Examples.Reduction
+public import CPL.Prog.FNormalization
+public import CPL.Examples.Normalization
 
 /-!
 # Examples of FULL reductions (Hagino, Section 4.5)
@@ -13,7 +13,9 @@ With the declarations of Figure 3.1 and `T = 1`:
   unconditioned element the paper gives;
 * `⟨pi1, pair(zero ∘ I, zero ∘ I) ∘ I⟩ ⇒⇒ zero ∘ I` (FULL-R-NAT; the paper's rule for `pi1`);
 * `⟨eval, pair(curry(pi2) ∘ I, zero ∘ I) ∘ I⟩ ⇒⇒ zero ∘ I` (FULL-R-NAT through `prod`, whose
-  domain is `prod(exp, X₁)`; the paper's rule for `eval`).
+  domain is `prod(exp, X₁)`; the paper's rule for `eval`);
+* Thm 4.5.4 for Figure 3.1: FULL always terminates with an unconditioned canonical element
+  (`library_full_normalization`).
 -/
 
 @[expose] public section
@@ -70,9 +72,17 @@ theorem evalPair_full :
         (.id oneE))
       zeroI := by
   refine .rnat (i := expIdx) (j := ⟨0, by decide⟩) (by decide)
-    -- `⟨pair(curry(pi2) ∘ I, zero ∘ I) ∘ I, prod(exp, nat), exp⟩ ⇝⇝ ⟨curry(pi2), pair(I, zero ∘ I) ∘ I⟩`
+    -- `⟨pair(curry(pi2) ∘ I, zero ∘ I) ∘ I, prod(exp, nat), exp⟩ ⇝⇝
+    --   ⟨curry(pi2), pair(I, zero ∘ I) ∘ I⟩`
     (FDest.app (i' := prodIdx) (q := ⟨0, by decide⟩) (j := ⟨0, by decide⟩)
-      ?_ ?_ ?_ ?_ ?_ ?_ (.var _ _ _ _))
+      ?_ ?_ ?_ ?_ ?_ ?_
+      -- `⟨X₁[pair/prod] ∘ curry(pi2) ∘ I, I⟩ ⇒⇒ curry(pi2) ∘ I` (FULL-C-FACT with `p = I`)
+      (.comp (.comp (.ident _ _) (.cfact (i := expIdx) (Ks := ![oneE, natE, natE])
+          (es := ![.nt pi2NT ![oneE, natE]]) (es' := ![.nt pi2NT ![oneE, natE]]) (p := .id oneE)
+          (by decide) (fun j h => absurd h (by fin_cases j; decide)) (fun j _ => by
+            fin_cases j; rfl)))
+        (.ident _ _))
+      (.var _ _ _ _))
     -- `⟨I ∘ pi2, pair(I, zero ∘ I) ∘ I⟩ ⇒⇒ zero ∘ I`
     (.comp (.rnat (i := prodIdx) (j := ⟨1, by decide⟩) (by decide) (.var _ _ _ _)
         (.comp (.comp (.ident _ _) (.lnat (i := natIdx) (by decide) _ _ _)) (.ident _ _)))
@@ -84,5 +94,12 @@ theorem pairSucc_sound :
     seq.UCan (.comp (.fac pairFac ![oneE, natE, natE] ![.comp (.nt succNT ![]) zeroI, zeroI])
       (.id oneE)) :=
   pairSucc_full.ucan (.nt (i := natIdx) (by decide) _ _ (.id _))
+
+/-- Hagino, Thm 4.5.4, for Figure 3.1. -/
+theorem library_full_normalization {e p : GExp S₁₀} {K : GFExp S₁₀} (hp : seq.UCan p)
+    (ht : (AExp.comp e p).IsElement oneE K) :
+    ∃ p', seq.FRed oneE e p p' ∧ seq.UCan p' ∧ p'.IsElement oneE K :=
+  full_normalization CPL.Examples.Computable.library_computable
+    CPL.Examples.Normalization.one_terminal hp ht
 
 end CPL.Examples.Full
