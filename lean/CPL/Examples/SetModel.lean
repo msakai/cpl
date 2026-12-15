@@ -18,6 +18,9 @@ morphisms:
 * Prop 3.3.3: `inflist(A) ≃ (ℕ → A)`, the infinite sequences, with `head s = s 0` and
   `tail s = (s 1, s 2, …)`.
 
+`conat`, `list` and `exp` are in CPL/Examples/SetModelConat.lean, SetModelList.lean and
+SetModelExp.lean: they need the action of `coprod` and `prod` on morphisms.
+
 The proofs follow the paper: the concrete set has the universal property of the declared object
 (for `nat` and `inflist`, as an initial or terminal dialgebra), and two objects with the same
 universal property are isomorphic (`DomainEq.leftIsoOfUniversal`, `rightIsoOfUniversal`).
