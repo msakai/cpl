@@ -219,7 +219,7 @@ Format for each entry:
 - Changes:
   - FULL-C-FACT takes `e'ⱼ = eⱼ` when `p = I` (`Entry.cfactArg`), instead of `eⱼ ∘ E_{C,j}[I/C]`. These are equal (`≡`), and then every unconditioned canonical element `p : T → K` satisfies `⟨p, I⟩ ⇒⇒ p` (`DeclSeq.ucan_fred_id`).
   - `FDest.app` goes into the result `p'` of `⟨E'_{P,j}[ψP(p⃗)/P] ∘ pⱼ, I⟩ ⇒⇒ p'` instead of `pⱼ`, as LAZY's R-NAT-F does (D16).
-  - Thm 4.5.4 is proved by Tait's method, as Thm 4.3.2. `F̃` is defined as in Def 4.3.5, with FULL reductions and unconditioned canonical elements: the definitions of CPL/Prog/Interp.lean already take the reduction and the canonical elements as parameters. The lemmas of Section 4.3 are proved again for FULL. They are copies of the LAZY proofs, except for two cases:
+  - Thm 4.5.4 is proved by Tait's method, as Thm 4.3.2. The construction of Section 4.3 is stated for a reduction system (`DeclSeq.RedSys`: a reduction relation, its canonical elements and its destructuring, with the rules both evaluations share), so `F̃` (Def 4.3.5) and most lemmas hold for FULL with unconditioned canonical elements (`DeclSeq.full`) as for LAZY (`DeclSeq.lazy`). Only the parts that depend on the reductions of right objects are proved for FULL separately. They differ from LAZY in two cases:
     - FULL-C-FACT, in Lemma 4.3.15 and in Prop 4.3.9 for an unconditioned right object: `ψR(e⃗') ∘ I` is shown computable by coinduction, using `⟨p, I⟩ ⇒⇒ p`.
     - The destructuring of `ψP(p⃗) ∘ I`.
   - The theorem assumes, as Thm 4.3.2, a computable sequence from the empty signature and a terminal `T` (`DeclSeq.IsTerminal`). FULL is deterministic (`DeclSeq.FRed.det`), which the proof uses as LAZY's uses `Red.det`.

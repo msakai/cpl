@@ -6,9 +6,11 @@ public import CPL.Prog.NormProd
 # Every declared functor has the properties of `F̃` (Hagino, Section 4.3)
 
 For a computable sequence of declarations whose `T` is a terminal object, the declared functor of
-every entry satisfies `DeclSeq.GoodAt` (`DeclSeq.goodAt`). As in the paper, the proof is by
-induction on the order of the declarations: the expressions `Eⱼ`, `Eⱼ'` of a declaration only use
-the functors declared before it (`DeclSeq.entry_sym_lt`).
+every entry satisfies `DeclSeq.RedSys.GoodAt` (`DeclSeq.goodAt` for LAZY). As in the paper, the
+proof is by induction on the order of the declarations: the expressions `Eⱼ`, `Eⱼ'` of a
+declaration only use the functors declared before it (`DeclSeq.entry_sym_lt`). The induction is
+done once for every reduction system (`DeclSeq.RedSys.goodAt_of`), given the properties that
+depend on the reductions of right objects.
 -/
 
 @[expose] public section
@@ -58,13 +60,17 @@ theorem entry_sym_lt : {S S' : CSig} → (ds : DeclSeq S S') → (i : Fin ds.len
 
 variable {S' : CSig} {ds : DeclSeq CSig.empty S'} {T : GFExp S'}
 
+namespace RedSys
+
+variable {R : ds.RedSys}
+
 /-- If the earlier entries satisfy `GoodAt`, the symbols of `Eⱼ`, `Eⱼ'` of an entry do. -/
-theorem allGood_facPrem {i : Fin ds.length} (h : ∀ i', i' < i → ds.GoodAt T i')
+theorem allGood_facPrem {i : Fin ds.length} (h : ∀ i', i' < i → R.GoodAt T i')
     (j : Fin (ds.entry i).D.m) :
-    ds.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
-      ds.AllGood T (S'.facPremCod (ds.entry i).fac j) := by
+    R.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
+      R.AllGood T (S'.facPremCod (ds.entry i).fac j) := by
   have hG : ∀ ⦃k : ℕ⦄ ⦃v : Fin k → Var⦄ (G : (ds.entry i).S.Γ.Sym k v),
-      ds.GoodSym T (((ds.entry i).D.oldHom (ds.entry i).hom).map G) := fun _ _ G => by
+      R.GoodSym T (((ds.entry i).D.oldHom (ds.entry i).hom).map G) := fun _ _ G => by
     rcases entry_sym_lt ds i G with ⟨G₀, -⟩ | ⟨i', hlt, hσ⟩
     · exact G₀.elim
     · exact ⟨i', hσ, h i' hlt⟩
@@ -73,27 +79,48 @@ theorem allGood_facPrem {i : Fin ds.length} (h : ∀ i', i' < i → ds.GoodAt T 
   · refine (FExp.allSym_rename _ _ _).2 ((FExp.allSym_rename _ _ _).2 ?_)
     exact FExp.allSym_of_forall (fun _ _ G => hG G) _
 
-/-- Every declared functor has the properties of `F̃` used in the normalization proof. -/
-theorem goodAt (hC : ds.Computable) (hT : ds.IsTerminal T) (i : Fin ds.length) :
-    ds.GoodAt T i := by
-  suffices h : ∀ n, ∀ i : Fin ds.length, i.val = n → ds.GoodAt T i from h _ i rfl
+/-- Every declared functor has the properties of `F̃` used in the normalization proof, provided
+those that depend on the reductions of right objects (Prop 4.3.9 for right objects and `DestAt`)
+hold whenever the symbols of `Eⱼ`, `Eⱼ'` have them. -/
+theorem goodAt_of (hC : ds.Computable)
+    (hright : ∀ i, (∀ j, R.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
+      R.AllGood T (S'.facPremCod (ds.entry i).fac j)) →
+      (ds.entry i).D.side = .right → R.FunctAt T i)
+    (hdest : ∀ i, (∀ j, R.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
+      R.AllGood T (S'.facPremCod (ds.entry i).fac j)) → R.DestAt T i)
+    (i : Fin ds.length) : R.GoodAt T i := by
+  suffices h : ∀ n, ∀ i : Fin ds.length, i.val = n → R.GoodAt T i from h _ i rfl
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro i hn
-  have hprev := allGood_facPrem (T := T) fun i' hlt => ih i'.val (hn ▸ hlt) i' rfl
-  refine ⟨monoAt hprev, ?_, decompAt hprev, destAt hprev hC hT⟩
+  have hprev := allGood_facPrem (R := R) (T := T) fun i' hlt => ih i'.val (hn ▸ hlt) i' rfl
+  refine ⟨monoAt hprev, ?_, decompAt hprev, hdest i hprev⟩
   rcases hs : (ds.entry i).D.side
   · exact functAt_left hprev hC hs
-  · exact functAt_right hprev hC hs
+  · exact hright i hprev hs
+
+/-- If every declared functor satisfies `GoodAt`, so does every symbol of a functorial
+expression. -/
+theorem allGood_of (h : ∀ i, R.GoodAt T i) {n : ℕ} (E : FExp S'.Γ n) : R.AllGood T E :=
+  FExp.allSym_of_forall (fun _ _ F =>
+    let ⟨i, hi⟩ := sym_entry F
+    ⟨i, hi, h i⟩) E
+
+end RedSys
+
+open RedSys
+
+/-- Every declared functor has the properties of `F̃` used in the normalization proof. -/
+theorem goodAt (hC : ds.Computable) (hT : ds.IsTerminal T) (i : Fin ds.length) :
+    ds.lazy.GoodAt T i :=
+  goodAt_of hC (fun _ hprev hr => functAt_right hprev hC hr) (fun _ hprev => destAt hprev hC hT) i
 
 /-- Every functorial expression of the final signature is built from symbols satisfying
 `GoodAt`. -/
 theorem allGood (hC : ds.Computable) (hT : ds.IsTerminal T) {n : ℕ} (E : FExp S'.Γ n) :
-    ds.AllGood T E :=
-  FExp.allSym_of_forall (fun _ _ F =>
-    let ⟨i, h⟩ := sym_entry F
-    ⟨i, h, goodAt hC hT i⟩) E
+    ds.lazy.AllGood T E :=
+  allGood_of (goodAt hC hT) E
 
 end DeclSeq
 

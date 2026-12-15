@@ -4,14 +4,12 @@ public import CPL.Prog.FNormEntry
 public import CPL.Prog.NormProd
 
 /-!
-# `F̃` for a productive functor, for FULL
+# `DestAt` for a productive functor, for FULL
 
-The statements of CPL/Prog/NormProd.lean, for FULL reductions and unconditioned canonical
-elements. A productive functor `P` is an unconditioned right object whose `E_{P,k}` are all `P`
-(the form (P), `docs/deviations.md` D16), so the elements of `P̃` are `ψP(p⃗) ∘ I`.
-
-* `DeclSeq.fdecompAt`: an element of `P̃(…, C_q, …)` has a single `q`-component; as for LAZY.
-* `DeclSeq.fdestAt`: the destructuring `⇝⇝` goes through `P(E⃗)` (the rule `FDest.app`).
+A productive functor `P` is an unconditioned right object whose `E_{P,k}` are all `P` (the form
+(P), `docs/deviations.md` D16), so the elements of `P̃` are `ψP(p⃗) ∘ I`. `DeclSeq.fdestAt`: the
+destructuring `⇝⇝` goes through `P(E⃗)` (the rule `FDest.app`). The decomposition
+(`DeclSeq.RedSys.decompAt`) is the same for every reduction system (CPL/Prog/NormProd.lean).
 -/
 
 @[expose] public section
@@ -22,77 +20,29 @@ open CategoryTheory AExp FreeCat
 
 namespace DeclSeq
 
+open RedSys
+
 variable {S' : CSig} {ds : DeclSeq CSig.empty S'} {T : GFExp S'}
 
 section
 
 variable {i : Fin ds.length}
-  (hprev : ∀ j, ds.FAllGood T (S'.facPremDom (ds.entry i).fac j) ∧
-    ds.FAllGood T (S'.facPremCod (ds.entry i).fac j))
+  (hprev : ∀ j, ds.full.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
+    ds.full.AllGood T (S'.facPremCod (ds.entry i).fac j))
 include hprev
 
-omit hprev in
-/-- The facts given by the form (P). -/
-private theorem fproductiveIn_facts {q : Fin (ds.entry i).D.n}
-    (hpq : ds.productive (ds.entry i).sym q = true) :
-    (ds.entry i).D.side = .right ∧
-    (∀ k, ¬ (S'.facPremCod (ds.entry i).fac k).Occurs 0) ∧
-    (∀ k, S'.facPremDom (ds.entry i).fac k = .var 0) ∧
-    ∃ j, (S'.facPremCod (ds.entry i).fac j).Productive ds.productive q.succ ∧
-      ∀ k, k ≠ j → ¬ (S'.facPremCod (ds.entry i).fac k).Occurs q.succ := by
-  obtain ⟨hr, hUnc, hDomV, j, hjprod, hj'⟩ := (productive_sym i q).1 hpq
-  simp only [Decl.Unconditioned, hr] at hUnc
-  exact ⟨hr, fun k h => hUnc k ((occurs_facPremCod i k 0).1 h),
-    fun k => facPremDom_var (hDomV k), j, (productive_facPremCod i j q.succ).2 hjprod,
-    fun k hk h => hj' k hk ((occurs_facPremCod i k _).1 h)⟩
-
-theorem fdecompAt : ds.FDecompAt T i := by
-  intro q hpq Ks Cs c₀ hc₀
-  obtain ⟨hr, hU, hdom, j, hP, hjq⟩ := fproductiveIn_facts hpq
-  have hfp := fgfp_right_sub hprev (hr := hr) Ks Cs hc₀
-  have hmem : ∀ k, c₀ ∈ ds.fsem T (S'.facPremDom (ds.entry i).fac k)
-      (Fin.cons (.app (ds.entry i).sym Ks) Ks) (Fin.cons {c₀} Cs) := fun k => by
-    rw [hdom k]; rfl
-  obtain ⟨c'', r, hc''⟩ := hfp.2 j c₀ (hmem j)
-  obtain ⟨s, hs, hc'''⟩ := fsem_decomp _ (hprev j).2 hP _ _ c'' hc''
-  rw [← Fin.cons_update] at hc'''
-  refine ⟨s, hs, ?_⟩
-  rw [fsymI_right hr]
-  refine SetFix.le_gfp (S := {c₀}) ?_ rfl
-  intro c hc
-  rw [show c = c₀ from hc]
-  refine ⟨hfp.1, fun k c₀' hc₀' => ?_⟩
-  rw [hdom k] at hc₀'
-  rw [show c₀' = c₀ from hc₀']
-  by_cases hk : k = j
-  · subst hk
-    refine ⟨c'', r, ?_⟩
-    convert hc''' using 1
-    refine fsem_congr_sets _ _ fun x hx => ?_
-    revert hx
-    exact Fin.cases (fun h => (hU k h).elim) (fun _ _ => rfl) x
-  · obtain ⟨c''', r', hc''''⟩ := hfp.2 k c₀ (hmem k)
-    refine ⟨c''', r', ?_⟩
-    convert hc'''' using 1
-    refine fsem_congr_sets _ _ fun x hx => ?_
-    revert hx
-    refine Fin.cases (fun h => (hU k h).elim) (fun p h => ?_) x
-    simp only [Fin.cons_succ]
-    have : p ≠ q := fun e => hjq k hk (e ▸ h)
-    rw [Function.update_of_ne this]
-
-theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := by
+theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.full.DestAt T i := by
   intro q hpq m x Es hEsq hdq hother iR hrR KsR esR c Ks Cs hKs c₀ hc₀
   have hΓ := ds.noFree CSig.empty_noFree
-  obtain ⟨hr, hU, hdom, j, hP, hjq⟩ := fproductiveIn_facts hpq
+  obtain ⟨hr, hU, hdom, j, hP, hjq⟩ := productiveIn_facts hpq
   have hu : ds.IsUncond i := ⟨hr, ((productive_sym i q).1 hpq).2.1⟩
   set Cs₁ := Function.update Cs x {AExp.comp (.fac (ds.entry iR).fac KsR esR) c} with hCs₁
   set Gs : Fin (ds.entry i).D.n → GFExp S' := fun k => (Es k).subst Ks with hGs
-  set Ss : Fin (ds.entry i).D.n → Set (GExp S') := fun k => ds.fsem T (Es k) Ks Cs₁ with hSs
-  rw [fsem_app] at hc₀
-  have hfp := fgfp_right_sub hprev (hr := hr) Gs Ss hc₀
-  have hc₀CE := fsymI_sub_UCE i Gs Ss hc₀
-  have hmem : ∀ k, c₀ ∈ ds.fsem T (S'.facPremDom (ds.entry i).fac k)
+  set Ss : Fin (ds.entry i).D.n → Set (GExp S') := fun k => ds.full.sem T (Es k) Ks Cs₁ with hSs
+  rw [sem_app] at hc₀
+  have hfp := gfp_right_sub hprev (hr := hr) Gs Ss hc₀
+  have hc₀CE := symI_sub_CE i Gs Ss hc₀
+  have hmem : ∀ k, c₀ ∈ ds.full.sem T (S'.facPremDom (ds.entry i).fac k)
       (Fin.cons (.app (ds.entry i).sym Gs) Gs) (Fin.cons {c₀} Ss) := fun k => by
     rw [hdom k]; rfl
   -- `c₀ = ψP[Ksp](p⃗) ∘ I`
@@ -137,16 +87,16 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
   -- `E'' = E'_{P,j}[P(E⃗), E⃗]` is productive in `x`, and `c''` is in `E''~`
   set E'' := (S'.facPremCod (ds.entry i).fac j).subst (Fin.cons (.app (ds.entry i).sym Es) Es)
     with hE''
-  have hE''good : ds.FDestGood K₂ E'' x :=
-    fdestGood_subst _ (hprev j).2 hP (Fs := Fin.cons (.app (ds.entry i).sym Es) Es) hEsq hdq
+  have hE''good : ds.full.DestGood K₂ E'' x :=
+    destGood_subst _ (hprev j).2 hP (Fs := Fin.cons (.app (ds.entry i).sym Es) Es) hEsq hdq
       fun z hz hzo => by
         revert hz hzo
         refine Fin.cases (fun _ h => (hU j h).elim) (fun p hp _ => ?_) z
         exact hother p fun e => hp (e ▸ rfl)
-  have hc''E : c'' ∈ ds.fsem K₂ E'' Ks Cs₁ := by
-    rw [hE'', fsem_subst]
+  have hc''E : c'' ∈ ds.full.sem K₂ E'' Ks Cs₁ := by
+    rw [hE'', sem_subst]
     convert hc'' using 1
-    refine fsem_congr _ fun y hy => ?_
+    refine sem_congr _ fun y hy => ?_
     revert hy
     exact Fin.cases (fun h => (hU j h).elim) (fun _ _ => ⟨rfl, rfl⟩) y
   obtain ⟨c₃, hD3, hc₃⟩ := hE''good iR hrR KsR esR c Ks Cs hKs c'' hc''E
@@ -175,7 +125,7 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
   set Ks₀ := Function.update Ks x (KsR 0) with hKs₀
   set Gs' : Fin (ds.entry i).D.n → GFExp S' := fun k => (Es k).subst Ks₀ with hGs'
   set Ss' : Fin (ds.entry i).D.n → Set (GExp S') :=
-    fun k => ds.fsem K₂ (Es k) Ks₀ (Function.update Cs x {c}) with hSs'
+    fun k => ds.full.sem K₂ (Es k) Ks₀ (Function.update Cs x {c}) with hSs'
   have hHs : (fun p => (Es' p).subst fun _ => KsR 0) = Gs' :=
     funext fun p => closeAt_subst' (Es p) Ks x (KsR 0)
   -- unconditioned canonicity and typing, by the well-definedness of FULL
@@ -213,7 +163,7 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
   have hc₁T' := hc₁T
   simp only [FExp.subst_app] at hc₁T'
   rw [hHs] at hc₁U hc₁T' ⊢
-  rw [fsem_app, fsymI_right hr]
+  rw [sem_app, symI_right hr]
   refine SetFix.le_gfp (S := {_}) ?_ rfl
   rintro _ rfl
   refine ⟨⟨hc₁U, hc₁T'⟩, fun k c₀' hc₀' => ?_⟩
@@ -226,15 +176,15 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
   by_cases hk : k = j
   · subst hk
     -- `E'_{P,j}[I⃗]` on `c₃`
-    have hc₃' : c₃ ∈ ds.fsem K₂ (S'.facPremCod (ds.entry i).fac k) (Fin.cons K₂ Gs')
+    have hc₃' : c₃ ∈ ds.full.sem K₂ (S'.facPremCod (ds.entry i).fac k) (Fin.cons K₂ Gs')
         (Fin.cons {AExp.comp (.fac (ds.entry i).fac (Fin.cons K₂ Gs')
           (Function.update ps k c₃)) (.id K₂)} Ss') := by
-      rw [hE'', fsem_subst] at hc₃
+      rw [hE'', sem_subst] at hc₃
       convert hc₃ using 1
-      refine fsem_congr _ fun y hy => ?_
+      refine sem_congr _ fun y hy => ?_
       revert hy
       exact Fin.cases (fun h => (hU k h).elim) (fun _ _ => ⟨rfl, rfl⟩) y
-    obtain ⟨c₄, r₄, hc₄⟩ := fmapE_calc (S'.facPremCod (ds.entry i).fac k) (hprev k).2
+    obtain ⟨c₄, r₄, hc₄⟩ := mapE_calc (S'.facPremCod (ds.entry i).fac k) (hprev k).2
       (K := Fin.cons K₂ Gs') (L := Fin.cons K₂ Gs')
       (Cs := Fin.cons {AExp.comp (.fac (ds.entry i).fac (Fin.cons K₂ Gs')
           (Function.update ps k c₃)) (.id K₂)} Ss')
@@ -247,7 +197,7 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
         refine Fin.cases (.inl (FExp.varity_eq_free_of_not_occurs _ (hU k)))
           (fun p => FExp.ArgOK.id _ _ _) y)
       (fun y => by
-        refine Fin.cases ?_ (fun p => FArgCalc.id_self _ _ _) y
+        refine Fin.cases ?_ (fun p => ArgCalc.id_self _ _ _) y
         rw [FExp.varity_eq_free_of_not_occurs _ (hU k)]
         trivial) c₃ hc₃'
     have hnatf : ds.FRed K₂ (Function.update ps k c₃ k) (.id K₂) c₃ := by
@@ -255,7 +205,7 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
       exact ucan_fred_id hc₃U hc₃T
     refine ⟨c₄, .rnat hr hDv (.comp hnatf r₄), ?_⟩
     convert hc₄ using 1
-    exact fsem_congr _ fun y hy => by
+    exact sem_congr _ fun y hy => by
       revert hy
       exact Fin.cases (fun h => (hU k h).elim) (fun _ _ => ⟨rfl, rfl⟩) y
   · -- `α_{P,k}` with `k ≠ j`: the same computation as for `c₀`
@@ -268,7 +218,7 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
         have : y ≠ x := fun e => hother p hp (e ▸ hy)
         rw [hKs₀, Function.update_of_ne this]
     have hSS : ∀ p, p ≠ q → Ss p = Ss' p := fun p hp =>
-      fsem_congr _ fun y hy => by
+      sem_congr _ fun y hy => by
         have : y ≠ x := fun e => hother p hp (e ▸ hy)
         rw [hKs₀, Function.update_of_ne this, hCs₁, Function.update_of_ne this,
           Function.update_of_ne this]
@@ -289,7 +239,7 @@ theorem fdestAt (hC : ds.Computable) (hT : ds.IsTerminal T) : ds.FDestAt T i := 
       exact rd₁
     refine ⟨d'', .rnat hr hDv (.comp hnatf (hmap ▸ rd'')), ?_⟩
     convert hd'' using 1
-    refine fsem_congr _ fun y hy => ?_
+    refine sem_congr _ fun y hy => ?_
     revert hy
     refine Fin.cases (fun h => (hU k h).elim) (fun p h => ?_) y
     exact ⟨(hGG p (hpk p h)).symm, (hSS p (hpk p h)).symm⟩

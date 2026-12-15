@@ -102,17 +102,17 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Prop 4.1.4 (REQC) | `CPL.DeclSeq.reqc_eqv` | CPL/Prog/REQC.lean | proved | in the free category of the sequence, for a right object whose `E'ᵢ` do not mention it |
 | Thm 4.3.1 | `CPL.DeclSeq.Red.sound`, `CPL.DeclSeq.Dest.sound`, `CPL.DeclSeq.Red.den_eq` | CPL/Prog/Soundness.lean | proved | `e ∘ c ≡ c'` in the free category, hence `=` in every model; for computable sequences; see D15 |
 | 4.2 + Thm 4.3.1 | `CPL.Examples.Reduction.fstPair_sound` | CPL/Examples/Reduction.lean | proved | `pi1 ∘ pair(zero, zero) ≡ zero` |
-| Def 4.3.5 | `CPL.SetFix.lfp`, `SetFix.gfp`, `CPL.Decl.newInterp`, `CPL.DeclSeq.interpFrom`, `DeclSeq.symI`, `DeclSeq.sem`, `symI_left`, `symI_right` | CPL/Prog/Interp.lean | proved | `F̃` as least/greatest fixed points of arbitrary maps on sets, defined along the sequence; for a right object, `Ẽ_{R,j}({c}, C⃗)` in place of the paper's two forms (D16) |
-| Def 4.3.5 (well-definedness: monotonicity) | `CPL.DeclSeq.monoAt`, `DeclSeq.sem_varRel` | CPL/Prog/NormEntry.lean, CPL/Prog/NormExp.lean | proved | `VarRel` gives `⊆`, `⊇`, `=` by variance |
-| Def 4.3.6 | `CPL.DeclSeq.Omega`, `DeclSeq.omega_subst` | CPL/Prog/Interp.lean | proved | `Ω_K = K̃` for closed `K` |
-| Def 4.3.7 | `CPL.DeclSeq.Calc` | CPL/Prog/NormBasic.lean | proved | definition |
-| Prop 4.3.9 | `CPL.DeclSeq.functAt_left`, `functAt_right`, `DeclSeq.mapE_calc` | CPL/Prog/NormEntry.lean, CPL/Prog/NormExp.lean | proved | by (co)induction on the fixed points instead of on `β` |
-| Lemma 4.3.10, 4.3.11 | `CPL.DeclSeq.Calc.id`, `Calc.comp` | CPL/Prog/NormBasic.lean | proved | |
-| Lemma 4.3.12 | `CPL.DeclSeq.calc_nt_left` | CPL/Prog/Normalization.lean | proved | |
-| Lemma 4.3.13 | `CPL.DeclSeq.calc_nt_right`, `DeclSeq.sem_decomp`, `decompAt` | CPL/Prog/Normalization.lean, CPL/Prog/NormExp.lean, CPL/Prog/NormProd.lean | proved | for every domain productive in `R` (D16) |
-| Lemma 4.3.14 | `CPL.DeclSeq.calc_fac_left` | CPL/Prog/Normalization.lean | proved | |
-| Lemma 4.3.15 | `CPL.DeclSeq.calc_fac_right`, `DeclSeq.destGood`, `destAt` | CPL/Prog/Normalization.lean, CPL/Prog/NormExp.lean, CPL/Prog/NormProd.lean | proved | for every domain productive in `R` (D16) |
-| Thm 4.3.16 | `CPL.DeclSeq.calc_of_hasType` | CPL/Prog/Normalization.lean | proved | by induction on the typing; uses `DeclSeq.goodAt` (induction on the order of the declarations, CPL/Prog/NormGood.lean) |
+| Def 4.3.5 | `CPL.SetFix.lfp`, `SetFix.gfp`, `CPL.Decl.newInterp`, `CPL.DeclSeq.interpFrom`, `DeclSeq.RedSys.symI`, `RedSys.sem`, `RedSys.symI_left`, `RedSys.symI_right` | CPL/Prog/Interp.lean | proved | `F̃` as least/greatest fixed points of arbitrary maps on sets, defined along the sequence; for a right object, `Ẽ_{R,j}({c}, C⃗)` in place of the paper's two forms (D16). Defined for a reduction system `R : ds.RedSys`; LAZY is `ds.lazy` |
+| Def 4.3.5 (well-definedness: monotonicity) | `CPL.DeclSeq.RedSys.monoAt`, `RedSys.sem_varRel` | CPL/Prog/NormEntry.lean, CPL/Prog/NormExp.lean | proved | `VarRel` gives `⊆`, `⊇`, `=` by variance |
+| Def 4.3.6 | `CPL.DeclSeq.RedSys.Omega`, `RedSys.omega_subst` | CPL/Prog/Interp.lean | proved | `Ω_K = K̃` for closed `K` |
+| Def 4.3.7 | `CPL.DeclSeq.RedSys.Calc` | CPL/Prog/NormBasic.lean | proved | definition |
+| Prop 4.3.9 | `CPL.DeclSeq.RedSys.functAt_left`, `DeclSeq.functAt_right`, `RedSys.mapE_calc` | CPL/Prog/NormEntry.lean, CPL/Prog/NormExp.lean | proved | by (co)induction on the fixed points instead of on `β` |
+| Lemma 4.3.10, 4.3.11 | `CPL.DeclSeq.RedSys.Calc.id`, `Calc.comp` | CPL/Prog/NormBasic.lean | proved | |
+| Lemma 4.3.12 | `CPL.DeclSeq.RedSys.calc_nt_left` | CPL/Prog/Normalization.lean | proved | |
+| Lemma 4.3.13 | `CPL.DeclSeq.RedSys.calc_nt_right`, `RedSys.sem_decomp`, `RedSys.decompAt` | CPL/Prog/Normalization.lean, CPL/Prog/NormExp.lean, CPL/Prog/NormProd.lean | proved | for every domain productive in `R` (D16) |
+| Lemma 4.3.14 | `CPL.DeclSeq.RedSys.calc_fac_left` | CPL/Prog/Normalization.lean | proved | |
+| Lemma 4.3.15 | `CPL.DeclSeq.calc_fac_right`, `DeclSeq.RedSys.destGood`, `DeclSeq.destAt` | CPL/Prog/Normalization.lean, CPL/Prog/NormExp.lean, CPL/Prog/NormProd.lean | proved | for every domain productive in `R` (D16) |
+| Thm 4.3.16 | `CPL.DeclSeq.calc_of_hasType`, `DeclSeq.RedSys.calc_of_hasType_of` | CPL/Prog/Normalization.lean | proved | by induction on the typing; uses `DeclSeq.goodAt` (induction on the order of the declarations, `RedSys.goodAt_of`, CPL/Prog/NormGood.lean) |
 | Cor 4.3.17 | `CPL.DeclSeq.canonical_mem_omega` | CPL/Prog/Normalization.lean | proved | needs `T` terminal (`DeclSeq.IsTerminal`) |
 | Thm 4.3.2 | `CPL.DeclSeq.normalization` | CPL/Prog/Normalization.lean | proved | for computable sequences with `T` a right object without natural transformations; see D16 |
 | Cor 4.3.3 | `CPL.DeclSeq.exists_canonical` | CPL/Prog/Normalization.lean | proved | `≡` in the free category of the sequence |
@@ -126,7 +126,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | 4.5 (well-definedness of FULL) | `CPL.DeclSeq.FRed.sound`, `FRed.ucan` | CPL/Prog/FullSound.lean, CPL/Prog/Full.lean | proved | reuses the cases of Thm 4.3.1 |
 | Prop 4.5.3 | `CPL.DeclSeq.FRed.lazy` | CPL/Prog/FullSound.lean | proved | also `c' ≡ p'`; uses Thm 4.3.2, so `T` is terminal |
 | 4.5 (determinism of FULL) | `CPL.DeclSeq.FRed.det`, `FDest.det` | CPL/Prog/FullDet.lean | proved | not in the paper |
-| Def 4.3.5–4.3.7 for FULL | `CPL.DeclSeq.fsymI`, `fsem`, `FOmega`, `FCalc` | CPL/Prog/FInterp.lean, CPL/Prog/FNormBasic.lean | defined | with FULL and unconditioned canonical elements; see D19 |
-| Prop 4.3.9, Lemmas 4.3.10–4.3.15, Thm 4.3.16 for FULL | `CPL.DeclSeq.ffunctAt_left`, `ffunctAt_right`, `fmapE_calc`, `fcalc_nt_left`, `fcalc_nt_right`, `fcalc_fac_left`, `fcalc_fac_right`, `fcalc_of_hasType` | CPL/Prog/FNormEntry.lean, CPL/Prog/FNormExp.lean, CPL/Prog/FNormalization.lean | proved | new cases for unconditioned right objects (`ffunctAt_right_u`, `fcalc_fac_right_u`) |
+| Def 4.3.5–4.3.7 for FULL | `CPL.DeclSeq.full` (`ds.full.symI`, `ds.full.sem`, `ds.full.Omega`, `ds.full.Calc`) | CPL/Prog/FNormBasic.lean | defined | FULL and unconditioned canonical elements as a reduction system; see D19 |
+| Prop 4.3.9, Lemmas 4.3.10–4.3.15, Thm 4.3.16 for FULL | `CPL.DeclSeq.ffunctAt_right`, `fdestAt`, `fcalc_fac_right`, `fcalc_of_hasType` | CPL/Prog/FNormEntry.lean, CPL/Prog/FNormProd.lean, CPL/Prog/FNormalization.lean | proved | the rest is the generic part (`DeclSeq.RedSys`); new cases for unconditioned right objects (`ffunctAt_right_u`, `fcalc_fac_right_u`) |
 | Thm 4.5.4 | `CPL.DeclSeq.full_normalization`, `exists_ucan`, `ucan_mem_fomega` | CPL/Prog/FNormalization.lean | proved | Tait's method; see D19 |
 | 4.5 (examples) | `CPL.Examples.Full.pairSuccZero_not_ucan`, `pairSucc_full`, `fstPair_full`, `evalPair_full`, `library_full_normalization` | CPL/Examples/Full.lean | proved | |
