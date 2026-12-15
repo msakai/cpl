@@ -72,10 +72,9 @@ lean/
       LibrarySem.lean     モデルで 1, 0, prod, coprod が終・始対象、積、余積になること
       NNO.lean            NNO と原始再帰（3.3.4, Prop 3.3.2）
       ListAdjoint.lean    list とその随伴（3.3.5, Prop 3.3.8, 3.3.9）
-      SetModel.lean       集合（Lean の型）モデル（予定、3f）
       Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
     （CSL/FreeMapE.lean: 自由圏での E[e⃗] の関手性と、型を明示しない ≡ である Eqv）
-    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization）
+    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization, DomainEq, Full, SetModel（集合モデル、3f））
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
       Entry.lean          宣言列のエントリと記号の分類
@@ -211,7 +210,8 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 3c-3 ✅ | 構造の reduct（シグネチャの射に沿った制限）と充足条件 `ξ'|σ ⊨ φ ↔ ξ' ⊨ σφ`。これで Prop 3.4.4 を宣言列の各宣言に適用できる（3c-2 は宣言 1 つの拡大について述べている） | Prop 3.4.4（宣言列への適用） |
 | 3d ✅ | 標準宣言のライブラリ（Fig 3.1）を空シグネチャからの宣言列として定義。モデルでは 1 が終対象、0 が始対象、prod が積、coprod が余積（射影型・注入型の宣言の普遍性 `DeclSem.right_proj_universal` / `left_inj_universal`）。exp の指数の性質は Prop 3.4.4 そのもの（ξexp(A, B) は DAlg(ξprod(·, A), B) の終対象） | Fig 3.1, 3.3.1–3.3.3 |
 | 3e ✅ | NNO を持つ CCC の原始再帰（規則 8 の解の存在と一意性、定義 3.3.1、add）、ladjlist の自明性（始対象になる）、radjlist による退化（すべての対象が同型）。Mathlib の CCC（`CartesianMonoidalCategory` + `MonoidalClosed`）の上で、nat/list/ladjlist/radjlist の普遍性を構造体として述べた | Prop 3.3.2, 3.3.8, **3.3.9** |
-| 3f | 集合モデル: Lean の型で 1/0/prod/coprod/exp/nat/list を、`ℕ → A` で inflist を、`ℕ∪{∞}` の表現で conat を与える | Prop 3.3.3, 3.3.5 |
+| 3f-1 ✅ | 集合モデル（自然性の不要な部分）: Type 上の任意のモデルで 1 は一点、0 は空、prod/coprod は直積・直和、nat は ℕ、inflist(A) は `ℕ → A`（`CPL/Examples/SetModel.lean`） | Prop 3.3.3 |
+| 3f-2 | 集合モデル（残り）: conat は `ℕ∞`、list(A) は `List A`、exp(A, B) は `A → B`。宣言された関手の射への作用（注入・射影の自然性）を Prop 3.4.4 から取り出す橋渡しが必要 | Prop 3.3.5 |
 | ~~3g~~ | **（当面対象外）** ω-余極限による Left/Right の存在 | Prop 3.5.1, Thm 3.5.2, 3.5.5 |
 
 3a は第 2 章と独立なので、Phase 1 の直後に並行して進められる（早い段階での成果になる）。
@@ -326,4 +326,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a〜4g は完了（Phase 4 の対象範囲は完了）。残りは後回しにした 3f（集合モデル）と 2i（主型推論）、CI の追加。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、3f-1、4a〜4g は完了（Phase 4 の対象範囲は完了）。残りは 3f-2（集合モデルの残り）、後回しにした 2i（主型推論）、CI の追加。
