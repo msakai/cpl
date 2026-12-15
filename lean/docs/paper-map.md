@@ -86,6 +86,8 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | 3.3.5 (`list`) | `CPL.ListObj`, `ListObj.map` | CPL/CDT/ListAdjoint.lean | proved | `list(f) = prl(nil, cons ∘ prod(f, I))` |
 | Prop 3.3.8 | `CPL.LAdjList`, `LAdjList.isInitial`, `LAdjList.eq_toUnit_nil` | CPL/CDT/ListAdjoint.lean | proved | the paper's proof has a gap; see D12 |
 | Prop 3.3.9 | `CPL.RAdjList`, `RAdjList.isoInitial`, `RAdjList.iso` | CPL/CDT/ListAdjoint.lean | proved | given an initial object and `radjlist(0)` |
+| 3.3 in sets (`1`, `0`, `prod`, `coprod`, `nat`) | `CPL.Examples.SetModel.oneEquiv`, `zero_isEmpty`, `prodEquiv`, `coprodEquiv`, `natEquiv` (`natEquiv_zero`, `natEquiv_succ`) | CPL/Examples/SetModel.lean | proved | in every model of Fig 3.1 in `Type u`; `nat` by the universal property of an initial dialgebra (`DomainEq.leftIsoOfUniversal`) |
+| Prop 3.3.3 | `CPL.Examples.SetModel.inflistEquiv`, `inflistEquiv_head`, `inflistEquiv_tail`, `stream_universal` | CPL/Examples/SetModel.lean | proved | in every model of Fig 3.1 in `Type u`; sequences `ℕ → A` are a terminal dialgebra (`DomainEq.rightIsoOfUniversal`) |
 | Def 4.1.5 | `CPL.FExp.Productive`, `CPL.Decl.ProductiveIn`, `CPL.Decl.extProductive`, `CPL.DeclSeq.productive` | CPL/Prog/Computable.lean | proved | productivity of functor symbols is a Boolean predicate extended along the declaration sequence; decidable; the form (P) requires every `Eᵢ` to be `P` (D16) |
 | 4.1 (after Prop 4.1.4) | `CPL.Decl.Unconditioned` | CPL/Prog/Computable.lean | proved | also the dual for left objects (footnote 1) |
 | Def 4.1.6 | `CPL.Decl.Computable`, `CPL.DeclSeq.Computable` | CPL/Prog/Computable.lean | proved | (RC) and (LC) |

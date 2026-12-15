@@ -136,6 +136,9 @@ lake env lean CPL/Foo.lean   # check a single file
 
 ### Mathlib categories
 
+- In `Type u`, apply a morphism as a function (`f x`), build one with `TypeCat.ofHom`, and get pointwise equations from an equation of morphisms with `ConcreteCategory.congr_hom h x`. When its type does not match the goal directly ("Type mismatch" with a cone's `π.app`), go through `have h := …; exact h`. `ext b n` on a morphism into a function type may not consume `n`: use `ext b; funext n`.
+- `ℕ : Type`, so in a model in `Type u` use `ULift.{u} ℕ` and compose with `Equiv.ulift` (see `CPL.Examples.SetModel.natEquiv`).
+- The object `E.obj ξ (Fin.cons X a)` of a constant expression such as `1` still depends on `X` through a function on `Fin 0`; it equals `ξ1` only propositionally: `congrArg (ξ.fn _).obj (funext fun j => j.elim0)` (`SetModel.natF_obj_zero`).
 - Morphisms of Mathlib's `Type` category are wrapped functions: build them with `TypeCat.ofHom f`, apply them with `f.hom'.toFun x` (plain coercion may fail to elaborate when the objects are not syntactically types).
 - In the dialgebras of `CPL/CDT/Adjoint.lean`, morphisms such as `η_A` have types like `(Prod.snd C D).obj (X, A) ⟶ (Prod.fst C Dᵒᵖ ⋙ U).obj (X, op A)`, and `rw [U.map_id]` fails to find its pattern even after `change` (`rw [← adj.homEquiv_unit]` fails even in a clean context). Restate the condition with clean types in a helper lemma, prove it with term-mode `congrArg`/`Eq.trans`, and pass the helper where the dialgebra condition is expected (it is accepted up to defeq).
 - Inside `namespace CPL`, `Pi.map_id` and `Pi.map_comp_map` resolve to the root lemmas about functions: write `Limits.Pi.map_id`. `Pi.lift_π` says `Pi.lift (Pi.π f) = 𝟙`; the projection of a `Pi.lift` is `Pi.lift_comp_π` (dually `Sigma.ι_comp_desc`; `Sigma.ι_desc` is deprecated).

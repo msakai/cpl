@@ -21,6 +21,10 @@ The first part of the file is plain category theory: an initial `F, Δ`-dialgebr
 The second part gets the universal property of such a dialgebra from Prop 3.4.4
 (`DeclSem.leftAtOfC`, `DeclSem.rightAtOfC`).
 
+Two objects with the universal property of an initial (terminal) dialgebra are isomorphic
+(`DomainEq.leftIsoOfUniversal`, `rightIsoOfUniversal`); this identifies declared objects with
+concrete ones (CPL/Examples/SetModel.lean).
+
 The functor `Eⱼ(·, A⃗)` is `param (leftF ξ hl hD) (ofCs a)`, the `j`-th component of the functor
 `F⃗(·, A⃗)` of Prop 3.4.4; its object at `X` is `Eⱼ.obj ξ.fn (X, A⃗)` (`DeclSem.leftF_obj`).
 -/
@@ -129,6 +133,74 @@ noncomputable def prodCoalg_isTerminal
         (hU A.V _).choose_spec.1))
 
 end Prod
+
+/-! ## Uniqueness up to isomorphism
+
+Two objects with the universal property of an initial `F, Δ`-dialgebra (or of a terminal
+`Δ, G`-dialgebra) are isomorphic, by an isomorphism commuting with the structure maps. Unlike
+`sumAlg_isInitial` this needs no coproducts. -/
+
+section Unique
+
+/-- Two initial `F, Δ`-dialgebras are isomorphic. -/
+noncomputable def leftIsoOfUniversal (F : C ⥤ (ι → C)) {L L' : C} (η : ∀ i, F.obj L i ⟶ L)
+    (η' : ∀ i, F.obj L' i ⟶ L')
+    (hU : ∀ (B : C) (f : ∀ i, F.obj B i ⟶ B), ∃! h : L ⟶ B, ∀ i, η i ≫ h = F.map h i ≫ f i)
+    (hU' : ∀ (B : C) (f : ∀ i, F.obj B i ⟶ B), ∃! h : L' ⟶ B, ∀ i, η' i ≫ h = F.map h i ≫ f i) :
+    L ≅ L' where
+  hom := (hU L' η').choose
+  inv := (hU' L η).choose
+  hom_inv_id := (hU L η).unique
+    (fun i => by
+      rw [← Category.assoc, (hU L' η').choose_spec.1 i, Category.assoc,
+        (hU' L η).choose_spec.1 i, ← Category.assoc, F.map_comp]
+      rfl)
+    (fun i => by rw [Category.comp_id, F.map_id]; exact (Category.id_comp _).symm)
+  inv_hom_id := (hU' L' η').unique
+    (fun i => by
+      rw [← Category.assoc, (hU' L η).choose_spec.1 i, Category.assoc,
+        (hU L' η').choose_spec.1 i, ← Category.assoc, F.map_comp]
+      rfl)
+    (fun i => by rw [Category.comp_id, F.map_id]; exact (Category.id_comp _).symm)
+
+theorem leftIsoOfUniversal_comm (F : C ⥤ (ι → C)) {L L' : C} (η : ∀ i, F.obj L i ⟶ L)
+    (η' : ∀ i, F.obj L' i ⟶ L')
+    (hU : ∀ (B : C) (f : ∀ i, F.obj B i ⟶ B), ∃! h : L ⟶ B, ∀ i, η i ≫ h = F.map h i ≫ f i)
+    (hU' : ∀ (B : C) (f : ∀ i, F.obj B i ⟶ B), ∃! h : L' ⟶ B, ∀ i, η' i ≫ h = F.map h i ≫ f i)
+    (i : ι) : η i ≫ (leftIsoOfUniversal F η η' hU hU').hom =
+      F.map (leftIsoOfUniversal F η η' hU hU').hom i ≫ η' i :=
+  (hU L' η').choose_spec.1 i
+
+/-- Two terminal `Δ, G`-dialgebras are isomorphic. -/
+noncomputable def rightIsoOfUniversal (G : C ⥤ (ι → C)) {R R' : C} (ε : ∀ i, R ⟶ G.obj R i)
+    (ε' : ∀ i, R' ⟶ G.obj R' i)
+    (hU : ∀ (B : C) (f : ∀ i, B ⟶ G.obj B i), ∃! h : B ⟶ R, ∀ i, h ≫ ε i = f i ≫ G.map h i)
+    (hU' : ∀ (B : C) (f : ∀ i, B ⟶ G.obj B i), ∃! h : B ⟶ R', ∀ i, h ≫ ε' i = f i ≫ G.map h i) :
+    R ≅ R' where
+  hom := (hU' R ε).choose
+  inv := (hU R' ε').choose
+  hom_inv_id := (hU R ε).unique
+    (fun i => by
+      rw [Category.assoc, (hU R' ε').choose_spec.1 i, ← Category.assoc,
+        (hU' R ε).choose_spec.1 i, Category.assoc, G.map_comp]
+      rfl)
+    (fun i => by rw [Category.id_comp, G.map_id]; exact (Category.comp_id _).symm)
+  inv_hom_id := (hU' R' ε').unique
+    (fun i => by
+      rw [Category.assoc, (hU' R ε).choose_spec.1 i, ← Category.assoc,
+        (hU R' ε').choose_spec.1 i, Category.assoc, G.map_comp]
+      rfl)
+    (fun i => by rw [Category.id_comp, G.map_id]; exact (Category.comp_id _).symm)
+
+theorem rightIsoOfUniversal_comm (G : C ⥤ (ι → C)) {R R' : C} (ε : ∀ i, R ⟶ G.obj R i)
+    (ε' : ∀ i, R' ⟶ G.obj R' i)
+    (hU : ∀ (B : C) (f : ∀ i, B ⟶ G.obj B i), ∃! h : B ⟶ R, ∀ i, h ≫ ε i = f i ≫ G.map h i)
+    (hU' : ∀ (B : C) (f : ∀ i, B ⟶ G.obj B i), ∃! h : B ⟶ R', ∀ i, h ≫ ε' i = f i ≫ G.map h i)
+    (i : ι) : (rightIsoOfUniversal G ε ε' hU hU').hom ≫ ε' i =
+      ε i ≫ G.map (rightIsoOfUniversal G ε ε' hU hU').hom i :=
+  (hU' R ε).choose_spec.1 i
+
+end Unique
 
 end DomainEq
 

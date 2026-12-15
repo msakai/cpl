@@ -76,4 +76,5 @@ public import CPL.Examples.Element
 public import CPL.Examples.Reduction
 public import CPL.Examples.Normalization
 public import CPL.Examples.DomainEq
+public import CPL.Examples.SetModel
 public import CPL.Examples.Full
