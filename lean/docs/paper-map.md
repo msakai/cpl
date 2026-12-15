@@ -117,3 +117,7 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Thm 4.3.2 | `CPL.DeclSeq.normalization` | CPL/Prog/Normalization.lean | proved | for computable sequences with `T` a right object without natural transformations; see D16 |
 | Cor 4.3.3 | `CPL.DeclSeq.exists_canonical` | CPL/Prog/Normalization.lean | proved | `≡` in the free category of the sequence |
 | 4.3 (Fig 3.1) | `CPL.Examples.Normalization.library_normalization`, `library_exists_canonical`, `one_terminal` | CPL/Examples/Normalization.lean | proved | |
+| Thm 4.4.1 | `CPL.DeclSem.left_isInitial`, `left_isIso`, `leftIso`, `left_unique` | CPL/Prog/DomainEq.lean | proved | in a structure satisfying the equations of the declaration, in a category with `m`-ary coproducts: an initial algebra of `X ↦ ∐ⱼ Eⱼ(X, A⃗)` (Mathlib's `Endofunctor.Algebra`); the isomorphism by Lambek's lemma |
+| Thm 4.4.2 | `CPL.DeclSem.right_isTerminal`, `right_isIso`, `rightIso`, `right_unique` | CPL/Prog/DomainEq.lean | proved | dual, for a right object with every `Eⱼ = R`, in a category with `m`-ary products |
+| Thm 4.4.3 | `CPL.DeclSeq.sym_splits`, `DeclSeq.productive_splits`, `FExp.splits_of_productive`, `DeclSem.splits_newSym` | CPL/Prog/ProductiveIso.lean | proved | on objects, in a model with finite products; see D17 |
+| 4.4 (Fig 3.1) | `CPL.Examples.DomainEq.nat_isInitial`, `nat_isIso`, `inflist_isIso`, `conat_isTerminal`, `example₁_splits` | CPL/Examples/DomainEq.lean | proved | |
