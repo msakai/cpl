@@ -195,3 +195,17 @@ Format for each entry:
   - Thm 4.4.3 is proved for productive functorial expressions too (the remark at the start of the paper's proof), by induction on the expression, and for the declared functors by induction on the sequence of declarations.
 - Impact: none on other results.
 - Lean: `CPL.DeclSem.left_isInitial`, `DeclSem.right_isTerminal` (CPL/Prog/DomainEq.lean), `CPL.Splits`, `CPL.DeclSeq.productive_splits` (CPL/Prog/ProductiveIso.lean)
+
+## D18: Full evaluation (Defs 4.5.1, 4.5.2, Prop 4.5.3)
+
+- Paper: Def 4.5.1 (pdf pages 118–119) defines unconditioned canonical elements `p ::= I | α_{L,j} ∘ p | ψR(e⃗) ∘ p | ψC(…, eⱼ, …, pₖ, …)` (`R` not unconditioned, `C` unconditioned, `pₖ` unconditioned when `E_{C,k}` is `C`). Def 4.5.2 gives the system FULL. Its rule FULL-R-NAT is written with `ψP(…, ψR(e⃗) ∘ p, …)`, which "means picking up `ψR(e⃗)` according to the occurrence of `R` in `E_{R,j}`". Prop 4.5.3 says that a FULL reduction implies a LAZY one. Thm 4.5.4 states normalization for FULL, justified by "a FULL reduction is nothing but the repeated application of LAZY reductions".
+- Changes:
+  - As for canonical elements (D13), the element `ψC(…)` has domain `T` and is written `ψC(…) ∘ I[T]` (`UCan.cfac`), and FULL-C-FACT produces `ψC[T, K⃗](e⃗') ∘ I[T]`.
+  - FN (D14) is added: functor applications are expanded with `LFEQ`/`RFEQ` as in LAZY.
+  - The destructuring of FULL-R-NAT is a separate relation `FDest`, like `Dest` for LAZY. For `E_{R,j} = R` the element is `ψR(e⃗) ∘ p''`; for an unconditioned `R` it is `ψR(e⃗) ∘ I`, so `p'' = I`, which is the paper's example `⟨pi1, pair(p₁, p₂)⟩ ⇒⇒ p'` from `⟨p₁, I⟩ ⇒⇒ p'`. For `E_{R,j} = P(E⃗)`, the form (P) of D16 makes `P` unconditioned with every `E_{P,k} = P`, so the element is `ψP(p⃗) ∘ I` with unconditioned canonical components, and `FDest` goes into the component `pⱼ` of the `E'_{P,j}` that contains `R`. `FDest` asks `P` to be unconditioned, which follows from productivity.
+  - Well-definedness of FULL (the paper: "as we have proved theorem 4.3.1, we can easily show") is proved by reusing the cases of Thm 4.3.1 (`RedSound`, `DestSound`). FULL-C-FACT is REQC (Prop 4.1.4); the destructuring of `ψP(p⃗) ∘ I` is LAZY's R-NAT-F for `c = I`, up to `pₖ ∘ I ≡ pₖ`.
+  - Prop 4.5.3 also gives `c' ≡ p'`. Its proof uses the LAZY normalization theorem (Thm 4.3.2), so it assumes `T` terminal (`DeclSeq.IsTerminal`).
+  - Thm 4.5.4 is not yet formalized. A FULL reduction is not a sequence of LAZY reductions of the same pairs: after `⟨e₂, p⟩`, FULL continues with the fully evaluated result, LAZY with the lazy one. A proof needs Tait's method again, with computability sets of unconditioned canonical elements (PLAN.md, 4g-2).
+- Impact: none on the LAZY results.
+- Lean: `CPL.DeclSeq.UCan`, `DeclSeq.FRed`, `DeclSeq.FDest` (CPL/Prog/Full.lean), `DeclSeq.FRed.sound`, `DeclSeq.FRed.lazy` (CPL/Prog/FullSound.lean)
+
