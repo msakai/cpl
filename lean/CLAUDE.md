@@ -137,6 +137,9 @@ lake env lean CPL/Foo.lean   # check a single file
 ### Mathlib categories
 
 - In `Type u`, apply a morphism as a function (`f x`), build one with `TypeCat.ofHom`, and get pointwise equations from an equation of morphisms with `ConcreteCategory.congr_hom h x`. When its type does not match the goal directly ("Type mismatch" with a cone's `π.app`), go through `have h := …; exact h`. `ext b n` on a morphism into a function type may not consume `n`: use `ext b; funext n`.
+- To name an argument that only appears inside a definitional unfolding (e.g. the parameter object `P` with `(conatG ξ).obj X 0 = (ξ coprod).obj P`), define a subtype with an `rfl` proof, `def conatArg X : {P // … = (ξ coprod).obj P} := ⟨_, rfl⟩`, and use `.1`; the same for morphisms (`conatMapArg`). Unification alone (`leftInjP _ _ _ _ _ 1` against the expected type) fails.
+- Passing a named argument such as `(g := h)` to a lemma whose other explicit arguments fix an index (`k := id`) can elaborate `g` too early ("expected `toCs P (?k 1) ⟶ …`"). Leave it out and let `HEq.rfl` and the final `exact` determine it.
+- `ℕ∞` lemmas (`zero_lt_one`, `tsub_add_cancel_of_le`, `Order.one_le_iff_ne_zero`) need imports beyond `Mathlib.Data.ENat.Basic`: `Mathlib.Algebra.Order.Group.Nat`, `Mathlib.Algebra.Order.Monoid.WithTop`, `Mathlib.Order.SuccPred.ENat`, `Mathlib.Algebra.Order.SuccPred`.
 - `ℕ : Type`, so in a model in `Type u` use `ULift.{u} ℕ` and compose with `Equiv.ulift` (see `CPL.Examples.SetModel.natEquiv`).
 - The object `E.obj ξ (Fin.cons X a)` of a constant expression such as `1` still depends on `X` through a function on `Fin 0`; it equals `ξ1` only propositionally: `congrArg (ξ.fn _).obj (funext fun j => j.elim0)` (`SetModel.natF_obj_zero`).
 - Morphisms of Mathlib's `Type` category are wrapped functions: build them with `TypeCat.ofHom f`, apply them with `f.hom'.toFun x` (plain coercion may fail to elaborate when the objects are not syntactically types).

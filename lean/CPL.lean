@@ -35,6 +35,7 @@ public import CPL.CDT.SemanticsInitial
 public import CPL.CDT.Semantics
 public import CPL.CDT.SemanticsSeq
 public import CPL.CDT.Universal
+public import CPL.CDT.UniversalNat
 public import CPL.CDT.Library
 public import CPL.CDT.LibrarySem
 public import CPL.CDT.NNO
@@ -77,4 +78,7 @@ public import CPL.Examples.Reduction
 public import CPL.Examples.Normalization
 public import CPL.Examples.DomainEq
 public import CPL.Examples.SetModel
+public import CPL.Examples.SetModelConat
+public import CPL.Examples.SetModelList
+public import CPL.Examples.SetModelExp
 public import CPL.Examples.Full
