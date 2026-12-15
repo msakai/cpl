@@ -125,4 +125,8 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 4.5.2 | `CPL.DeclSeq.FRed`, `DeclSeq.FDest` | CPL/Prog/Full.lean | defined | FN added, the destructuring of FULL-R-NAT as `FDest`; see D18 |
 | 4.5 (well-definedness of FULL) | `CPL.DeclSeq.FRed.sound`, `FRed.ucan` | CPL/Prog/FullSound.lean, CPL/Prog/Full.lean | proved | reuses the cases of Thm 4.3.1 |
 | Prop 4.5.3 | `CPL.DeclSeq.FRed.lazy` | CPL/Prog/FullSound.lean | proved | also `c' ≡ p'`; uses Thm 4.3.2, so `T` is terminal |
-| 4.5 (examples) | `CPL.Examples.Full.pairSuccZero_not_ucan`, `pairSucc_full`, `fstPair_full`, `evalPair_full` | CPL/Examples/Full.lean | proved | |
+| 4.5 (determinism of FULL) | `CPL.DeclSeq.FRed.det`, `FDest.det` | CPL/Prog/FullDet.lean | proved | not in the paper |
+| Def 4.3.5–4.3.7 for FULL | `CPL.DeclSeq.fsymI`, `fsem`, `FOmega`, `FCalc` | CPL/Prog/FInterp.lean, CPL/Prog/FNormBasic.lean | defined | with FULL and unconditioned canonical elements; see D19 |
+| Prop 4.3.9, Lemmas 4.3.10–4.3.15, Thm 4.3.16 for FULL | `CPL.DeclSeq.ffunctAt_left`, `ffunctAt_right`, `fmapE_calc`, `fcalc_nt_left`, `fcalc_nt_right`, `fcalc_fac_left`, `fcalc_fac_right`, `fcalc_of_hasType` | CPL/Prog/FNormEntry.lean, CPL/Prog/FNormExp.lean, CPL/Prog/FNormalization.lean | proved | new cases for unconditioned right objects (`ffunctAt_right_u`, `fcalc_fac_right_u`) |
+| Thm 4.5.4 | `CPL.DeclSeq.full_normalization`, `exists_ucan`, `ucan_mem_fomega` | CPL/Prog/FNormalization.lean | proved | Tait's method; see D19 |
+| 4.5 (examples) | `CPL.Examples.Full.pairSuccZero_not_ucan`, `pairSucc_full`, `fstPair_full`, `evalPair_full`, `library_full_normalization` | CPL/Examples/Full.lean | proved | |

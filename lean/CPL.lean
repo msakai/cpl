@@ -62,6 +62,14 @@ public import CPL.Prog.DomainEq
 public import CPL.Prog.ProductiveIso
 public import CPL.Prog.Full
 public import CPL.Prog.FullSound
+public import CPL.Prog.FullDet
+public import CPL.Prog.FInterp
+public import CPL.Prog.FNormBasic
+public import CPL.Prog.FNormExp
+public import CPL.Prog.FNormEntry
+public import CPL.Prog.FNormProd
+public import CPL.Prog.FNormGood
+public import CPL.Prog.FNormalization
 public import CPL.CSL.FreeMapE
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory

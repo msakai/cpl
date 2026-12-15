@@ -100,6 +100,10 @@ lean/
       ProductiveIso.lean  Thm 4.4.3（productive な関手は積）
       Full.lean           無条件な正準元と FULL 簡約（Def 4.5.1, 4.5.2）
       FullSound.lean      FULL の健全性と Prop 4.5.3
+      FullDet.lean        FULL の逆転補題と決定性
+      FInterp.lean, FNormBasic.lean, FNormExp.lean, FNormEntry.lean, FNormProd.lean, FNormGood.lean
+                          FULL 用の F̃ とその性質（4.3 節の構成の複製）
+      FNormalization.lean Thm 4.5.4
       Eval.lean           実行可能な評価器（任意）
   docs/
     paper-map.md        論文の定義・定理番号 ↔ Lean の名前の対応表
@@ -228,7 +232,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 4e ✅ | F̃（Knaster–Tarski）、Ω、calculable、関手は計算可能性を保つこと、各構成子が calculable であること、正規化。T は自然変換のない右対象（`IsTerminal`）とする。一般の productive な定義域を扱うため、形 (P) を「すべての E_{P,k} が P」に強め、R-NAT-F の第 1 前提を α_{P,j} の簡約にした（deviations.md D16）。Library での例 | Def 4.3.5–4.3.7, Prop 4.3.9, Lemma 4.3.10–4.3.15, Thm 4.3.16, Cor 4.3.17, **Thm 4.3.2, Cor 4.3.3** |
 | 4f ✅ | computable な対象は領域方程式の解であること（任意の構造で、Mathlib の `Endofunctor.Algebra` の始代数・終余代数として。同型は Lambek の補題から）、productive な関手は積に分解されること（対象の水準で。D16 の形 (P) のおかげで指数は不要。deviations.md D17）。Library での例 | Thm 4.4.1–4.4.3 |
 | 4g-1 ✅ | 無条件な正準元（`UCan`）、FULL 簡約（`FRed`、`FDest`）、FULL の健全性（LAZY の健全性の補題を流用）、FULL ⇒ LAZY（LAZY の正規化から）。Library での例（deviations.md D18） | Def 4.5.1, 4.5.2, Prop 4.5.3 |
-| 4g-2 | FULL の正規化。F̃ を無条件な正準元と FULL 簡約で定義し直す Tait 法（4e と同じ構成） | Thm 4.5.4 |
+| 4g-2 ✅ | FULL の正規化。F̃ を無条件な正準元と FULL 簡約で定義し直す Tait 法（4e と同じ構成）。FULL-C-FACT の p = I の場合と FDest.app を修正（deviations.md D19）。FULL の決定性。Library での例 | **Thm 4.5.4** |
 | ~~4h~~ | **（当面対象外）** 実行可能な評価器。燃料付き評価器が簡約関係と一致することを示し、`samples/` の例で Haskell 実装と結果を突き合わせる | 5.1 |
 
 **Phase 4 の設計メモ（4a の時点）**:
@@ -321,4 +325,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a〜4f、4g-1 は完了。次の一歩: 4g-2（3f と 2i は後回し可）。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3e、4a〜4g は完了（Phase 4 の対象範囲は完了）。残りは後回しにした 3f（集合モデル）と 2i（主型推論）、CI の追加。
