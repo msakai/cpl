@@ -60,6 +60,8 @@ public import CPL.Prog.NormGood
 public import CPL.Prog.Normalization
 public import CPL.Prog.DomainEq
 public import CPL.Prog.ProductiveIso
+public import CPL.Prog.Full
+public import CPL.Prog.FullSound
 public import CPL.CSL.FreeMapE
 public import CPL.Examples.CCC
 public import CPL.Examples.CCCTheory
@@ -69,3 +71,4 @@ public import CPL.Examples.Element
 public import CPL.Examples.Reduction
 public import CPL.Examples.Normalization
 public import CPL.Examples.DomainEq
+public import CPL.Examples.Full

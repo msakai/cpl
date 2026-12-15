@@ -84,6 +84,9 @@ lake env lean CPL/Foo.lean   # check a single file
 - Mutual inductive predicates (`DeclSeq.Red`/`Dest`) do not work with the `induction` tactic. Mutual structural recursion works: a `mutual` block of theorems with term-mode `match h₁ with` and recursive calls on the subderivations.
 - When building a derivation with `refine`, a side condition such as `(Es q).Occurs 0` may mention arguments that are still metavariables, and `by decide` fails ("Expected type must not contain metavariables"). Leave it as `?_` and finish with `all_goals decide`. Pass the implicit arguments that only occur in premises (e.g. `Ks'` of `Red.lfact`) explicitly.
 - A function on `Fin 0` built by `mapE` (`fun j => if … then … else …`) is not definitionally `![]`. To state a result in the `![]` form, rewrite with `congrArg`s and close the leftovers with `funext k; exact k.elim0` (see `CPL.Examples.Reduction.prSuccZero_red`).
+- Structural recursion through a premise of the form `∀ j, … → FRed …` (FULL-C-FACT) works in a `mutual` block: call the theorem on `hs j hj`.
+- To bind an implicit argument of a constructor in a `match` pattern, name it: `| .app (j := j) hu _ _ hj _ _ hd, hp => …`.
+- After `variable (ds) (T)` for the definitions of an inductive, write `variable {ds T}` before the theorems, or `T` becomes an explicit argument of every theorem that mentions it (`FRed.ucan hp` then fails with "expected `FExp`").
 - In a `mutual` block of theorems, pass hypotheses such as `hC : ds.Computable` as explicit arguments, not through `variable … include`: the recursive calls do not count as uses, and the linter warns that the included variable is unused.
 - `injection` on `FExp.app (ds.entry i).sym Ks = FExp.app (ds.entry i).sym Ls` gives four equations (arity, varity, symbol, arguments): name the last one, `injection h with _ _ _ h'`.
 

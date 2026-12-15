@@ -121,3 +121,8 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Thm 4.4.2 | `CPL.DeclSem.right_isTerminal`, `right_isIso`, `rightIso`, `right_unique` | CPL/Prog/DomainEq.lean | proved | dual, for a right object with every `Eⱼ = R`, in a category with `m`-ary products |
 | Thm 4.4.3 | `CPL.DeclSeq.sym_splits`, `DeclSeq.productive_splits`, `FExp.splits_of_productive`, `DeclSem.splits_newSym` | CPL/Prog/ProductiveIso.lean | proved | on objects, in a model with finite products; see D17 |
 | 4.4 (Fig 3.1) | `CPL.Examples.DomainEq.nat_isInitial`, `nat_isIso`, `inflist_isIso`, `conat_isTerminal`, `example₁_splits` | CPL/Examples/DomainEq.lean | proved | |
+| Def 4.5.1 | `CPL.DeclSeq.IsUncond`, `DeclSeq.UCan` | CPL/Prog/Full.lean | defined | `ψC(…)` is written `ψC(…) ∘ I`; see D18 |
+| Def 4.5.2 | `CPL.DeclSeq.FRed`, `DeclSeq.FDest` | CPL/Prog/Full.lean | defined | FN added, the destructuring of FULL-R-NAT as `FDest`; see D18 |
+| 4.5 (well-definedness of FULL) | `CPL.DeclSeq.FRed.sound`, `FRed.ucan` | CPL/Prog/FullSound.lean, CPL/Prog/Full.lean | proved | reuses the cases of Thm 4.3.1 |
+| Prop 4.5.3 | `CPL.DeclSeq.FRed.lazy` | CPL/Prog/FullSound.lean | proved | also `c' ≡ p'`; uses Thm 4.3.2, so `T` is terminal |
+| 4.5 (examples) | `CPL.Examples.Full.pairSuccZero_not_ucan`, `pairSucc_full`, `fstPair_full`, `evalPair_full` | CPL/Examples/Full.lean | proved | |
