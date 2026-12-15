@@ -75,7 +75,7 @@ lean/
       ListAdjoint.lean    list とその随伴（3.3.5, Prop 3.3.8, 3.3.9）
       Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
     （CSL/FreeMapE.lean: 自由圏での E[e⃗] の関手性と、型を明示しない ≡ である Eqv）
-    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization, DomainEq, Full, SetModel, SetModelConat, SetModelList, SetModelExp（集合モデル、3f））
+    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization, DomainEq, Full, SetModel, SetModelConat, SetModelList, SetModelExp（集合モデル、3f）, LibraryCCC（モデルを CCC として））
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
       Entry.lean          宣言列のエントリと記号の分類
@@ -219,7 +219,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 
 **3d についての注記**: 当初は「CDT で宣言した 1/prod/exp から CCC の等式（Ex 2.5.3）が導けること」を予定していた。しかし Fig 2.1 の CCC シグネチャと CDT 宣言から得られるシグネチャでは、`pair` と `curry` の変数の順序が異なる（λ(X, Y, Z) と λ(Z, X, Y)。論文でもそうなっている）。そのため、シグネチャの射（Def 2.2.4）では両者を結べない。代わりに、論文 3.3 節の主張そのもの（各宣言がモデルで普遍性を満たすこと）を形式化した。
 
-**3e についての注記**: 命題は Mathlib の CCC で述べ、nat・list・ladjlist・radjlist は宣言の普遍性をそのまま書いた構造体（`CPL.NNO`、`ListObj`、`LAdjList`、`RAdjList`）で与えた。CDT のモデル（ライブラリの宣言列のモデル）から Mathlib の `CartesianMonoidalCategory`/`MonoidalClosed` とこれらの構造体を作る橋渡しはまだない（exp の普遍性を ξprod を明示した形に書き直す作業が必要。3d の注記を参照）。そのための中心の材料である射影・注入の自然性（宣言された関手の射への作用）は 3f-2 で得た（`CPL/CDT/UniversalNat.lean`）。残りは構造体への詰め直し。命題 3.3.8 の論文の証明には飛躍があり、補った（deviations.md の D12）。
+**3e についての注記**: 命題は Mathlib の CCC で述べ、nat・list・ladjlist・radjlist は宣言の普遍性をそのまま書いた構造体（`CPL.NNO`、`ListObj`、`LAdjList`、`RAdjList`）で与えた。CDT のモデル（ライブラリの宣言列のモデル）から Mathlib の `CartesianMonoidalCategory`/`MonoidalClosed` とこれらの構造体を作る橋渡しは、3f の後に行った（`CPL/Examples/LibraryCCC.lean`: `cartesian`, `closed`, `nno`, `listObj`）。射影・注入の自然性（`CPL/CDT/UniversalNat.lean`）で ξprod の射への作用を Mathlib の `⊗` と同一視している。命題 3.3.8 の論文の証明には飛躍があり、補った（deviations.md の D12）。
 
 **完了条件**: 3a〜3e。3f は第 4 章の健全性をモデルで確かめるのに役立つので、3e と同時期に行うとよい。
 
@@ -327,4 +327,4 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3f、4a〜4g は完了（Phase 4 の対象範囲は完了）。残りは 3e の注記にある Mathlib の構造体への橋渡し、後回しにした 2i（主型推論）、CI の追加。
+Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3f、4a〜4g は完了（Phase 4 の対象範囲は完了）。3e の注記にあった Mathlib の構造体への橋渡しも済んだ。残りは後回しにした 2i（主型推論）と CI の追加。
