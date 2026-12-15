@@ -19,13 +19,18 @@ The paper states the second clause for `E_{R,j} = R` and `E_{R,j} = prod(R, E'')
 for every productive `E_{R,j}` (`docs/deviations.md` D16).
 
 `Ẽ` is `F̃` extended to functorial expressions (`FExp.sinterp`). The computable canonical elements of
-a closed object `K` are `Ω_K = K̃` (Def 4.3.6, `DeclSeq.Omega`).
+a closed object `K` are `Ω_K = K̃` (Def 4.3.6, `DeclSeq.RedSys.Omega`).
 
 Since `F̃` is defined before its monotonicity is known, we take the fixed points of arbitrary maps
 on sets (`SetFix.lfp`, `SetFix.gfp`); they are fixed points once the maps are shown monotone. The
 functions `F̃` are defined along the sequence of declarations (`DeclSeq.interpFrom`), like the
 productivity of the functor symbols. Every set carries its type explicitly: `F̃(K⃗, C⃗)` contains
 only canonical elements of `F(K⃗)`.
+
+The construction, and most of the normalization proof (Sections 4.3 and 4.5), is stated for a
+reduction system `R : ds.RedSys`: a reduction relation with its canonical elements and
+destructuring, and the rules shared by LAZY and FULL. LAZY is `DeclSeq.lazy`; FULL is
+`DeclSeq.full` (CPL/Prog/FNormBasic.lean).
 -/
 
 @[expose] public section
@@ -171,45 +176,113 @@ theorem interpFrom_entry : {S : CSig} → (ds : DeclSeq S S') → (I : SymInterp
 
 end General
 
-variable {S' : CSig} (ds : DeclSeq CSig.empty S') (T : GFExp S')
+/-! ### Reduction systems -/
 
-/-- The canonical elements of `K`, as a set. -/
-def CE (K : GFExp S') : Set (GExp S') := {c | ds.Canonical c ∧ HasType (Ctx.empty S' 0) c T K}
+variable {S' : CSig} in
+/-- The data Tait's method (Section 4.3) is parameterized by: a reduction relation
+`red T e c c'` (`⟨e, c⟩ ⇒ c'` for elements `c : T → _`), the canonical elements it produces, and
+the destructuring `⇝` of the rule R-NAT used by the reductions of right objects. LAZY
+(`DeclSeq.lazy`: `Red`, `Dest`, `Canonical`) and FULL (`DeclSeq.full`: `FRed`, `FDest`, `UCan`)
+are instances. The sets `F̃`, calculability and the properties of `F̃` that only need the rules
+I-RED and C-RED are defined and proved once for every instance. -/
+structure RedSys (ds : DeclSeq CSig.empty S') where
+  /-- `⟨e, c⟩ ⇒ c'`, for elements `c : T → _`. -/
+  red : GFExp S' → GExp S' → GExp S' → GExp S' → Prop
+  /-- The canonical elements. -/
+  can : GExp S' → Prop
+  /-- `⟨c, E, R⟩ ⇝ ⟨ψR[Ks](e⃗), c''⟩`, for elements `c : T → _`. -/
+  dest : GFExp S' → (i : Fin ds.length) → GExp S' → FExp S'.Γ 1 →
+    (Fin ((ds.entry i).D.n + 1) → GFExp S') → (Fin (ds.entry i).D.m → GExp S') → GExp S' → Prop
+  /-- IDENT. -/
+  red_id (T K : GFExp S') (c : GExp S') : red T (.id K) c c
+  /-- COMP. -/
+  red_comp {T : GFExp S'} {e₁ e₂ c c'' c' : GExp S'} :
+    red T e₂ c c'' → red T e₁ c'' c' → red T (.comp e₁ e₂) c c'
+  /-- L-NAT. -/
+  red_lnat (T : GFExp S') {i : Fin ds.length} (hl : (ds.entry i).D.side = .left)
+    (j : Fin (ds.entry i).D.m) (Ks : Fin (ds.entry i).D.n → GFExp S') (c : GExp S') :
+    red T (.nt ((ds.entry i).nt j) Ks) c (.comp (.nt ((ds.entry i).nt j) Ks) c)
+  /-- L-FACT. -/
+  red_lfact {T : GFExp S'} {i : Fin ds.length} (hl : (ds.entry i).D.side = .left)
+    {Ks : Fin ((ds.entry i).D.n + 1) → GFExp S'} {es : Fin (ds.entry i).D.m → GExp S'}
+    {j : Fin (ds.entry i).D.m} {Ks' : Fin (ds.entry i).D.n → GFExp S'} {c c' : GExp S'} :
+    red T ((ds.entry i).lfactArg Ks es j) c c' →
+    red T (.fac (ds.entry i).fac Ks es) (.comp (.nt ((ds.entry i).nt j) Ks') c) c'
+  /-- FN. -/
+  red_fn {T : GFExp S'} {i : Fin ds.length} {es : Fin (ds.entry i).D.n → GExp S'}
+    {c c' : GExp S'} : red T ((ds.entry i).fnExpand es) c c' → red T (.fn (ds.entry i).sym es) c c'
+  /-- `⟨ψR(e⃗) ∘ c, Y, R⟩ ⇝ ⟨ψR(e⃗), c⟩`. -/
+  dest_var (T : GFExp S') (i : Fin ds.length) (Ks : Fin ((ds.entry i).D.n + 1) → GFExp S')
+    (es : Fin (ds.entry i).D.m → GExp S') (c : GExp S') :
+    dest T i (.comp (.fac (ds.entry i).fac Ks es) c) (.var 0) Ks es c
+  /-- `I` is canonical. -/
+  can_id (K : GFExp S') : can (.id K)
+  /-- `α_{L,j} ∘ c` is canonical for a canonical `c`. -/
+  can_lnat {i : Fin ds.length} (hl : (ds.entry i).D.side = .left) (j : Fin (ds.entry i).D.m)
+    (Ks : Fin (ds.entry i).D.n → GFExp S') {c : GExp S'} :
+    can c → can (.comp (.nt ((ds.entry i).nt j) Ks) c)
+  /-- Thm 4.3.1 (and its FULL version): reductions of a computable sequence give canonical
+  elements of the right type. -/
+  sound {T : GFExp S'} {e c c' : GExp S'} {K : GFExp S'} : ds.Computable → red T e c c' → can c →
+    (AExp.comp e c).IsElement T K → can c' ∧ c'.IsElement T K
+
+variable {S' : CSig} (ds : DeclSeq CSig.empty S') in
+/-- LAZY reduction (Def 4.2.1) and canonical elements (Def 4.2.6) as a reduction system. -/
+abbrev lazy : ds.RedSys where
+  red := ds.Red
+  can := ds.Canonical
+  dest := ds.Dest
+  red_id _ K c := .ident K c
+  red_comp := .comp
+  red_lnat _ _ hl j Ks c := .lnat hl j Ks c
+  red_lfact hl := .lfact hl
+  red_fn := .fn
+  dest_var _ := .var
+  can_id := .id
+  can_lnat {i} hl j _ _ hc := .nt ⟨i, j, hl, rfl⟩ hc
+  sound hC h hc ht := (Red.sound hC h hc ht).1
+
+namespace RedSys
+
+variable {S' : CSig} {ds : DeclSeq CSig.empty S'} (R : ds.RedSys) (T : GFExp S')
+
+/-- The canonical elements of `K` (of type `T → K`), as a set. -/
+def CE (K : GFExp S') : Set (GExp S') := {c | R.can c ∧ HasType (Ctx.empty S' 0) c T K}
 
 /-- `F̃` for every functor symbol of the final signature. -/
 def symI : SymInterp S' S'.Γ :=
-  interpFrom (ds.Red T) (ds.CE T) ds fun _ _ F => nomatch F
+  interpFrom (R.red T) (R.CE T) ds fun _ _ F => nomatch F
 
 /-- `F̃` for the symbols of the signature extended by the `i`-th entry. -/
 def entryI (i : Fin ds.length) : SymInterp S' (ds.entry i).S.Γ :=
-  entryInterp (ds.Red T) (ds.CE T) ds (fun _ _ F => nomatch F) i
+  entryInterp (R.red T) (R.CE T) ds (fun _ _ F => nomatch F) i
 
 /-- `Ẽ(K⃗, C⃗)` for a functorial expression of the final signature. -/
 def sem {n : ℕ} (E : FExp S'.Γ n) (Ks : Fin n → GFExp S') (Cs : Fin n → Set (GExp S')) :
     Set (GExp S') :=
-  E.sinterp (FSig.Hom.id _) (ds.symI T) Ks Cs
+  E.sinterp (FSig.Hom.id _) (R.symI T) Ks Cs
 
 /-- Hagino, Def 4.3.6: `Ω_K`, the computable canonical elements of a closed object `K`. -/
-def Omega (K : GFExp S') : Set (GExp S') := ds.sem T K Fin.elim0 Fin.elim0
+def Omega (K : GFExp S') : Set (GExp S') := R.sem T K Fin.elim0 Fin.elim0
 
-variable {ds T}
+variable {R T}
 
 /-! ### Computing `Ẽ` -/
 
 @[simp] theorem sem_var {n : ℕ} (x : Fin n) (Ks : Fin n → GFExp S') (Cs : Fin n → Set (GExp S')) :
-    ds.sem T (.var x) Ks Cs = Cs x := rfl
+    R.sem T (.var x) Ks Cs = Cs x := rfl
 
 theorem sem_app {n k : ℕ} {v : Fin k → Var} (F : S'.Γ.Sym k v) (Es : Fin k → FExp S'.Γ n)
     (Ks : Fin n → GFExp S') (Cs : Fin n → Set (GExp S')) :
-    ds.sem T (.app F Es) Ks Cs =
-      ds.symI T F (fun j => (Es j).subst Ks) (fun j => ds.sem T (Es j) Ks Cs) := by
+    R.sem T (.app F Es) Ks Cs =
+      R.symI T F (fun j => (Es j).subst Ks) (fun j => R.sem T (Es j) Ks Cs) := by
   simp only [sem, FExp.sinterp, FExp.rename_id]
 
 /-- `E[F⃗]~ = Ẽ(F̃⃗)`. -/
 theorem sem_subst {n m : ℕ} (E : FExp S'.Γ n) (Fs : Fin n → FExp S'.Γ m)
     (Ks : Fin m → GFExp S') (Cs : Fin m → Set (GExp S')) :
-    ds.sem T (E.subst Fs) Ks Cs =
-      ds.sem T E (fun y => (Fs y).subst Ks) (fun y => ds.sem T (Fs y) Ks Cs) := by
+    R.sem T (E.subst Fs) Ks Cs =
+      R.sem T E (fun y => (Fs y).subst Ks) (fun y => R.sem T (Fs y) Ks Cs) := by
   induction E with
   | var x => rfl
   | app F Es ih => simp only [FExp.subst_app, sem_app, ih, FExp.subst_subst]
@@ -217,7 +290,7 @@ theorem sem_subst {n m : ℕ} (E : FExp S'.Γ n) (Fs : Fin n → FExp S'.Γ m)
 /-- `Ẽ(K⃗, C⃗)` depends only on the variables occurring in `E`. -/
 theorem sem_congr {n : ℕ} (E : FExp S'.Γ n) {Ks Ks' : Fin n → GFExp S'}
     {Cs Cs' : Fin n → Set (GExp S')} (h : ∀ x, E.Occurs x → Ks x = Ks' x ∧ Cs x = Cs' x) :
-    ds.sem T E Ks Cs = ds.sem T E Ks' Cs' := by
+    R.sem T E Ks Cs = R.sem T E Ks' Cs' := by
   induction E with
   | var x => exact (h x rfl).2
   | app F Es ih =>
@@ -230,12 +303,12 @@ theorem sem_congr {n : ℕ} (E : FExp S'.Γ n) {Ks Ks' : Fin n → GFExp S'}
 
 theorem sem_congr_sets {n : ℕ} (E : FExp S'.Γ n) (Ks : Fin n → GFExp S')
     {Cs Cs' : Fin n → Set (GExp S')} (h : ∀ x, E.Occurs x → Cs x = Cs' x) :
-    ds.sem T E Ks Cs = ds.sem T E Ks Cs' :=
+    R.sem T E Ks Cs = R.sem T E Ks Cs' :=
   sem_congr E fun x hx => ⟨rfl, h x hx⟩
 
 /-- `Ω_{E[K⃗]} = Ẽ(K⃗, Ω_{K⃗})`. -/
 theorem omega_subst {n : ℕ} (E : FExp S'.Γ n) (Ks : Fin n → GFExp S') :
-    ds.Omega T (E.subst Ks) = ds.sem T E Ks fun y => ds.Omega T (Ks y) := by
+    R.Omega T (E.subst Ks) = R.sem T E Ks fun y => R.Omega T (Ks y) := by
   rw [Omega, sem_subst]
   refine sem_congr E fun x _ => ⟨?_, rfl⟩
   have := FExp.subst_closed (Ks x) FExp.var Fin.elim0
@@ -245,64 +318,64 @@ theorem omega_subst {n : ℕ} (E : FExp S'.Γ n) (Ks : Fin n → GFExp S') :
 
 theorem entryI_eq (i : Fin ds.length) {k : ℕ} {v : Fin k → Var}
     (G : (ds.entry i).S.Γ.Sym k v) :
-    ds.entryI T i G = ds.symI T (((ds.entry i).D.oldHom (ds.entry i).hom).map G) :=
-  (interpFrom_entry (ds.Red T) (ds.CE T) ds _ i (ExtSym.old G)).symm
+    R.entryI T i G = R.symI T (((ds.entry i).D.oldHom (ds.entry i).hom).map G) :=
+  (interpFrom_entry (R.red T) (R.CE T) ds _ i (ExtSym.old G)).symm
 
 /-- `Ẽ` of the translation of an expression of the signature of an entry. -/
 theorem sem_entry (i : Fin ds.length) {n : ℕ} (E : FExp (ds.entry i).S.Γ n)
     (Ks : Fin n → GFExp S') (Cs : Fin n → Set (GExp S')) :
-    ds.sem T ((E.rename (ds.entry i).D.inclΓ).rename (ds.entry i).hom.fsig) Ks Cs =
-      E.sinterp ((ds.entry i).D.oldHom (ds.entry i).hom) (ds.entryI T i) Ks Cs := by
-  rw [sem, FExp.sinterp_rename _ _ (I' := fun _ _ F => ds.symI T ((ds.entry i).hom.fsig.map F))
+    R.sem T ((E.rename (ds.entry i).D.inclΓ).rename (ds.entry i).hom.fsig) Ks Cs =
+      E.sinterp ((ds.entry i).D.oldHom (ds.entry i).hom) (R.entryI T i) Ks Cs := by
+  rw [sem, FExp.sinterp_rename _ _ (I' := fun _ _ F => R.symI T ((ds.entry i).hom.fsig.map F))
     (fun _ _ _ => rfl), FExp.sinterp_rename (ds.entry i).D.inclΓ
     ((ds.entry i).hom.fsig.comp (FSig.Hom.id _))
-    (I := fun _ _ F => ds.symI T ((ds.entry i).hom.fsig.map F)) (I' := ds.entryI T i)
+    (I := fun _ _ F => R.symI T ((ds.entry i).hom.fsig.map F)) (I' := R.entryI T i)
     (fun _ _ G => (entryI_eq i G).symm)]
   rfl
 
 theorem sem_facPremDom (i : Fin ds.length) (j : Fin (ds.entry i).D.m)
     (Ks : Fin ((ds.entry i).D.n + 1) → GFExp S') (Cs : Fin _ → Set (GExp S')) :
-    ds.sem T (S'.facPremDom (ds.entry i).fac j) Ks Cs =
-      ((ds.entry i).D.dom j).sinterp ((ds.entry i).D.oldHom (ds.entry i).hom) (ds.entryI T i)
+    R.sem T (S'.facPremDom (ds.entry i).fac j) Ks Cs =
+      ((ds.entry i).D.dom j).sinterp ((ds.entry i).D.oldHom (ds.entry i).hom) (R.entryI T i)
         Ks Cs := by
   rw [Entry.fac, (ds.entry i).hom.facPremDom_fac]
   exact sem_entry i _ Ks Cs
 
 theorem sem_facPremCod (i : Fin ds.length) (j : Fin (ds.entry i).D.m)
     (Ks : Fin ((ds.entry i).D.n + 1) → GFExp S') (Cs : Fin _ → Set (GExp S')) :
-    ds.sem T (S'.facPremCod (ds.entry i).fac j) Ks Cs =
-      ((ds.entry i).D.cod j).sinterp ((ds.entry i).D.oldHom (ds.entry i).hom) (ds.entryI T i)
+    R.sem T (S'.facPremCod (ds.entry i).fac j) Ks Cs =
+      ((ds.entry i).D.cod j).sinterp ((ds.entry i).D.oldHom (ds.entry i).hom) (R.entryI T i)
         Ks Cs := by
   rw [Entry.fac, (ds.entry i).hom.facPremCod_fac]
   exact sem_entry i _ Ks Cs
 
-variable (ds T) in
+variable (R T) in
 /-- The map whose least fixed point is `L̃(K⃗, C⃗)`, in the final signature. -/
 def leftStep (i : Fin ds.length) (Ks : Fin (ds.entry i).D.n → GFExp S')
     (Cs : Fin (ds.entry i).D.n → Set (GExp S')) (X : Set (GExp S')) : Set (GExp S') :=
-  {c | c ∈ ds.CE T (.app (ds.entry i).sym Ks) ∧ ∃ j c₂, c = .comp (.nt ((ds.entry i).nt j) Ks) c₂ ∧
-    c₂ ∈ ds.sem T (S'.facPremDom (ds.entry i).fac j) (Fin.cons (.app (ds.entry i).sym Ks) Ks)
+  {c | c ∈ R.CE T (.app (ds.entry i).sym Ks) ∧ ∃ j c₂, c = .comp (.nt ((ds.entry i).nt j) Ks) c₂ ∧
+    c₂ ∈ R.sem T (S'.facPremDom (ds.entry i).fac j) (Fin.cons (.app (ds.entry i).sym Ks) Ks)
       (Fin.cons X Cs)}
 
-variable (ds T) in
+variable (R T) in
 /-- The map whose greatest fixed point is `R̃(K⃗, C⃗)`, in the final signature. -/
 def rightStep (i : Fin ds.length) (Ks : Fin (ds.entry i).D.n → GFExp S')
     (Cs : Fin (ds.entry i).D.n → Set (GExp S')) (X : Set (GExp S')) : Set (GExp S') :=
-  {c | c ∈ ds.CE T (.app (ds.entry i).sym Ks) ∧ ∀ j,
-    ∀ c₀ ∈ ds.sem T (S'.facPremDom (ds.entry i).fac j) (Fin.cons (.app (ds.entry i).sym Ks) Ks)
+  {c | c ∈ R.CE T (.app (ds.entry i).sym Ks) ∧ ∀ j,
+    ∀ c₀ ∈ R.sem T (S'.facPremDom (ds.entry i).fac j) (Fin.cons (.app (ds.entry i).sym Ks) Ks)
       (Fin.cons {c} Cs),
-      ∃ c'', ds.Red T (.nt ((ds.entry i).nt j) Ks) c₀ c'' ∧
-        c'' ∈ ds.sem T (S'.facPremCod (ds.entry i).fac j)
+      ∃ c'', R.red T (.nt ((ds.entry i).nt j) Ks) c₀ c'' ∧
+        c'' ∈ R.sem T (S'.facPremCod (ds.entry i).fac j)
           (Fin.cons (.app (ds.entry i).sym Ks) Ks) (Fin.cons X Cs)}
 
 theorem symI_entry (i : Fin ds.length) :
-    ds.symI T (ds.entry i).sym =
-      (ds.entry i).D.newInterp (ds.Red T) (ds.CE T) (ds.entry i).hom (ds.entryI T i) :=
-  interpFrom_entry (ds.Red T) (ds.CE T) ds _ i ExtSym.new
+    R.symI T (ds.entry i).sym =
+      (ds.entry i).D.newInterp (R.red T) (R.CE T) (ds.entry i).hom (R.entryI T i) :=
+  interpFrom_entry (R.red T) (R.CE T) ds _ i ExtSym.new
 
 theorem symI_left {i : Fin ds.length} (hl : (ds.entry i).D.side = .left)
     (Ks : Fin (ds.entry i).D.n → GFExp S') (Cs : Fin (ds.entry i).D.n → Set (GExp S')) :
-    ds.symI T (ds.entry i).sym Ks Cs = SetFix.lfp (ds.leftStep T i Ks Cs) := by
+    R.symI T (ds.entry i).sym Ks Cs = SetFix.lfp (R.leftStep T i Ks Cs) := by
   rw [symI_entry, Decl.newInterp]
   split
   · congr 1
@@ -313,7 +386,7 @@ theorem symI_left {i : Fin ds.length} (hl : (ds.entry i).D.side = .left)
 
 theorem symI_right {i : Fin ds.length} (hr : (ds.entry i).D.side = .right)
     (Ks : Fin (ds.entry i).D.n → GFExp S') (Cs : Fin (ds.entry i).D.n → Set (GExp S')) :
-    ds.symI T (ds.entry i).sym Ks Cs = SetFix.gfp (ds.rightStep T i Ks Cs) := by
+    R.symI T (ds.entry i).sym Ks Cs = SetFix.gfp (R.rightStep T i Ks Cs) := by
   rw [symI_entry, Decl.newInterp]
   split
   · rename_i h; rw [hr] at h; cases h
@@ -321,6 +394,8 @@ theorem symI_right {i : Fin ds.length} (hr : (ds.entry i).D.side = .right)
     funext X
     simp only [Decl.rightStep, rightStep, sem_facPremDom, sem_facPremCod]
     rfl
+
+end RedSys
 
 end DeclSeq
 

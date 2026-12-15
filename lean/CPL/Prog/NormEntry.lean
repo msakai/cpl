@@ -6,13 +6,14 @@ public import CPL.Prog.NormExp
 # `F̃` for the declared functor of an entry: monotonicity and Prop 4.3.9
 
 For the declared functor `F` of the `i`-th entry, assuming that the symbols of its `Eⱼ`, `Eⱼ'`
-(all declared before `F`) have the properties of `DeclSeq.GoodAt`:
+(all declared before `F`) have the properties of `DeclSeq.RedSys.GoodAt`:
 
-* `DeclSeq.monoAt`: `F̃` is monotonic or anti-monotonic according to the variance of `F` (the
-  well-definedness part of Def 4.3.5);
-* `DeclSeq.functAt`: Hagino, Prop 4.3.9, `F(e⃗)` maps `F̃(C⃗)` to `F̃(C⃗')`. The paper proves it by
-  induction on the approximations `L̃_β`, `R̃_β`; we use induction on the least fixed point and
-  coinduction on the greatest one.
+* `DeclSeq.RedSys.monoAt`: `F̃` is monotonic or anti-monotonic according to the variance of `F`
+  (the well-definedness part of Def 4.3.5), for every reduction system;
+* Hagino, Prop 4.3.9, `F(e⃗)` maps `F̃(C⃗)` to `F̃(C⃗')`: for a left object for every reduction
+  system (`DeclSeq.RedSys.functAt_left`), for a right object for LAZY (`DeclSeq.functAt_right`;
+  FULL: CPL/Prog/FNormEntry.lean). The paper proves it by induction on the approximations `L̃_β`,
+  `R̃_β`; we use induction on the least fixed point and coinduction on the greatest one.
 -/
 
 @[expose] public section
@@ -120,10 +121,41 @@ theorem closeAt_cons_zero {n : ℕ} (X : GFExp S') (Ks : Fin n → GFExp S') :
   · simp [closeAt]
   · simp [closeAt, Fin.succ_ne_zero]
 
-theorem sem_cons_mono {n : ℕ} (E : FExp S'.Γ (n + 1)) (hE : ds.AllGood T E)
+section
+
+variable {i : Fin ds.length}
+
+/-- The expansion of `L(e⃗) : L(K⃗) → L(L⃗)` for a left object `L`, by `LFEQ`. -/
+theorem fnExpand_left (hl : (ds.entry i).D.side = .left)
+    {es : Fin (ds.entry i).D.n → GExp S'} {Ks Ls : Fin (ds.entry i).D.n → GFExp S'}
+    (h : HasType (Ctx.empty S' 0) (.fn (ds.entry i).sym es) (.app (ds.entry i).sym Ks)
+      (.app (ds.entry i).sym Ls)) :
+    (ds.entry i).fnExpand es = .fac (ds.entry i).fac (Fin.cons (.app (ds.entry i).sym Ls) Ks)
+      fun k => .comp ((S'.facPremCod (ds.entry i).fac k).mapE
+          (Fin.cons (.app (ds.entry i).sym Ls) Ks) (Fin.cons (.id (.app (ds.entry i).sym Ls)) es))
+        (.comp (.nt ((ds.entry i).nt k) Ls) ((S'.facPremDom (ds.entry i).fac k).mapE
+          (Fin.cons (.app (ds.entry i).sym Ls) Ks)
+          (Fin.cons (.id (.app (ds.entry i).sym Ls)) es))) := by
+  obtain ⟨hA, hB, hArg⟩ := fn_objs h
+  simp only [Entry.fnExpand, Entry.fnMap, Entry.fnFacObjs, Entry.fnObjX, Entry.fnParams, hl, hA,
+    hB, hArg]
+
+/-- The expansion of a typed `F(e⃗)` is typed. -/
+theorem fnExpand_hasType {es : Fin (ds.entry i).D.n → GExp S'} {A B : GFExp S'}
+    (h : HasType (Ctx.empty S' 0) (.fn (ds.entry i).sym es) A B) :
+    HasType (Ctx.empty S' 0) ((ds.entry i).fnExpand es) A B := by
+  exact ((feq_eqv h).rel h).typed.2
+
+end
+
+namespace RedSys
+
+variable {R : ds.RedSys}
+
+theorem sem_cons_mono {n : ℕ} (E : FExp S'.Γ (n + 1)) (hE : R.AllGood T E)
     (h0 : E.varity 0 = .pos ∨ E.varity 0 = .free) (Ks : Fin (n + 1) → GFExp S')
     (Cs : Fin n → Set (GExp S')) {X Y : Set (GExp S')} (hXY : X ⊆ Y) :
-    ds.sem T E Ks (Fin.cons X Cs) ⊆ ds.sem T E Ks (Fin.cons Y Cs) := by
+    R.sem T E Ks (Fin.cons X Cs) ⊆ R.sem T E Ks (Fin.cons Y Cs) := by
   refine sem_varRel E hE .pos Ks fun x => ?_
   refine Fin.cases ?_ (fun p => ?_) x
   · simp only [Fin.cons_zero, Var.pos_mul]
@@ -137,36 +169,36 @@ theorem sem_cons_mono {n : ℕ} (E : FExp S'.Γ (n + 1)) (hE : ds.AllGood T E)
 section
 
 variable {i : Fin ds.length}
-  (hprev : ∀ j, ds.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
-    ds.AllGood T (S'.facPremCod (ds.entry i).fac j))
+  (hprev : ∀ j, R.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
+    R.AllGood T (S'.facPremCod (ds.entry i).fac j))
 include hprev
 
 theorem leftStep_mono (Ks : Fin (ds.entry i).D.n → GFExp S')
-    (Cs : Fin (ds.entry i).D.n → Set (GExp S')) : Monotone (ds.leftStep T i Ks Cs) :=
+    (Cs : Fin (ds.entry i).D.n → Set (GExp S')) : Monotone (R.leftStep T i Ks Cs) :=
   fun _ _ hXY _ ⟨hce, j, c₂, hc, hc₂⟩ =>
     ⟨hce, j, c₂, hc, sem_cons_mono _ (hprev j).1 (varity_facPremDom_zero i j) _ _ hXY hc₂⟩
 
 theorem rightStep_mono (Ks : Fin (ds.entry i).D.n → GFExp S')
-    (Cs : Fin (ds.entry i).D.n → Set (GExp S')) : Monotone (ds.rightStep T i Ks Cs) :=
+    (Cs : Fin (ds.entry i).D.n → Set (GExp S')) : Monotone (R.rightStep T i Ks Cs) :=
   fun _ _ hXY _ ⟨hce, h⟩ => ⟨hce, fun j c₀ hc₀ =>
     let ⟨c'', r, hc''⟩ := h j c₀ hc₀
     ⟨c'', r, sem_cons_mono _ (hprev j).2 (varity_facPremCod_zero i j) _ _ hXY hc''⟩⟩
 
 theorem lfp_left_sub {hl : (ds.entry i).D.side = .left} (Ks : Fin (ds.entry i).D.n → GFExp S')
     (Cs : Fin (ds.entry i).D.n → Set (GExp S')) :
-    ds.leftStep T i Ks Cs (ds.symI T (ds.entry i).sym Ks Cs) ⊆ ds.symI T (ds.entry i).sym Ks Cs := by
+    R.leftStep T i Ks Cs (R.symI T (ds.entry i).sym Ks Cs) ⊆ R.symI T (ds.entry i).sym Ks Cs := by
   rw [symI_left hl]
   exact SetFix.map_lfp_le (leftStep_mono hprev Ks Cs)
 
 theorem gfp_right_sub {hr : (ds.entry i).D.side = .right} (Ks : Fin (ds.entry i).D.n → GFExp S')
     (Cs : Fin (ds.entry i).D.n → Set (GExp S')) :
-    ds.symI T (ds.entry i).sym Ks Cs ⊆ ds.rightStep T i Ks Cs (ds.symI T (ds.entry i).sym Ks Cs) := by
+    R.symI T (ds.entry i).sym Ks Cs ⊆ R.rightStep T i Ks Cs (R.symI T (ds.entry i).sym Ks Cs) := by
   rw [symI_right hr]
   exact SetFix.gfp_le_map (rightStep_mono hprev Ks Cs)
 
 /-! ### Monotonicity of `F̃` -/
 
-theorem monoAt : ds.MonoAt T i := by
+theorem monoAt : R.MonoAt T i := by
   intro Ks Cs Cs' h
   have hpar : ∀ (u : Var) (E : FExp S'.Γ ((ds.entry i).D.n + 1)) (X : Set (GExp S')),
       (∀ p, VarRel (u * E.varity p.succ) (Cs p) (Cs' p)) →
@@ -191,33 +223,10 @@ theorem monoAt : ds.MonoAt T i := by
     rw [Var.pos_mul]
     exact (h p).mono ((varity_le_extVar i j p).2 hs).2
 
-/-! ### Prop 4.3.9 -/
-
-omit hprev in
-/-- The expansion of `L(e⃗) : L(K⃗) → L(L⃗)` for a left object `L`, by `LFEQ`. -/
-theorem fnExpand_left (hl : (ds.entry i).D.side = .left)
-    {es : Fin (ds.entry i).D.n → GExp S'} {Ks Ls : Fin (ds.entry i).D.n → GFExp S'}
-    (h : HasType (Ctx.empty S' 0) (.fn (ds.entry i).sym es) (.app (ds.entry i).sym Ks)
-      (.app (ds.entry i).sym Ls)) :
-    (ds.entry i).fnExpand es = .fac (ds.entry i).fac (Fin.cons (.app (ds.entry i).sym Ls) Ks)
-      fun k => .comp ((S'.facPremCod (ds.entry i).fac k).mapE
-          (Fin.cons (.app (ds.entry i).sym Ls) Ks) (Fin.cons (.id (.app (ds.entry i).sym Ls)) es))
-        (.comp (.nt ((ds.entry i).nt k) Ls) ((S'.facPremDom (ds.entry i).fac k).mapE
-          (Fin.cons (.app (ds.entry i).sym Ls) Ks)
-          (Fin.cons (.id (.app (ds.entry i).sym Ls)) es))) := by
-  obtain ⟨hA, hB, hArg⟩ := fn_objs h
-  simp only [Entry.fnExpand, Entry.fnMap, Entry.fnFacObjs, Entry.fnObjX, Entry.fnParams, hl, hA,
-    hB, hArg]
-
-omit hprev in
-/-- The expansion of a typed `F(e⃗)` is typed. -/
-theorem fnExpand_hasType {es : Fin (ds.entry i).D.n → GExp S'} {A B : GFExp S'}
-    (h : HasType (Ctx.empty S' 0) (.fn (ds.entry i).sym es) A B) :
-    HasType (Ctx.empty S' 0) ((ds.entry i).fnExpand es) A B := by
-  exact ((feq_eqv h).rel h).typed.2
+/-! ### Prop 4.3.9, left objects -/
 
 theorem functAt_left (hC : ds.Computable) (hl : (ds.entry i).D.side = .left) :
-    ds.FunctAt T i := by
+    R.FunctAt T i := by
   intro es As Bs Cs Cs' ht hcalc
   have hΓ := ds.noFree CSig.empty_noFree
   have hexp := fnExpand_left hl ht
@@ -231,9 +240,9 @@ theorem functAt_left (hC : ds.Computable) (hl : (ds.entry i).D.side = .left) :
         (Fin.cons (.id (.app (ds.entry i).sym Bs)) es))) with hΨdef
   have hLC := hC.leftComputable
   -- the elements on which `Ψ` reduces into `L̃(B⃗, C⃗')`
-  let P : Set (GExp S') := {d | d ∈ ds.symI T (ds.entry i).sym As Cs ∧
-    ∃ d', ds.Red T Ψ d d' ∧ d' ∈ ds.symI T (ds.entry i).sym Bs Cs'}
-  have hP : ds.leftStep T i As Cs P ⊆ P := by
+  let P : Set (GExp S') := {d | d ∈ R.symI T (ds.entry i).sym As Cs ∧
+    ∃ d', R.red T Ψ d d' ∧ d' ∈ R.symI T (ds.entry i).sym Bs Cs'}
+  have hP : R.leftStep T i As Cs P ⊆ P := by
     rintro d ⟨hce, j, c₂, rfl, hc₂⟩
     refine ⟨lfp_left_sub hprev (hl := hl) As Cs
       (leftStep_mono hprev As Cs (fun d (hd : d ∈ P) => hd.1) ⟨hce, j, c₂, rfl, hc₂⟩), ?_⟩
@@ -241,7 +250,7 @@ theorem functAt_left (hC : ds.Computable) (hl : (ds.entry i).D.side = .left) :
     obtain ⟨c₃, r₃, hc₃⟩ := mapE_calc (S'.facPremDom (ds.entry i).fac j) (hprev j).1
       (K := Fin.cons (.app (ds.entry i).sym As) As)
       (L := Fin.cons (.app (ds.entry i).sym Bs) As)
-      (Cs := Fin.cons P Cs) (Cs' := Fin.cons (ds.symI T (ds.entry i).sym Bs Cs') Cs)
+      (Cs := Fin.cons P Cs) (Cs' := Fin.cons (R.symI T (ds.entry i).sym Bs Cs') Cs)
       (es := Fin.cons Ψ fun p => .id (As p)) (u := .pos) (.inl rfl)
       (fun x => by
         refine Fin.cases ?_ (fun p => FExp.ArgOK.id _ _ _) x
@@ -258,8 +267,8 @@ theorem functAt_left (hC : ds.Computable) (hl : (ds.entry i).D.side = .left) :
     obtain ⟨c₄, r₄, hc₄⟩ := mapE_calc (S'.facPremDom (ds.entry i).fac j) (hprev j).1
       (K := Fin.cons (.app (ds.entry i).sym Bs) As)
       (L := Fin.cons (.app (ds.entry i).sym Bs) Bs)
-      (Cs := Fin.cons (ds.symI T (ds.entry i).sym Bs Cs') Cs)
-      (Cs' := Fin.cons (ds.symI T (ds.entry i).sym Bs Cs') Cs')
+      (Cs := Fin.cons (R.symI T (ds.entry i).sym Bs Cs') Cs)
+      (Cs' := Fin.cons (R.symI T (ds.entry i).sym Bs Cs') Cs')
       (es := Fin.cons (.id (.app (ds.entry i).sym Bs)) es) (u := .pos) (.inl rfl)
       (fun x => by
         refine Fin.cases (FExp.ArgOK.id _ _ _) (fun p => ?_) x
@@ -274,20 +283,34 @@ theorem functAt_left (hC : ds.Computable) (hl : (ds.entry i).D.side = .left) :
     have hcod : (S'.facPremCod (ds.entry i).fac j).mapE (Fin.cons (.app (ds.entry i).sym Bs) As)
         (Fin.cons (.id (.app (ds.entry i).sym Bs)) es) = .id (.app (ds.entry i).sym Bs) := by
       rw [facPremCod_var (hLC i hl j)]; rfl
-    have hred : ds.Red T Ψ (.comp (.nt ((ds.entry i).nt j) As) c₂)
+    have hred : R.red T Ψ (.comp (.nt ((ds.entry i).nt j) As) c₂)
         (.comp (.nt ((ds.entry i).nt j) Bs) c₄) := by
-      refine .lfact hl (.comp r₃ (.comp (.comp r₄ (.lnat hl j Bs c₄)) ?_))
-      rw [hcod]; exact .ident _ _
+      refine R.red_lfact hl (R.red_comp r₃ (R.red_comp (R.red_comp r₄ (R.red_lnat T hl j Bs c₄)) ?_))
+      rw [hcod]; exact R.red_id T _ _
     refine ⟨_, hred, lfp_left_sub hprev (hl := hl) Bs Cs' ⟨?_, j, c₄, rfl, hc₄⟩⟩
-    have := Red.sound hC hred hce.1 (.comp hΨ hce.2)
-    exact ⟨this.1.1, this.1.2⟩
+    exact R.sound hC hred hce.1 (.comp hΨ hce.2)
   intro d hd
   rw [symI_left hl] at hd
   obtain ⟨-, d', r, hd'⟩ := SetFix.lfp_le hP hd
-  exact ⟨d', .fn (hexp ▸ r), hd'⟩
+  exact ⟨d', R.red_fn (hexp ▸ r), hd'⟩
+
+end
+
+end RedSys
+
+open RedSys
+
+/-! ### Prop 4.3.9, right objects (LAZY) -/
+
+section
+
+variable {i : Fin ds.length}
+  (hprev : ∀ j, ds.lazy.AllGood T (S'.facPremDom (ds.entry i).fac j) ∧
+    ds.lazy.AllGood T (S'.facPremCod (ds.entry i).fac j))
+include hprev
 
 theorem functAt_right (hC : ds.Computable) (hr : (ds.entry i).D.side = .right) :
-    ds.FunctAt T i := by
+    ds.lazy.FunctAt T i := by
   intro es As Bs Cs Cs' ht hcalc
   have hΓ := ds.noFree CSig.empty_noFree
   have hexp := fnExpand_right hr ht
@@ -306,9 +329,9 @@ theorem functAt_right (hC : ds.Computable) (hr : (ds.entry i).D.side = .right) :
     rw [hr] at h
     exact (productive_facPremDom i j 0).2 (h j)
   -- the images `Ψ ∘ c` of the elements of `R̃(A⃗, C⃗)`
-  set RA := ds.symI T (ds.entry i).sym As Cs with hRA
+  set RA := ds.lazy.symI T (ds.entry i).sym As Cs with hRA
   let X : Set (GExp S') := {d | ∃ c ∈ RA, d = .comp Ψ c}
-  have hX : X ⊆ ds.rightStep T i Bs Cs' X := by
+  have hX : X ⊆ ds.lazy.rightStep T i Bs Cs' X := by
     rintro d ⟨c, hc, rfl⟩
     have hcCE := symI_sub_CE i As Cs hc
     refine ⟨⟨.fac ⟨i, hr, rfl⟩ hcCE.1, .comp hΨ hcCE.2⟩, fun j c₀ hc₀ => ?_⟩
@@ -375,7 +398,6 @@ theorem functAt_right (hC : ds.Computable) (hr : (ds.entry i).D.side = .right) :
   refine ⟨_, .fn (by rw [hexp]; exact .rfact hr _ _ c), ?_⟩
   rw [symI_right hr]
   exact SetFix.le_gfp hX ⟨c, hc, rfl⟩
-
 end
 
 end DeclSeq

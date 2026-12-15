@@ -89,7 +89,8 @@ lean/
       SoundnessRules.lean Thm 4.3.1 の各規則（R-NAT-F 以外）
       SoundnessNatF.lean  Thm 4.3.1 の R-NAT-F
       Soundness.lean      Thm 4.3.1
-      Interp.lean         F̃（Def 4.3.5、Knaster–Tarski）、Ẽ、Ω（Def 4.3.6）
+      Interp.lean         簡約系 RedSys（LAZY は DeclSeq.lazy）、F̃（Def 4.3.5、Knaster–Tarski）、Ẽ、Ω（Def 4.3.6）
+                          （4.3 節の構成は RedSys について一般に示し、LAZY と FULL で共有する）
       NormBasic.lean      calculable（Def 4.3.7）、変性ごとの集合の関係、エントリの性質 GoodAt
       NormExp.lean        関手式についての単調性・Prop 4.3.9・成分の取り出し・⇝ の存在
       NormEntry.lean      エントリの F̃ の単調性と Prop 4.3.9
@@ -101,8 +102,8 @@ lean/
       Full.lean           無条件な正準元と FULL 簡約（Def 4.5.1, 4.5.2）
       FullSound.lean      FULL の健全性と Prop 4.5.3
       FullDet.lean        FULL の逆転補題と決定性
-      FInterp.lean, FNormBasic.lean, FNormExp.lean, FNormEntry.lean, FNormProd.lean, FNormGood.lean
-                          FULL 用の F̃ とその性質（4.3 節の構成の複製）
+      FNormBasic.lean, FNormEntry.lean, FNormProd.lean
+                          簡約系としての FULL（`DeclSeq.full`）と、右対象の簡約に依存する部分
       FNormalization.lean Thm 4.5.4
       Eval.lean           実行可能な評価器（任意）
   docs/
