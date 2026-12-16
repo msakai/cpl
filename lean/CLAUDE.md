@@ -2,6 +2,7 @@
 
 Lean 4 formalization of Tatsuya Hagino, *A Categorical Programming Language* (PhD thesis, Edinburgh, 1987).
 The overall plan, phases and decisions are in `PLAN.md`. Read it before starting a new phase.
+The planned scope was completed in December 2026; notes for the out-of-scope items (3g, 4h, Chapter 5) and other future work are in `PLAN.md` §8.
 
 ## Build
 
