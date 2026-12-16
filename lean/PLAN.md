@@ -272,7 +272,6 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 - 1 ファイルは数百行程度に抑え、ビルド時間とコンテキスト消費を小さくする。
 - 定理の主張を先に `sorry` 付きで並べてから証明を埋める（statement-first）。主張の妥当性を早くレビューできる。
 - ブランチ運用: `lean` ブランチを形式化の統合ブランチとする。作業は `lean-<phase>-<topic>`（例: `lean-phase2-variance`。`lean` ブランチがあるので `lean/...` という名前は git の制約で作れない）のようなブランチで行い、1 フェーズ（または 1 ステップ）ごとに **`lean` 向けの PR**（`gh pr create --base lean`）を作ってマージする。全体が一通りできてから `lean` → `master` の PR を作る。→ 2026-12 に master へマージした（2i を除く）。以降は作業ブランチから `master` へ直接 PR を作り、`lean` ブランチは使わない。
-- 長く分岐するので、`master` の変更は適宜 `lean` に取り込む（Lean 側は `lean/` 以下で閉じているので、衝突はほぼ起きない想定）。
 - リポジトリ直下の作業ファイル（`cutsea.cpl` など）は形式化のコミットに含めない。
 
 ---
@@ -328,4 +327,44 @@ Phase 0 ─▶ Phase 1 ─┬─▶ 3a (Dialgebra, Left/Right) ─────�
                      縦切り版 4b–4e（具体的な宣言） ─────┴─▶ 一般版 4e (Thm 4.3.2) ─▶ 4f, 4g
 ```
 
-Phase 0 は完了（CI の追加だけ任意で残っている）。Phase 1、2a〜2h、3a〜3f、4a〜4g は完了（Phase 4 の対象範囲は完了）。3e の注記にあった Mathlib の構造体への橋渡しも済んだ。残りは後回しにした 2i（主型推論）と CI の追加。
+Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-12 に完了し、master にマージした。今後の課題は §8 にまとめた。
+
+---
+
+## 8. 今後の課題（2026-12 時点の引き継ぎ）
+
+計画した範囲はすべて終わった。以下は、対象外にした項目や部分的に済ませた項目に取り組むときのためのメモ。着手するときは、ここから該当する項目を §3 の表に移して進める。
+
+### 8.1 対象外にした項目
+
+**3g: Left/Right の存在（3.5 節、Prop 3.5.1, Thm 3.5.2, 3.5.5, Ex 3.5.3–3.5.6）**
+- 現状: `LeftAt F G A`/`RightAt F G A`（`CPL/CDT/Dialgebra.lean`）は存在を仮定して与える構造で、存在は示していない。CDT のモデル（3c）も、宣言された関手の解釈が与えられていることを前提にしている。
+- Thm 3.5.2 の証明は 2 つに分かれる。(a) Prop 3.5.1（ω-鎖 0 → T0 → T²0 → … の余極限が始 T-代数。Adámek の定理）、(b) G_A ⊣ H_A のとき、始 T_A-代数（T_A = H_A ∘ F_A）が DAlg(F_A, G_A) の始対象になること。(b) は随伴の hom 同型の自然性だけで示せ、(a) と独立なので先にやるとよい。結果は `LeftAt F G A` を作る形にすれば、既存の Left の関手性（Prop 3.1.4）や随伴との対応（`CPL/CDT/Adjoint.lean`）にそのまま繋がる。Thm 3.5.5 は双対（Right、ω-極限、右随伴）。
+- Mathlib（v4.36.0）には (a) が見当たらない（`Endofunctor.Algebra` にあるのは Lambek の補題 `Algebra.Initial.str_isIso` など）。自作するなら ω-鎖は `ℕ ⥤ C`、仮定は `HasColimitsOfShape ℕ C` と `PreservesColimitsOfShape ℕ F_A`。左随伴が余極限を保つことは Mathlib にある。脚注 10 の超限版は対象外でよい。
+- `F_A = F(·, A)` は Mathlib の `Prod.sectL` などで作れるが、`def` なので `rw` が効かない場合がある（`lean/CLAUDE.md` の pitfalls、`CPL.param` を参照）。
+
+**4h: 実行可能な評価器（5.1 節）**
+- 現状: 簡約は関係（`DeclSeq.Red`/`Dest`、`CPL/Prog/Reduction.lean`）として定義し、決定性（`ReductionDet.lean`、FULL は `FullDet.lean`）と正規化（Thm 4.3.2、4.5.4）を示した。正規化から `Classical.choose` で「評価関数」は作れるが実行できない。
+- 方針の候補: 燃料付きの関数 `eval : ℕ → GExp → Option GExp` を定義し、(i) `eval n e = some c → Red e c`、(ii) 正規化と決定性から `∃ n, eval n e = some c`（`c` は簡約の結果）を示す。記号の比較には `DeclSeq.classify` 系（`CPL/Prog/Entry.lean`、`def` で定義済み）が使える見込みだが、計算可能か（`noncomputable` や古典論理に依存していないか）は確認が必要。
+- 注釈付きの式（`GExp`）は型を持つので、ユーザーが書く注釈なしの式から評価するには型推論も実行可能にする必要がある（次項）。
+- 検証: `samples/` の例（`*.cdt`、`*.cpl`）や論文 5.1 節の実行例について、Haskell 実装（`src/Simp.hs`）と結果を突き合わせる。具体的な宣言列は `CPL.CDT.Library.seq`（Fig 3.1）を使えるが、`samples/` の宣言を Lean の宣言列にする作業が要る。
+
+**2i の実行可能版（主型推論の実装、§3 Phase 5 の 3 項目目）**
+- 現状: 2i は存在の証明だけ（deviations.md D20）。記号の等価性は古典的に判定し、射変数の型には `DecidableEq V` を仮定している。
+- 方針: 単一化を Robinson のアルゴリズムとして関数で定義し、`FExp.exists_mgu` の証明（`CPL/CSL/Unify.lean` の `exists_mgu_aux`。変数の数と式の大きさに関する辞書式の強い帰納法）をそのまま停止性と正当性の証明に使う。シグネチャの記号型に `DecidableEq`（変数の個数・varity が違う記号の比較はシグマ型で）を仮定する必要がある。推論は `exists_famPrincipal`（`CPL/CSL/Inference.lean`）の構成（部分式ごとの主型を互いに素な変数に付け替え、共有される射変数の型を単一化する）を関数にすればよい。比較対象は Haskell の `src/Typing.hs`、`src/Subst.hs`。
+
+**第 5 章: 型付き λ 計算（5.2 節、Def 5.2.1, Ex 5.2.2–5.2.7）**
+- 型は μρ.(σ₁, …, σₙ)（left object に対応）と νρ.(σ₁, …, σₙ)（right object に対応。pdftotext ではどちらも µ になるので PDF で区別を確認する）と → から作る。CPL の宣言が λ 計算の型として加えられることと、その正規化が内容。
+- 既存の正規化（4e、Tait 法）の構成が参考になる。どの程度まで形式化するか（埋め込みの定義だけか、正規化の保存まで示すか）は着手前に決める。
+
+### 8.2 対象範囲の中で部分的に済ませたもの
+
+- D9: 自由構造では、自由変性（`⊥`）の引数を持つ関手記号がないことを仮定した（`FSig.NoFree`）。自由変性の引数を捨てる簡約は形式化していない。CDT 由来のシグネチャは D11 によりこの仮定を満たすので、第 3・4 章には影響しない。
+- D17: Thm 4.4.3 は対象の水準でだけ示した（`Splits`）。`B⃗` についての自然性と `F` の関手性は、第 2 章の混合変性の圏から残りの引数への関手が必要になるので示していない。
+- 正規化（4e, 4g-2）では、`T` を自然変換のない右対象（`ds.IsTerminal T`）とした（D16）。論文の「T は終対象」をこの形で述べている。
+
+### 8.3 保守
+
+- Lean と Mathlib を上げるときは、`lean-toolchain` と `lakefile.toml` の Mathlib のタグを同じ PR で揃えて変え、`lake update` のあと全体をビルドする。名前の変わった Mathlib の補題（deprecated の警告も CI では `--wfail` でエラーになる）を直す。
+- `CPL/CSL/Inference.lean`（約 600 行）は目安の「数百行」より長い。手を入れるときは、`Exp.Typing` などの定義と族の主型（`exists_famPrincipal`）と構成子ごとの場合分けに分けるとよい。
+- 論文テキスト（`docs/paper/`）はローカル専用で git にない。新しい環境では PDF をユーザーから受け取り、章ごとのテキストと `INDEX.md` を作り直す（`lean/CLAUDE.md` の「The paper」）。
