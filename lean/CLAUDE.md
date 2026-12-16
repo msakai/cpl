@@ -110,10 +110,14 @@ lake env lean CPL/Foo.lean   # check a single file
 - When a lemma's hypothesis such as `Ks x = .app F (fun p => KsR p.succ)` is closed by `rfl`, pass `KsR` explicitly: with `_` it is solved from that equation (`KsR := Ks`), not from the later membership hypothesis.
 - Tait's method (Section 4.3) is stated for a reduction system `R : ds.RedSys` (CPL/Prog/Interp.lean): LAZY is `ds.lazy`, FULL is `ds.full` (CPL/Prog/FNormBasic.lean). Only the parts that depend on the reductions of right objects (Prop 4.3.9 for right objects, `DestAt`, Lemma 4.3.15) are proved separately (`functAt_right`/`ffunctAt_right`, `destAt`/`fdestAt`, `calc_fac_right`/`fcalc_fac_right`) and passed to `RedSys.goodAt_of` and `RedSys.calc_of_hasType_of`. In generic proofs use the fields (`R.red_comp`, `R.red_lnat`, …) instead of constructors. `ds.lazy.red T` unfolds to `ds.Red T`, so constructors of `Red` can be given where `ds.lazy.red` is expected.
 - Generic lemmas live in `DeclSeq.RedSys`; in the files for one system, `open RedSys` inside `namespace DeclSeq`. A private helper with the same name in both namespaces becomes ambiguous after `open RedSys` (rename one, e.g. `lazy_hprev`).
-- `induction'` is not available. For strong induction on an index, state `∀ n, ∀ i, i.val = n → P i` with `suffices` and use `induction n using Nat.strong_induction_on`.
+- `induction'` is not available.
+- Typings as structures (`Exp.Typing`, `Exp.FamTyping`, CPL/CSL/Inference.lean): destructure them first (`intro ⟨l, ρ, a, K, L, h, hs⟩`). Otherwise substitutions get types such as `Fin t₀.l → FExp S.Γ t.head.l`, only definitionally equal to `… → FExp S.Γ t.l`, and `rw`/`simp` fail to find patterns; then use term-mode `congrArg`/`Eq.trans`.
+- `Fin.cases h₁ (Fin.cases h₂ Fin.elim0)` fails for a dependent motive (`Fin.elim0` has a non-dependent type): write `fun i => i.elim0`.
+- A section `variable [DecidableEq V]` makes the linter warn on every theorem that does not use it. Declare it after the lemmas that do not need it. For strong induction on an index, state `∀ n, ∀ i, i.val = n → P i` with `suffices` and use `induction n using Nat.strong_induction_on`.
 
 ### Name resolution
 
+- Inside `namespace CPL.FExp`, the body of `theorem Unifiable.exists_mgu` resolves `exists_mgu` to itself (the current declaration's namespace comes first). Write `FExp.exists_mgu`.
 - Inside `namespace CPL.MixedFunctor` (and similar), `Functor.ext` can resolve to the root `Functor.ext` (the Haskell-style class). Write `CategoryTheory.Functor.ext`.
 - Inside `namespace CPL` with `open CategoryTheory`, `Functor.comp_map`, `Functor.map_id` and `Functor.map_comp` can resolve to the root (Haskell-style) lemmas, and `Prod.snd C D` to the root `Prod.snd`. Write `CategoryTheory.Functor.comp_map`, `CategoryTheory.Prod.snd C D`, or use the dot form `U.map_id`.
 - Inside `namespace CPL.CSig`, names such as `Γ` and `NT` resolve to the structure's projections. Put helper definitions for a concrete signature in their own namespace (as `CPL.EqSig` and `CPL.Examples.CCC` do).

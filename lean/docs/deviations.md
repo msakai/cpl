@@ -225,3 +225,18 @@ Format for each entry:
   - The theorem assumes, as Thm 4.3.2, a computable sequence from the empty signature and a terminal `T` (`DeclSeq.IsTerminal`). FULL is deterministic (`DeclSeq.FRed.det`), which the proof uses as LAZY's uses `Red.det`.
 - Impact: FULL, like LAZY, defines a total function on the elements of computable sequences. Every element is equal in the theory to an unconditioned canonical element (`DeclSeq.exists_ucan`).
 - Lean: `CPL.DeclSeq.Entry.cfactArg`, `DeclSeq.FDest` (CPL/Prog/Full.lean), `DeclSeq.FRed.det` (CPL/Prog/FullDet.lean), `DeclSeq.ucan_fred_id` (CPL/Prog/FNormBasic.lean), `DeclSeq.ffunctAt_right_u` (CPL/Prog/FNormEntry.lean), `DeclSeq.fdestAt` (CPL/Prog/FNormProd.lean), `DeclSeq.fcalc_fac_right_u`, `DeclSeq.full_normalization`, `DeclSeq.exists_ucan` (CPL/Prog/FNormalization.lean)
+
+## D20: Principal types (Props 2.4.4, 2.4.8)
+
+- Paper: Prop 2.4.8 (pdf pages 41–42) computes the most general annotated expression of `e` by structural induction. For a composition it unifies the domain of `e₁` with the codomain of `e₂` and takes for `ρ` "the result of combining" `ρ₁[…]` and `ρ₂[…]`. For a factorizer it unifies the types of the arguments with the premises. For a functor it takes the typings of the arguments as they are. A morphism variable `f` gets the type `λ(X, Y).X → λ(X, Y).Y`. Prop 2.4.4 (pdf page 40) states most general unification of two expressions; its last clause reads "less general than `K` and `K′`" for "`K` and `L`".
+- Problems:
+  - A morphism variable that occurs in two subexpressions gets a type in each, and combining the contexts needs these types unified: the principal type of `f ∘ f` is `X → X`, not `X → Y`. The algorithm only unifies the domain and codomain of the composition.
+  - The typings of the subexpressions have to be put on disjoint type variables before they are combined. The paper leaves this implicit.
+  - An argument of variance `⊤` of a functor must be an identity (Def 2.4.5 (5)); the algorithm does not say so.
+- Changes:
+  - A typing of `e` (`Exp.Typing`) includes the context `ρ`. A principal typing is one of which every typing is an instance, for the annotated expression, its type, and the types of the morphism variables of `e` (`Exp.Typing.IsPrincipal`). The paper's form, a most general annotated expression, follows (`AExp.HasType.exists_mostGeneral`).
+  - The proof builds a principal joint typing of a family of expressions (the arguments of a factorizer or a functor, or the two sides of a composition) by induction on its length. It puts the typings on disjoint variables (`Fin (l₁ + l₂)`) and unifies the types of the shared morphism variables. It then solves the equations of the composition or the factorizer with a most general unifier.
+  - Prop 2.4.4 is proved for systems of equations, in the strong form that every unifier `τ` factors through the most general one `σ` (`τ = σ[τ]`).
+  - Unification and inference are not defined as executable functions: only the existence of the most general unifier and of the principal typing is proved. Equality of functor symbols is decided classically. Morphism variables are taken from a type with decidable equality.
+- Impact: none on other results; Def 2.4.10 and the later chapters use annotated expressions.
+- Lean: `CPL.FExp.exists_mgu`, `FExp.Unifiable.exists_mgu` (CPL/CSL/Unify.lean), `CPL.Exp.exists_famPrincipal`, `Exp.exists_principal`, `AExp.HasType.exists_mostGeneral` (CPL/CSL/Inference.lean)
