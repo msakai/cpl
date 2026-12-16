@@ -15,6 +15,7 @@ lake env lean CPL/Foo.lean   # check a single file
 - Toolchain: `leanprover/lean4:v4.36.0` (`lean-toolchain`). Mathlib is pinned to tag `v4.36.0` in `lakefile.toml`.
 - Never run `lake update` casually: it can move Mathlib. Bump the toolchain and Mathlib together, deliberately, in their own PR.
 - Build the whole project at the end of each piece of work, not just the file you edited.
+- CI (`../.github/workflows/lean.yaml`) runs when `lean/` changes: it rejects `sorry`/`admit`, runs `lake build --wfail` (warnings are errors), and audits with `axiom-audit` that every declaration in the `CPL` namespace uses only the allowed axioms. Keep the build free of warnings.
 
 ## Dependencies and axioms
 
@@ -46,11 +47,12 @@ lake env lean CPL/Foo.lean   # check a single file
   ```
 
   `@[expose]` keeps definition bodies visible to importing files, so they can be unfolded there. Add each new file to `CPL.lean` as `public import`.
-- Module layout follows `PLAN.md` §2.1 (`CPL/Category`, `CPL/CSL`, `CPL/CDT`, `CPL/CPL`). Keep files to a few hundred lines.
+- Module layout follows `PLAN.md` §2.1 (`CPL/Category`, `CPL/CSL`, `CPL/CDT`, `CPL/Prog`, `CPL/Examples`). Keep files to a few hundred lines.
+- `README.md` (English, for readers of the repository) lists the main results. Update its table when a major result is added.
 - Each definition or theorem taken from the paper gets a docstring naming it, e.g. `/-- Hagino, Def 2.4.5: typing of annotated expressions. -/`, and a row in `docs/paper-map.md`.
 - Record every departure from the paper in `docs/deviations.md`: errors or gaps found, changed definitions, extra hypotheses. Say what changed, why, and what it affects.
 - Statement first: write a theorem's statement with `sorry`, get it reviewed or at least type-checked, then prove it.
-- `sorry` is allowed on work branches but not when a milestone (a phase step in `PLAN.md`) is closed. Check with `grep -rn "sorry" CPL`.
+- `sorry` is allowed on work branches (CI fails on them, which is fine for a draft) but not when a milestone (a phase step in `PLAN.md`) is closed. Check with `grep -rn "sorry" CPL`.
 - Tick off steps in `PLAN.md` as they are completed.
 
 ## Git workflow

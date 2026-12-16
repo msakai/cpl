@@ -1,0 +1,65 @@
+# A Lean 4 formalization of "A Categorical Programming Language"
+
+[![lean](https://github.com/msakai/cpl/actions/workflows/lean.yaml/badge.svg)](https://github.com/msakai/cpl/actions/workflows/lean.yaml)
+
+This directory contains a formalization in [Lean 4](https://lean-lang.org/) and [Mathlib](https://github.com/leanprover-community/mathlib4) of the theory in
+
+> Tatsuya Hagino, *A Categorical Programming Language*, PhD thesis, University of Edinburgh, 1987.
+> Available at <https://web.sfc.keio.ac.jp/~hagino/index.html.en>.
+
+The Haskell interpreter in the parent directory implements the language.
+The Lean development proves the thesis's results about it: categorical data types are well defined, reduction is sound, and every program terminates.
+
+## What is proved
+
+All results below are proved without `sorry` and use only the axioms `propext`, `Quot.sound` and `Classical.choice` (checked by CI).
+
+| Thesis | Result | Lean |
+|---|---|---|
+| Thm 2.6.9 | Every CSL theory has an initial model (the free category) | `CPL.FreeCat.initial` |
+| Prop 3.1.5 | Left/Right of a dialgebra generalize adjunctions | `CPL.leftAdjunction`, `CPL.rightAdjunction` |
+| Prop 3.4.4 | In a model of a CDT declaration, the declared functor is `Left[F, G]` / `Right[F, G]` | `CPL.DeclSeq.leftFunctor_eq`, `rightFunctor_eq` |
+| 3.3 | The standard declarations (Fig 3.1) give terminal and initial objects, products, coproducts, exponentials and a natural number object; a model is a cartesian closed category | `CPL.CDT.Library`, `CPL.Examples.LibraryCCC` |
+| Props 3.3.2, 3.3.8, 3.3.9 | Primitive recursion; `ladjlist` and `radjlist` degenerate | `CPL.NNO.primRec_existsUnique`, `CPL.LAdjList.isInitial`, `CPL.RAdjList.iso` |
+| Props 3.3.3, 3.3.5 | In sets, `nat`, `list`, `inflist`, `conat`, `exp` are ℕ, lists, streams, ℕ∞ and functions | `CPL.Examples.SetModel` |
+| Thm 4.3.1 | Reduction is sound | `CPL.DeclSeq.Red.sound` |
+| Thm 4.3.2, Cor 4.3.3 | Every element reduces to a canonical element (normalization, by Tait's method) | `CPL.DeclSeq.normalization`, `exists_canonical` |
+| Thms 4.4.1–4.4.3 | Computable objects solve domain equations | `CPL.DeclSem.left_isInitial`, `right_isTerminal`, `CPL.DeclSeq.sym_splits` |
+| Thm 4.5.4 | Normalization of FULL reduction | `CPL.DeclSeq.full_normalization` |
+
+[`docs/paper-map.md`](docs/paper-map.md) maps every formalized definition and theorem of the thesis to its Lean name and file.
+Where the thesis has gaps or errors, the definitions were fixed. [`docs/deviations.md`](docs/deviations.md) records each change and what it affects.
+
+Not formalized:
+- Principal types of unannotated expressions (Props 2.4.4, 2.4.8). Planned.
+- Existence of Left/Right by ω-colimits (Section 3.5).
+- An executable evaluator (Section 5.1).
+- The embedding into a typed λ-calculus (Section 5.2).
+
+## Layout
+
+| Directory | Contents |
+|---|---|
+| `CPL/Category/` | Category theory missing from Mathlib: the categories `C^v` of variances |
+| `CPL/CSL/` | Chapter 2: variances, mixed-variance functors, signatures, structures, expressions, the free category |
+| `CPL/CDT/` | Chapter 3: dialgebras, CDT declarations and their semantics, the standard declarations |
+| `CPL/Prog/` | Chapter 4: canonical elements, reduction, soundness, normalization, domain equations, FULL reduction |
+| `CPL/Examples/` | Examples: concrete declarations, reductions, models in sets |
+
+[`PLAN.md`](PLAN.md) (in Japanese) is the development plan and records the design decisions.
+
+## Building
+
+Install [elan](https://github.com/leanprover/elan), then:
+
+```bash
+cd lean
+lake exe cache get   # download Mathlib's prebuilt .olean files
+lake build
+```
+
+The toolchain is pinned in `lean-toolchain` (Lean v4.36.0), and Mathlib is pinned to the tag of the same version in `lakefile.toml`.
+
+## How it was written
+
+The formalization was written with [Claude Code](https://claude.com/claude-code). [`CLAUDE.md`](CLAUDE.md) holds the conventions it follows and the Lean pitfalls met along the way.

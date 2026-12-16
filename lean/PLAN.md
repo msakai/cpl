@@ -169,7 +169,7 @@ Lean で形式化するときに難しくなるのは、主に依存型まわり
 - [x] `lean/CLAUDE.md` に作業規約を書く（§4）。
 - [x] 論文を章ごとのテキストに分けて `lean/docs/paper/` に置き、番号付きの定義・定理の索引 `INDEX.md` を作る（Claude Code が毎回 PDF を読まずに済むように）。**ローカル専用**で、`.gitignore` 済み。数式や図は崩れているので、必要なら PDF の該当ページを見る。
 - [x] `docs/paper-map.md` と `docs/deviations.md` のひな形を作る（論文の穴の候補を `deviations.md` に記載済み）。
-- [ ] （任意）GitHub Actions に `lake build` のジョブを追加する。
+- [x] GitHub Actions に `lake build` のジョブを追加する（`.github/workflows/lean.yaml`。`sorry` の検査と、lean-action の axiom-audit による公理の検査も行う。master へのマージ準備で追加）。
 
 ### Phase 1: 圏論の基礎（S）
 

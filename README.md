@@ -153,6 +153,13 @@ No prior knowledge of category theory is required.
 Topics covered: terminal objects, products, coproducts, exponential objects,
 natural numbers, lists, infinite lists, and the duality between `left object` and `right object`.
 
+📐 Lean Formalization
+-------
+
+The [`lean/`](https://github.com/msakai/cpl/tree/master/lean) directory contains a formalization of the thesis[1] in Lean 4 and Mathlib.
+It proves, among other results, that reduction is sound and that every program terminates (normalization).
+See [lean/README.md](https://github.com/msakai/cpl/blob/master/lean/README.md).
+
 License
 -------
 

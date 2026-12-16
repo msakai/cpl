@@ -6,7 +6,13 @@ on:
       - master
     tags:
       - '*'
+    paths-ignore:
+      - 'lean/**'
+      - '.github/workflows/lean.yaml'
   pull_request:
+    paths-ignore:
+      - 'lean/**'
+      - '.github/workflows/lean.yaml'
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
