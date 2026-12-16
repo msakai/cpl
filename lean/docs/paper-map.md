@@ -39,6 +39,9 @@ Status: `stated` (statement only, `sorry`), `proved`, `mathlib` (covered by a Ma
 | Def 2.4.5 | `CPL.AExp.HasType`, `CPL.AExp.type` | CPL/CSL/Exp.lean | proved | extrinsic typing; types are unique (`HasType.unique`); see D5 |
 | Def 2.4.6 | `CPL.AExp.subst`, `CPL.AExp.MoreGeneral` | CPL/CSL/Exp.lean | proved | |
 | Prop 2.4.7 | `CPL.AExp.HasType.subst` | CPL/CSL/Exp.lean | proved | |
+| Prop 2.4.4 | `CPL.FExp.Unifiable.exists_mgu`; for systems of equations `CPL.FExp.exists_mgu`, `FExp.IsMGU` | CPL/CSL/Unify.lean | proved | every unifier factors through the most general one; Robinson's steps as an induction, not an executable algorithm |
+| Prop 2.4.8 | `CPL.Exp.exists_principal`, `Exp.Typing`, `Exp.Typing.IsPrincipal`; the paper's form `CPL.AExp.HasType.exists_mostGeneral` | CPL/CSL/Inference.lean | proved | the context of the morphism variables is inferred too; see D20 |
+| Def 2.4.9 | `CPL.Exp.exists_principal` | CPL/CSL/Inference.lean | proved | not a separate definition: the type of `e` is that of a principal typing, unique up to renaming |
 | Def 2.4.10 | `CPL.AExp.den`, `CPL.AExp.MorAssignment`; clauses `CPL.AExp.den_id`, `den_comp`, `den_nt`, `den_fac`, `den_fn`, `den_var` | CPL/CSL/Denotation.lean | proved | defined for every typing derivation; well-definedness (Prop 2.1.18) appears as `eqToHom` along `FExp.obj_subst`/`FExp.obj_app` |
 | Ex 2.4.11 (typing) | `CPL.Examples.CCC.e_hasType` | CPL/Examples/CCC.lean | proved | the type of the most general annotation of `ev ∘ pair(f, π₂)` |
 | Prop 2.1.18 (denotations) | `CPL.AExp.den_subst`, `CPL.AExp.den_bind` | CPL/CSL/DenotationSubst.lean | proved | denotations of `e[K₁, …, Kₗ]` (as `HEq`) and of `e[e''/f]` |

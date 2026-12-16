@@ -55,7 +55,8 @@ lean/
                           自由圏と始性（2.6）
       Rename.lean, Reduct.lean  シグネチャの射に沿った翻訳、reduct と充足条件
       MapExp.lean, MapExpDen.lean  E[e⃗] とその表示
-      Inference.lean      注釈なし式の主型推論（2.4.4, 2.4.8、予定・後回しでよい）
+      Unify.lean          関手式の最汎単一化子（Prop 2.4.4、方程式系に対して）
+      Inference.lean      注釈なし式の主型（Prop 2.4.8）
     CDT/                第 3 章
       Dialgebra.lean      DAlg(F,G), Left/Right（3.1）
       Adjoint.lean        随伴との対応（Prop 3.1.5）
@@ -194,7 +195,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 2f ✅ | 表示 ξe と、その well-definedness | **Def 2.4.10** |
 | 2g ✅ | 条件付き等式、充足関係。例: CCC の CSL 理論 | Def 2.5.1, 2.5.2, Ex 2.5.3 |
 | 2h ✅ | 自由圏 ⟨C, ξ⟩ と始性 | Def 2.6.1–2.6.7, Prop 2.6.6, 2.6.8, **Thm 2.6.9** |
-| 2i | （後回し可）注釈なし式の最汎単一化子と主型 | Prop 2.4.4, 2.4.8 |
+| 2i ✅ | 注釈なし式の最汎単一化子と主型。存在の証明のみで、実行可能なアルゴリズムは定義していない。文脈 ρ も推論し、部分式で共有される射変数の型を単一化する（deviations.md D20） | Prop 2.4.4, 2.4.8 |
 
 **注意（論文の穴の候補）**: Def 2.6.5 の同値関係 ≡ には関手則 F(I) = I や F(e∘e′) = F(e)∘F(e′) が含まれていない。そのため一般の CSL 理論では、Prop 2.6.8 の「ξF が関手である」が成り立たない可能性がある。対処の候補は 2 つ。(i) ≡ に関手則を加える。(ii) Θ が関手則を含むことを仮定する。CDT 由来の理論では、LFEQ/RFEQ と一意性から関手則が導けるはずなので、(ii) でも第 3・4 章には影響しない。どちらにするかは `deviations.md` に記録する。2.6 節の「Γ は free-variant な関手を含まない」という仮定も同様に記録する。→ (i) を採用し、合成の結合律も加えた（`deviations.md` D8）。自由変性の仮定は `FSig.NoFree` として明示した（D9）。
 

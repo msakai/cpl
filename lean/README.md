@@ -16,6 +16,7 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 
 | Thesis | Result | Lean |
 |---|---|---|
+| Props 2.4.4, 2.4.8 | Functorial expressions have most general unifiers; typable expressions have principal types | `CPL.FExp.Unifiable.exists_mgu`, `CPL.Exp.exists_principal` |
 | Thm 2.6.9 | Every CSL theory has an initial model (the free category) | `CPL.FreeCat.initial` |
 | Prop 3.1.5 | Left/Right of a dialgebra generalize adjunctions | `CPL.leftAdjunction`, `CPL.rightAdjunction` |
 | Prop 3.4.4 | In a model of a CDT declaration, the declared functor is `Left[F, G]` / `Right[F, G]` | `CPL.DeclSeq.leftFunctor_eq`, `rightFunctor_eq` |
@@ -31,7 +32,6 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 Where the thesis has gaps or errors, the definitions were fixed. [`docs/deviations.md`](docs/deviations.md) records each change and what it affects.
 
 Not formalized:
-- Principal types of unannotated expressions (Props 2.4.4, 2.4.8). Planned.
 - Existence of Left/Right by ω-colimits (Section 3.5).
 - An executable evaluator (Section 5.1).
 - The embedding into a typed λ-calculus (Section 5.2).
