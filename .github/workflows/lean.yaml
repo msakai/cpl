@@ -7,7 +7,6 @@ on:
   push:
     branches:
       - master
-      - lean
     paths:
       - 'lean/**'
       - '.github/workflows/lean.yaml'

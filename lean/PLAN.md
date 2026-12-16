@@ -270,7 +270,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 - `sorry` は作業ブランチでは許すが、マイルストーンを閉じる時点では残さない。`grep -rn sorry CPL` で確認する。
 - 1 ファイルは数百行程度に抑え、ビルド時間とコンテキスト消費を小さくする。
 - 定理の主張を先に `sorry` 付きで並べてから証明を埋める（statement-first）。主張の妥当性を早くレビューできる。
-- ブランチ運用: `lean` ブランチを形式化の統合ブランチとする。作業は `lean-<phase>-<topic>`（例: `lean-phase2-variance`。`lean` ブランチがあるので `lean/...` という名前は git の制約で作れない）のようなブランチで行い、1 フェーズ（または 1 ステップ）ごとに **`lean` 向けの PR**（`gh pr create --base lean`）を作ってマージする。全体が一通りできてから `lean` → `master` の PR を作る。
+- ブランチ運用: `lean` ブランチを形式化の統合ブランチとする。作業は `lean-<phase>-<topic>`（例: `lean-phase2-variance`。`lean` ブランチがあるので `lean/...` という名前は git の制約で作れない）のようなブランチで行い、1 フェーズ（または 1 ステップ）ごとに **`lean` 向けの PR**（`gh pr create --base lean`）を作ってマージする。全体が一通りできてから `lean` → `master` の PR を作る。→ 2026-12 に master へマージした（2i を除く）。以降は作業ブランチから `master` へ直接 PR を作り、`lean` ブランチは使わない。
 - 長く分岐するので、`master` の変更は適宜 `lean` に取り込む（Lean 側は `lean/` 以下で閉じているので、衝突はほぼ起きない想定）。
 - リポジトリ直下の作業ファイル（`cutsea.cpl` など）は形式化のコミットに含めない。
 
@@ -312,7 +312,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 4. Markdown 化した論文テキストはローカルだけに置く（`.gitignore`）。
 5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。
 6. 論文の穴は定義を直して先へ進め、`docs/deviations.md` に記録する。
-7. ブランチ: 作業ブランチから `lean` へ PR をマージしていき、全体ができてから `lean` → `master`。
+7. ブランチ: 作業ブランチから `lean` へ PR をマージしていき、全体ができてから `lean` → `master`。master へのマージ（2026-12）以降は、作業ブランチから `master` へ PR を作る。
 
 ---
 

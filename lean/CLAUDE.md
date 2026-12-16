@@ -57,8 +57,8 @@ lake env lean CPL/Foo.lean   # check a single file
 
 ## Git workflow
 
-- Integration branch: `lean`. Work on branches named `lean-<phase>-<topic>` (e.g. `lean-phase2-variance`; `lean/...` is impossible because a branch named `lean` exists) and open PRs against `lean` (`gh pr create --base lean`).
-- `lean` is merged into `master` only once the whole formalization is in place.
+- Work on branches named `lean-<phase>-<topic>` (e.g. `lean-phase2-inference`) and open PRs against `master` (`gh pr create --base master`).
+- Until the merge into `master` (December 2026), the integration branch was `lean`; it is no longer used.
 - Do not commit files outside `lean/` (e.g. `../cutsea.cpl`) as part of this work.
 
 ## Lean pitfalls met so far
