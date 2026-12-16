@@ -108,6 +108,12 @@ Build with: `./scripts/build-wasm.sh`
 - `build.yaml` - Native build and test across multiple GHC versions (9.2-9.12), runs on push/PR
 - `wasm-deploy.yaml` - WASM build and [GitHub Pages](https://msakai.github.io/cpl/) deployment
 - `claude.yml` - Claude Code action for issue/PR automation
+- `lean.yaml` - Lean formalization: `lake build` and an axiom audit, runs only when `lean/` changes (the Haskell workflows ignore `lean/`)
+
+## Lean Formalization
+
+`lean/` is a Lean 4 + Mathlib formalization of the thesis, independent of the Haskell code.
+Its own conventions are in `lean/CLAUDE.md` and its plan in `lean/PLAN.md`; read them before working there.
 
 ## References
 
