@@ -1,0 +1,53 @@
+name: lean
+
+# Type-checks the Lean 4 formalization in lean/.
+# Runs only when something under lean/ (or this workflow) changes.
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean.yaml'
+  pull_request:
+    paths:
+      - 'lean/**'
+      - '.github/workflows/lean.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: lake build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No sorry in the sources
+        working-directory: lean
+        run: |
+          if grep -rnw -e sorry -e admit CPL CPL.lean; then
+            echo "::error::sorry/admit found in the Lean sources"
+            exit 1
+          fi
+
+      # Installs elan with the toolchain of lean/lean-toolchain, fetches Mathlib's
+      # prebuilt .olean files (lake exe cache get), runs lake build, and checks that
+      # every declaration in the CPL namespace depends only on the allowed axioms.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: true
+          test: false
+          lint: false
+          build-args: --wfail
+          axiom-audit: true
+          axiom-audit-allow: propext,Classical.choice,Quot.sound

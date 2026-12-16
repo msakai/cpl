@@ -4,7 +4,13 @@ on:
       - master
     tags:
       - '*'
+    paths-ignore:
+      - 'lean/**'
+      - '.github/workflows/lean.yaml'
   pull_request:
+    paths-ignore:
+      - 'lean/**'
+      - '.github/workflows/lean.yaml'
 
 name: build
 jobs:
