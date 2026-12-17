@@ -58,12 +58,13 @@ jobs:
 
       # Replays each CPL module through the kernel again, which catches environment
       # hacking (the same kernel, not an independent one). One process per module:
-      # `lake env leanchecker` on the whole package crashes (exit 139) with
-      # Lean v4.36.0, while every module passes on its own (~3.5 s, ~1.7 GB each).
+      # `lake env leanchecker` on the whole package (or on `CPL`, which selects every
+      # module under it) crashes (exit 139) with Lean v4.36.0, while every module
+      # passes on its own (~3.5 s, ~1.7 GB each). CPL.lean itself only has imports.
       - name: leanchecker
         working-directory: lean
         run: |
-          { echo CPL; find CPL -name '*.lean' | sed 's/\.lean$//; s|/|.|g'; } |
+          find CPL -name '*.lean' | sed 's/\.lean$//; s|/|.|g' |
             sort | xargs -P 4 -I{} sh -c 'lake env leanchecker {} || { echo "::error::leanchecker failed on {}"; exit 255; }'
 
   # Independent verification: exports CPL with its whole import environment
