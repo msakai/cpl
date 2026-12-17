@@ -1,7 +1,8 @@
 name: lean
 
 # Type-checks the Lean 4 formalization in lean/.
-# Runs only when something under lean/ (or this workflow) changes.
+# Runs only when something under lean/ (or this workflow) changes, plus weekly
+# (for the external-kernel check) and on manual dispatch.
 
 on:
   push:
@@ -14,6 +15,8 @@ on:
     paths:
       - 'lean/**'
       - '.github/workflows/lean.yaml'
+  schedule:
+    - cron: '17 3 * * 1'   # Mondays 03:17 UTC: external-kernel check only
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,7 @@ concurrency:
 jobs:
   build:
     name: lake build
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -42,7 +46,12 @@ jobs:
       # Installs elan with the toolchain of lean/lean-toolchain, fetches Mathlib's
       # prebuilt .olean files (lake exe cache get), runs lake build, and checks that
       # every declaration in the CPL namespace depends only on the allowed axioms.
+      # leanchecker then replays the CPL modules through the kernel again, which
+      # catches environment hacking (it is the same kernel, not an independent one).
+      # LEAN_NUM_THREADS=1 keeps its memory within a hosted runner (Mathlib imports).
       - uses: leanprover/lean-action@v1
+        env:
+          LEAN_NUM_THREADS: "1"
         with:
           lake-package-directory: lean
           build: true
@@ -51,3 +60,45 @@ jobs:
           build-args: --wfail
           axiom-audit: true
           axiom-audit-allow: propext,Classical.choice,Quot.sound
+          leanchecker: true
+
+  # Independent verification: `lake check --paranoid` (Lean >= 4.35) exports the
+  # project with its whole import environment and checks it with the kernels
+  # bundled in the toolchain (leanchecker-paranoid, lean4lean, nanoda, con-leche,
+  # con-ron) as well as Lean's own, allowing only propext, Classical.choice and
+  # Quot.sound. It is slow, so it runs on master, weekly and on demand, not on PRs.
+  external-check:
+    name: lake check --paranoid
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      # lake check sandboxes the build with bwrap; Ubuntu 24.04 restricts the
+      # unprivileged user namespaces it needs through AppArmor.
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # Installs the toolchain, fetches Mathlib's .olean files and builds CPL, so
+      # that the build inside lake check's sandbox has nothing left to do.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: true
+          test: false
+          lint: false
+
+      - name: List the bundled checkers
+        working-directory: lean
+        run: ls -l "$(dirname "$(elan which lean)")"
+
+      - name: lake check --paranoid
+        working-directory: lean
+        run: |
+          start=$(date +%s)
+          lake check --paranoid
+          echo "lake check --paranoid took $(( $(date +%s) - start )) s"
