@@ -267,6 +267,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 |---|---|---|
 | 5a ✅ | `nat → conat`（`copr(pr(in1, in2 ∘ case(zero, succ)))`）が mono であること。論文では未解決（pdf p.72）。二項余積を持つ CCC で、`nat` と `conat`（`CPL.Conat`）を構造体として述べて示す。打ち切り `t : nat × conat → nat` が `v` との合成で min になり、min が可換であることを使う（`docs/nat-conat-mono.md`、`CPL/CDT/Conat.lean`） | 3.3.6 の注記 |
 | 5b ✅ | 5a を Fig 3.1 の任意のモデルに適用する。モデルの `coprod` から `HasBinaryCoproducts` と `CPL.Conat` を作り（`conatObj`）、Mathlib の `1 ⨿ X` とモデルの `coprod(1, X)` の同型（`sumIso`）で付け替える。モデル自身の `copr`・`pr`・`in1`・`in2`・`case` で書いた `nat → conat` が mono であることを示す（`toConatC_mono`、`CPL/Examples/LibraryConat.lean`） | 3.3.6 の注記 |
+| 5c ✅（一部） | 5b を自由モデル（Prop 2.6.8、`FreeCat.models`）に適用する（`free_toConatC_mono`）。CPL の式 `copr(pr(in1, in2 ∘ case(zero, succ)))` の同値類が `toConatC` と一致することを示して、`u ∘ e₁ ≡ u ∘ e₂ → e₁ ≡ e₂` という構文の形にするのは未着手（§8.1） | 3.3.6 の注記 |
 
 ---
 
@@ -359,6 +360,12 @@ Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-1
 **2i の実行可能版（主型推論の実装、§3 Phase 5 の 3 項目目）**
 - 現状: 2i は存在の証明だけ（deviations.md D20）。記号の等価性は古典的に判定し、射変数の型には `DecidableEq V` を仮定している。
 - 方針: 単一化を Robinson のアルゴリズムとして関数で定義し、`FExp.exists_mgu` の証明（`CPL/CSL/Unify.lean` の `exists_mgu_aux`。変数の数と式の大きさに関する辞書式の強い帰納法）をそのまま停止性と正当性の証明に使う。シグネチャの記号型に `DecidableEq`（変数の個数・varity が違う記号の比較はシグマ型で）を仮定する必要がある。推論は `exists_famPrincipal`（`CPL/CSL/Inference.lean`）の構成（部分式ごとの主型を互いに素な変数に付け替え、共有される射変数の型を単一化する）を関数にすればよい。比較対象は Haskell の `src/Typing.hs`、`src/Subst.hs`。
+
+**5c の構文版: `nat → conat` の打ち消し可能性を CPL の式で述べる**
+- 目標: `u = copr(pr(in1, in2 ∘ case(zero, succ)))` を `GExp S₁₀` で書き、`FreeCat.Rel theory K conatE (u ∘ e₁) (u ∘ e₂) → FreeCat.Rel theory K natE e₁ e₂` を示す。
+- 現状: 自由モデルで `toConatC` が mono であることまでは示した（`free_toConatC_mono`）。足りないのは、式 `u` の同値類（`den_free` により `den u`）が `toConatC` であること。
+- 障害: `toConatC`・`predNatC`・`nno.pr`・`caseC` は `∃!` の `choose` で定義しているので、`den` が同じ普遍性を満たすことを示して一意性で一致させる必要がある。しかし `left_inj_universal`・`left_universal`・`right_universal`（`CPL/CDT/Universal.lean`、`CPL/Prog/DomainEq.lean`）は witness の `leftDesc`/`rightLift` の性質を証明の中でだけ使い、補題として出していない。また `natE.obj ξ.fn _` と `natC ξ`、`ξ.nt zeroNT _` と `(ξ.reduct …).nt …` は命題としてだけ等しい（`rfl` では通らない）ので、記号（`in1`, `in2`, `zero`, `succ`, `case`, `pr`, `copr`）ごとに HEq/eqToHom の補題が要る。
+- 方針: 2 段階に分ける。(i) Fig 3.1 のモデルで、宣言された記号の `den` が意味側の普遍射と一致することを一般に示す（`leftDesc`/`rightLift` の性質を補題として取り出す）。(ii) それを使って 5c の構文版を示す。見積もりは 500〜800 行。
 
 **第 5 章: 型付き λ 計算（5.2 節、Def 5.2.1, Ex 5.2.2–5.2.7）**
 - 型は μρ.(σ₁, …, σₙ)（left object に対応）と νρ.(σ₁, …, σₙ)（right object に対応。pdftotext ではどちらも µ になるので PDF で区別を確認する）と → から作る。CPL の宣言が λ 計算の型として加えられることと、その正規化が内容。
