@@ -9,6 +9,10 @@
 % thesis.dvi with dvitype.
 \makeatletter
 
+% Needs the hooks of LaTeX 2021-06 or later (\AddToHook, \ReadonlyShipoutCounter).
+\@ifl@t@r\fmtversion{2021/06/01}{}{%
+  \errmessage{build.sh needs LaTeX 2021-06-01 or later (TeX Live 2021+); this is \fmtversion}}
+
 % PDF output: A4, and ToUnicode maps for the Computer Modern fonts, so that
 % pdftotext gives ⟨ ⟩ ⊤ ⊑ ⊔ ⊣ instead of h i > v t 7−.
 \input glyphtounicode

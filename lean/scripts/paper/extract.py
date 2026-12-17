@@ -48,6 +48,8 @@ def page_text(pdf, p):
     out = re.sub(r"[\x00-\x08\x0b-\x1f\ue000-\uf8ff]", "", out)
     # cmsy's \mapstochar has no Unicode name and comes out as "7": \mapsto,
     # and \adjoint (mymacros.tex: \mapstochar\relbar, "is left adjoint to").
+    # This assumes that the text has no other "7−" (as in 7−1): main checks
+    # that the number of ⊣ matches the number of \adjoint in the source.
     out = out.replace("7−→", "↦").replace("7−", "⊣")
     lines = [l.rstrip() for l in out.split("\n")]
     while lines and not lines[-1]:
@@ -181,7 +183,10 @@ def main():
     # Markdown headings (joining a heading broken over two lines) and the
     # labels of numbered items in bold.
     def file_of(num):
-        return next(f for key, f, _ in PARTS if key == num.split(".")[0])
+        f = next((f for key, f, _ in PARTS if key == num.split(".")[0]), None)
+        if f is None:
+            sys.exit(f"extract.py: no output file for chapter {num.split('.')[0]}: update PARTS")
+        return f
 
     rows, missing = [], 0
     pos = {f: 0 for f in files}
@@ -227,6 +232,14 @@ def main():
         else:
             name = f"{kind} {num}"
         rows.append(f"| {name} | {loc} | {page} | tex/{tex}:{tex_line} | {start} |")
+
+    adjoints = sum(len(re.findall(r"\\adjoint(?![A-Za-z])", (build / f"{name}.tex").read_text(errors="replace")))
+                   for name in CHAPTER_FILES if (build / f"{name}.tex").exists())
+    turnstiles = sum(l.count("⊣") for lines in files.values() for l in lines)
+    if adjoints != turnstiles:
+        print(f"warning: {turnstiles} ⊣ in the text but {adjoints} \\adjoint in the source:"
+              " check the 7− replacement in page_text", file=sys.stderr)
+        missing += 1
 
     for fname, lines in files.items():
         (out / fname).write_text("\n".join(lines) + "\n")

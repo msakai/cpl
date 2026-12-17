@@ -6,6 +6,8 @@ ORIGINAL is thesis.dvi converted by dvipdfmx; GENERATED is cpl.pdf. Reports
 the pages whose words differ (other page breaks), and the words that occur a
 different number of times in the two, ignoring running heads, page numbers,
 ligatures and the glyphs that only one of them maps to Unicode.
+The report is informational: the exit status is 0 unless the page counts
+differ.
 """
 
 import re
@@ -18,7 +20,8 @@ from collections import Counter
 # so pdftotext reports their glyphs by character code there (right), while
 # other sizes of the same glyphs are mapped. Map both PDFs to those codes.
 GLYPHS = {"⟨": "h", "⟩": "i", "⊤": ">", "⊑": "v", "⊔": "t", "⃗": "~", "⋆": "?",
-          "⋄": "", "▷": ".", "⊢": "`", "̸": "6", "ε": "²"}
+          "⋄": "",  # dropped on purpose: no code of its own in the original
+          "▷": ".", "⊢": "`", "̸": "6", "ε": "²"}
 
 
 def norm(word):
@@ -51,12 +54,15 @@ def main():
         d = sum((a - b).values()) + sum((b - a).values())
         if d > max(10, len(ws) // 20):
             differ.append(f"{p + 1} ({d})")
-    print(f"pages that differ in more than 5% of their words (number of words): {', '.join(differ)}")
+    print("pages that differ in more than max(10 words, 5% of their words)"
+          f" (number of words): {', '.join(differ)}")
     o = Counter(w for ws in orig for w in ws)
     g = Counter(w for ws in gen for w in ws)
     print(f"words: {sum(o.values())} original, {sum(g.values())} generated")
     print("only in original:", " ".join(f"{w}×{c}" if c > 1 else w for w, c in sorted((o - g).items())))
     print("only in generated:", " ".join(f"{w}×{c}" if c > 1 else w for w, c in sorted((g - o).items())))
+    if len(orig) != len(gen):
+        sys.exit("page counts differ")
 
 
 if __name__ == "__main__":

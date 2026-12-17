@@ -21,7 +21,9 @@
 #
 # Requires: curl, shasum or sha256sum, tar, TeX Live (pdflatex; dvipdfmx for
 # --check-dvi), poppler (pdftotext, pdfinfo), python3. Downloads are cached in
-# $CACHE (default docs/paper/.cache). Tested with TeX Live 2025, poppler 25.
+# $CACHE (default docs/paper/.cache). Needs a LaTeX kernel of 2021-06 or
+# later (TeX Live 2021+; layout.tex checks). Tested with TeX Live 2025,
+# poppler 25. Not run in CI: it needs TeX Live and the network.
 set -euo pipefail
 
 ARXIV_URL=https://arxiv.org/src/2010.05167v1
@@ -45,7 +47,9 @@ done
 for tool in curl tar pdflatex pdftotext pdfinfo python3; do
   command -v "$tool" >/dev/null || { echo "missing: $tool" >&2; exit 1; }
 done
-$check_dvi && { command -v dvipdfmx >/dev/null || { echo "missing: dvipdfmx" >&2; exit 1; }; }
+if $check_dvi && ! command -v dvipdfmx >/dev/null; then
+  echo "missing: dvipdfmx" >&2; exit 1
+fi
 
 sha256() {
   if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1
@@ -61,7 +65,8 @@ fetch() {
   fi
   local got; got=$(sha256 "$3")
   if [ "$got" != "$2" ]; then
-    echo "checksum mismatch for $3: $got (expected $2)" >&2
+    rm -f "$3"
+    echo "checksum mismatch for $1: $got (expected $2); removed the cached file, run again to refetch" >&2
     exit 1
   fi
 }
@@ -86,6 +91,10 @@ echo "typesetting (pdflatex, 3 runs)"
     pdflatex -no-shell-escape -interaction=batchmode -jobname=cpl \
       '\input{layout}\input{ms}' >/dev/null || true
   done
+  if [ ! -f cpl.log ]; then
+    echo "pdflatex wrote no log: is TeX Live installed correctly?" >&2
+    exit 1
+  fi
   if grep -q '^!' cpl.log; then
     grep -A3 '^!' cpl.log >&2
     exit 1
