@@ -1,6 +1,6 @@
 # CPL の Lean 形式化計画
 
-対象: Tatsuya Hagino, *A Categorical Programming Language*, PhD Thesis, Edinburgh, 1987（ローカル専用: `docs/paper/cpl.pdf`）
+対象: Tatsuya Hagino, *A Categorical Programming Language*, PhD Thesis, Edinburgh, 1987（ローカル専用: `docs/paper/cpl.pdf`、`scripts/paper/build.sh` で arXiv の TeX ソースから生成）
 
 方針: 圏論の基礎は **Mathlib**（`CategoryTheory` など）を使う（2026-12-08 に決定。経緯は §5.1）。CPL 固有の部分（CSL・CDT・CPL）は自前で形式化する。
 
@@ -368,7 +368,7 @@ Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-1
 - 方針: 2 段階に分ける。(i) Fig 3.1 のモデルで、宣言された記号の `den` が意味側の普遍射と一致することを一般に示す（`leftDesc`/`rightLift` の性質を補題として取り出す）。(ii) それを使って 5c の構文版を示す。見積もりは 500〜800 行。
 
 **第 5 章: 型付き λ 計算（5.2 節、Def 5.2.1, Ex 5.2.2–5.2.7）**
-- 型は μρ.(σ₁, …, σₙ)（left object に対応）と νρ.(σ₁, …, σₙ)（right object に対応。pdftotext ではどちらも µ になるので PDF で区別を確認する）と → から作る。CPL の宣言が λ 計算の型として加えられることと、その正規化が内容。
+- 型は μρ.(σ₁, …, σₙ)（left object に対応）と νρ.(σ₁, …, σₙ)（right object に対応。論文では下線付き μ と上線付き μ で、TeX ソースの `\minfix` / `\maxfix`。pdftotext ではどちらも µ になるので `docs/paper/tex/ch5.tex` で区別を確認する）と → から作る。CPL の宣言が λ 計算の型として加えられることと、その正規化が内容。
 - 既存の正規化（4e、Tait 法）の構成が参考になる。どの程度まで形式化するか（埋め込みの定義だけか、正規化の保存まで示すか）は着手前に決める。
 
 ### 8.2 対象範囲の中で部分的に済ませたもの
