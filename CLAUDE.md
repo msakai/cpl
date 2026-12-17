@@ -108,7 +108,7 @@ Build with: `./scripts/build-wasm.sh`
 - `build.yaml` - Native build and test across multiple GHC versions (9.2-9.12), runs on push/PR
 - `wasm-deploy.yaml` - WASM build and [GitHub Pages](https://msakai.github.io/cpl/) deployment
 - `claude.yml` - Claude Code action for issue/PR automation
-- `lean.yaml` - Lean formalization: `lake build`, an axiom audit and `leanchecker`, runs only when `lean/` changes (the Haskell workflows ignore `lean/`); on master, weekly and on demand also `lake check --paranoid` (independent kernels bundled with Lean)
+- `lean.yaml` - Lean formalization: `lake build`, an axiom audit and `leanchecker`, runs only when `lean/` changes (the Haskell workflows ignore `lean/`); on master, weekly and on demand also an external-kernel check (lean4lean and leanchecker-paranoid, bundled with Lean)
 
 ## Lean Formalization
 

@@ -1,8 +1,8 @@
 name: lean
 
 # Type-checks the Lean 4 formalization in lean/.
-# Runs only when something under lean/ (or this workflow) changes, plus weekly
-# (for the external-kernel check) and on manual dispatch.
+# Runs when something under lean/ (or this workflow) changes, weekly (only the
+# external-kernel check) and on manual dispatch.
 
 on:
   push:
@@ -46,12 +46,7 @@ jobs:
       # Installs elan with the toolchain of lean/lean-toolchain, fetches Mathlib's
       # prebuilt .olean files (lake exe cache get), runs lake build, and checks that
       # every declaration in the CPL namespace depends only on the allowed axioms.
-      # leanchecker then replays the CPL modules through the kernel again, which
-      # catches environment hacking (it is the same kernel, not an independent one).
-      # LEAN_NUM_THREADS=1 keeps its memory within a hosted runner (Mathlib imports).
       - uses: leanprover/lean-action@v1
-        env:
-          LEAN_NUM_THREADS: "1"
         with:
           lake-package-directory: lean
           build: true
@@ -61,83 +56,56 @@ jobs:
           axiom-audit: true
           axiom-audit-allow: propext,Classical.choice,Quot.sound
 
-  # TEMPORARY diagnostics: find the module leanchecker crashes on.
-  leanchecker-diag:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          lake-package-directory: lean
-          build: true
-          test: false
-          lint: false
-      - name: leanchecker per module
+      # Replays each CPL module through the kernel again, which catches environment
+      # hacking (the same kernel, not an independent one). One process per module:
+      # `lake env leanchecker` on the whole package crashes (exit 139) with
+      # Lean v4.36.0, while every module passes on its own (~3.5 s, ~1.7 GB each).
+      - name: leanchecker
         working-directory: lean
-        env:
-          LEAN_NUM_THREADS: "1"
         run: |
-          set +e
-          fails=""
-          for f in $(find CPL -name '*.lean' | sort); do
-            m=$(echo "${f%.lean}" | tr / .)
-            /usr/bin/time -f "%e s %M KB" lake env leanchecker "$m" > out.txt 2>&1
-            rc=$?
-            echo "$m rc=$rc $(tail -1 out.txt)"
-            if [ $rc -ne 0 ]; then fails="$fails $m"; cat out.txt; fi
-          done
-          echo "FAILED:$fails"
-          for m in $fails; do
-            echo "== retry $m with ulimit -s unlimited"
-            ( ulimit -s unlimited; /usr/bin/time -f "%e s %M KB" lake env leanchecker "$m"; echo "rc=$?" )
-          done
-          echo "== whole package, ulimit -s unlimited"
-          ( ulimit -s unlimited; /usr/bin/time -f "%e s %M KB" lake env leanchecker; echo "rc=$?" )
+          { echo CPL; find CPL -name '*.lean' | sed 's/\.lean$//; s|/|.|g'; } |
+            sort | xargs -P 4 -I{} sh -c 'lake env leanchecker {} || { echo "::error::leanchecker failed on {}"; exit 255; }'
 
-  # TEMPORARY diagnostics: export once, then time each bundled kernel under a memory cap.
-  kernels-diag:
+  # Independent verification: exports CPL with its whole import environment
+  # (about 1.2 GB) and checks it with kernels bundled in the toolchain:
+  # lean4lean (a kernel written in Lean, partly verified) and leanchecker-paranoid.
+  # Measured on ubuntu-latest: export 65 s; lean4lean 320 s, 1.9 GB;
+  # leanchecker-paranoid 280 s, 2.3 GB. They run in parallel.
+  # Not used: `lake check --paranoid`, which runs all bundled kernels and so fails
+  # here (con-leche and con-ron decline the reflexive inductive CPL.DeclSeq.FRed;
+  # nanoda needs more than 12 GB on this export and is killed).
+  # Runs on master, weekly and on demand, not on pull requests.
+  external-check:
+    name: external kernels
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: lean
           build: true
           test: false
           lint: false
+
       - name: Export
         working-directory: lean
-        run: |
-          nproc; free -g
-          BIN="$(dirname "$(elan which lean)")"; ls -l "$BIN"
-          /usr/bin/time -f "export: %e s %M KB" lake env leanexport CPL > "$RUNNER_TEMP/cpl.ndjson"
-          ls -l "$RUNNER_TEMP/cpl.ndjson"; wc -l "$RUNNER_TEMP/cpl.ndjson"
-      - name: Kernels
+        run: lake env leanexport CPL > "$RUNNER_TEMP/cpl.ndjson"
+
+      - name: Check with lean4lean and leanchecker-paranoid
         working-directory: lean
         run: |
-          set +e
           BIN="$(dirname "$(elan which lean)")"
           E="$RUNNER_TEMP/cpl.ndjson"
-          for t in 1 4; do
-          cat > "$RUNNER_TEMP/nanoda$t.json" <<EOF
-          {"use_stdin": false, "export_file_path": "$E", "permitted_axioms": ["propext","Classical.choice","Quot.sound"], "unpermitted_axiom_hard_error": false, "num_threads": $t, "nat_extension": true, "string_extension": true, "print_success_message": true}
-          EOF
-          done
-          run() {
-            name=$1; shift
-            echo "::group::$name"
-            sudo systemd-run --quiet --scope -p MemoryMax=12G -p MemorySwapMax=0 --uid="$(id -u)" --gid="$(id -g)" \
-              --setenv=PATH="$PATH" --setenv=HOME="$HOME" -- \
-              timeout 45m /usr/bin/time -f "$name: %e s %M KB" "$@" 2>&1 | tail -n 15
-            echo "$name rc=${PIPESTATUS[0]}"
-            echo "::endgroup::"
-          }
-          run lean-default "$BIN/leanchecker" --from-export "$E"
-          run nanoda-1 "$BIN/nanoda_bin" "$RUNNER_TEMP/nanoda1.json"
-          run nanoda-4 "$BIN/nanoda_bin" "$RUNNER_TEMP/nanoda4.json"
-          run lean4lean "$BIN/lean4lean" --import "$E"
-          run leanchecker-paranoid "$BIN/leanchecker-paranoid" --from-export "$E"
-          run con-leche "$BIN/con-leche" "$E"
-          run con-ron "$BIN/con-ron" "$E"
+          "$BIN/lean4lean" --import "$E" > lean4lean.log 2>&1 &
+          p1=$!
+          "$BIN/leanchecker-paranoid" --from-export "$E" > paranoid.log 2>&1 &
+          p2=$!
+          rc=0
+          wait $p1 || { rc=1; echo "::error::lean4lean rejected the export"; }
+          wait $p2 || { rc=1; echo "::error::leanchecker-paranoid rejected the export"; }
+          echo "::group::lean4lean"; tail -n 20 lean4lean.log; echo "::endgroup::"
+          echo "::group::leanchecker-paranoid"; tail -n 20 paranoid.log; echo "::endgroup::"
+          exit $rc
