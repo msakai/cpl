@@ -115,3 +115,69 @@ so `f = g`. ∎
   settled here.
 - Every morphism used (`t`, `M`) is definable in CPL, so the proof can also be read as a proof
   in the equational theory of CPL (the free model of the declarations).
+
+## Related work
+
+This section records a literature search made in December 2026. It is not exhaustive.
+
+### Known in other settings
+
+- **Sets and type theory.** In sets, the morphism is the inclusion `ℕ ⊆ ℕ ∪ {∞}`, and it is
+  obviously injective. In constructive mathematics and type theory, `ℕ∞` is usually presented
+  as monotone binary sequences, and the inclusion of `ℕ` is known to be an embedding (e.g.
+  [agda-unimath][unimath]). The [nLab entry on conatural numbers][nlab-conat] notes that this
+  inclusion is surjective (together with `∞`) iff LPO holds. These proofs use induction on
+  elements and the disjointness of `in1` and `in2`.
+- **The canonical morphism `μF → νF`.** For an endofunctor `F` with an initial algebra `μF`
+  and a final coalgebra `νF`, there is a unique morphism `μF → νF` that is both an algebra and
+  a coalgebra morphism; `nat → conat` is the case `F = 1 + (-)`. Whether this morphism is a
+  monomorphism is well studied in coalgebra theory, always under extra hypotheses on the base
+  category or on `F`:
+  - for every set functor `F`, `μF` is the well-founded part of `νF` and the canonical
+    morphism is injective ([Barr][barr]; [Adámek, Milius and Moss][amm-slides]);
+  - in more general categories (typically complete, well-powered, with a suitable
+    factorization system, and `F` preserving monomorphisms or intersections), the same holds
+    through the theory of well-founded coalgebras (Taylor's General Recursion Theorem;
+    [Adámek, Milius, Moss and Sousa, *Well-Pointed Coalgebras*][amms];
+    [Adámek, Milius and Moss, *On Well-Founded and Recursive Coalgebras*][amm-wf];
+    [Trimble's nLab notes][trimble]).
+
+  These arguments rely on subobject lattices, well-poweredness, or on `F` preserving
+  monomorphisms. None of these is available in the setting above: a cartesian closed category
+  with binary coproducts need not be well-powered, its coproducts need not be disjoint, and
+  `1 + (-)` need not preserve monomorphisms.
+
+### Checked without finding the result
+
+- **Charity** (Cockett and Fukushima; the sources collected in
+  [mietek/charity-lang][charity]): the examples define `nat_2_conat : nat -> conat`, both as a
+  fold and as an unfold (the latter has the same shape as Hagino's `copr(pr(…))`), but use it
+  only to build constants. No statement that it is injective or monic was found. Charity's
+  semantics is moreover in distributive categories, a stronger setting than the one above.
+- **Lambek and Scott**, *Introduction to Higher Order Categorical Logic* (1986): judging from
+  the [table of contents][ls-toc] and the [index][ls-index], the book covers neither `conat` nor
+  (co)algebras of functors.
+
+### Status
+
+The truncation argument is short, so the result may well be folklore. But we have not found
+it stated in the setting of this note: any cartesian closed category with binary coproducts,
+a natural number object and a final coalgebra of `1 + (-)`, without well-poweredness or
+disjointness, by a purely equational proof that therefore also holds in the free model (the
+equational theory of CPL).
+
+Not yet checked: Adámek, Milius and Moss,
+[*Initial Algebras and Terminal Coalgebras: The Theory of Fixed Points of Functors*][amm-book]
+(Cambridge University Press, 2025), in particular its chapter on well-founded coalgebras.
+
+[unimath]: https://unimath.github.io/agda-unimath/set-theory.inclusion-natural-numbers-increasing-binary-sequences.html
+[nlab-conat]: https://ncatlab.org/nlab/show/conatural+numbers
+[barr]: https://www.math.mcgill.ca/barr/papers/trmclg.pdf
+[amm-slides]: https://www.coalg.org/cmcs16/adamek.pdf
+[amms]: https://lmcs.episciences.org/704
+[amm-wf]: https://arxiv.org/abs/1910.09401
+[trimble]: https://ncatlab.org/toddtrimble/published/Initial+algebras+and+terminal+coalgebras
+[charity]: https://github.com/mietek/charity-lang
+[ls-toc]: https://assets.cambridge.org/97805213/56534/toc/9780521356534_toc.pdf
+[ls-index]: https://assets.cambridge.org/97805213/56534/index/9780521356534_index.pdf
+[amm-book]: https://www.cambridge.org/core/books/initial-algebras-and-terminal-coalgebras/wellfounded-coalgebras/F2E54718BB3F0F32276BE5882F9EB361
