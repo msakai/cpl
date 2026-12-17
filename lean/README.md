@@ -23,6 +23,7 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 | 3.3 | The standard declarations (Fig 3.1) give terminal and initial objects, products, coproducts, exponentials and a natural number object; a model is a cartesian closed category | `CPL.CDT.Library`, `CPL.Examples.LibraryCCC` |
 | Props 3.3.2, 3.3.8, 3.3.9 | Primitive recursion; `ladjlist` and `radjlist` degenerate | `CPL.NNO.primRec_existsUnique`, `CPL.LAdjList.isInitial`, `CPL.RAdjList.iso` |
 | Props 3.3.3, 3.3.5 | In sets, `nat`, `list`, `inflist`, `conat`, `exp` are ℕ, lists, streams, ℕ∞ and functions | `CPL.Examples.SetModel` |
+| 3.3.6 | `nat → conat` is a monomorphism (left open in the thesis) | `CPL.NNO.toConat_mono` |
 | Thm 4.3.1 | Reduction is sound | `CPL.DeclSeq.Red.sound` |
 | Thm 4.3.2, Cor 4.3.3 | Every element reduces to a canonical element (normalization, by Tait's method) | `CPL.DeclSeq.normalization`, `exists_canonical` |
 | Thms 4.4.1–4.4.3 | Computable objects solve domain equations | `CPL.DeclSem.left_isInitial`, `right_isTerminal`, `CPL.DeclSeq.sym_splits` |

@@ -36,4 +36,9 @@ theorem beta {X Z A Y : C} (p : X ⟶ A) (m : X ⟶ Z) (F : A ⊗ Z ⟶ Y) :
   rw [lift_ev, uncurry_natural_left, uncurry_curry, ← Category.assoc, lift_whiskerLeft,
     Category.id_comp]
 
+/-- `eval ∘ prod(I, curry(F)) = F`. -/
+@[reassoc]
+theorem whiskerLeft_curry_ev {A Z Y : C} (F : A ⊗ Z ⟶ Y) : (A ◁ curry F) ≫ ev A Y = F := by
+  rw [ev, ← uncurry_natural_left, Category.comp_id, uncurry_curry]
+
 end CPL.CCC

@@ -261,6 +261,13 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 - Thm 3.5.2/3.5.5（Phase 3g で行わなかった場合）
 - 2.4.8 の主型推論を実装し、Haskell 実装の `Typing.hs` と比較する
 
+論文の範囲を超える追加（2026-12）:
+
+| ステップ | 内容 | 論文 |
+|---|---|---|
+| 5a ✅ | `nat → conat`（`copr(pr(in1, in2 ∘ case(zero, succ)))`）が mono であること。論文では未解決（pdf p.72）。二項余積を持つ CCC で、`nat` と `conat`（`CPL.Conat`）を構造体として述べて示す。打ち切り `t : nat × conat → nat` が `v` との合成で min になり、min が可換であることを使う（`docs/nat-conat-mono.md`、`CPL/CDT/Conat.lean`） | 3.3.6 の注記 |
+| 5b | 5a を Fig 3.1 の任意のモデルに適用する。モデルの `coprod` から `HasBinaryCoproducts` と `CPL.Conat` を作る（`LibraryCCC.nno` と同様。Mathlib の `⨿` と ξcoprod の同型での付け替えが必要） | 3.3.6 の注記 |
+
 ---
 
 ## 4. Claude Code で作業するための規約（`lean/CLAUDE.md` に書く内容）
