@@ -10,7 +10,9 @@ Hagino's thesis, §3.3.6 (pdf page 72), after the declaration of `conat`:
 This note proves that the morphism is a monomorphism in every category in which CPL's
 declarations of §3.3 make sense. The proof is purely equational, so it also holds in the
 equational theory of CPL itself (the free model). The Lean proof is in `CPL/CDT/Conat.lean`
-(`CPL.NNO.toConat_mono`; the general form `CPL.NNO.mono_of_pred`).
+(`CPL.NNO.toConat_mono`; the general form `CPL.NNO.mono_of_pred`). Its instance for every model
+of the declarations of Figure 3.1 is in `CPL/Examples/LibraryConat.lean`
+(`CPL.Examples.LibraryConat.toConatC_mono`).
 
 ## Setting
 
