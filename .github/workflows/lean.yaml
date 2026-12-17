@@ -1,7 +1,8 @@
 name: lean
 
 # Type-checks the Lean 4 formalization in lean/.
-# Runs only when something under lean/ (or this workflow) changes.
+# Runs when something under lean/ (or this workflow) changes, weekly (only the
+# external-kernel check) and on manual dispatch.
 
 on:
   push:
@@ -14,6 +15,8 @@ on:
     paths:
       - 'lean/**'
       - '.github/workflows/lean.yaml'
+  schedule:
+    - cron: '17 3 * * 1'   # Mondays 03:17 UTC: external-kernel check only
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,7 @@ concurrency:
 jobs:
   build:
     name: lake build
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -51,3 +55,58 @@ jobs:
           build-args: --wfail
           axiom-audit: true
           axiom-audit-allow: propext,Classical.choice,Quot.sound
+
+      # Replays each CPL module through the kernel again, which catches environment
+      # hacking (the same kernel, not an independent one). One process per module:
+      # `lake env leanchecker` on the whole package (or on `CPL`, which selects every
+      # module under it) crashes (exit 139) with Lean v4.36.0, while every module
+      # passes on its own (~3.5 s, ~1.7 GB each). CPL.lean itself only has imports.
+      - name: leanchecker
+        working-directory: lean
+        run: |
+          find CPL -name '*.lean' | sed 's/\.lean$//; s|/|.|g' |
+            sort | xargs -P 4 -I{} sh -c 'lake env leanchecker {} || { echo "::error::leanchecker failed on {}"; exit 255; }'
+
+  # Independent verification: exports CPL with its whole import environment
+  # (about 1.2 GB) and checks it with kernels bundled in the toolchain:
+  # lean4lean (a kernel written in Lean, partly verified) and leanchecker-paranoid.
+  # Measured on ubuntu-latest: export 65 s; lean4lean 320 s, 1.9 GB;
+  # leanchecker-paranoid 280 s, 2.3 GB. They run in parallel.
+  # Not used: `lake check --paranoid`, which runs all bundled kernels and so fails
+  # here (con-leche and con-ron decline the reflexive inductive CPL.DeclSeq.FRed;
+  # nanoda needs more than 12 GB on this export and is killed).
+  # Runs on master, weekly and on demand, not on pull requests.
+  external-check:
+    name: external kernels
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: true
+          test: false
+          lint: false
+
+      - name: Export
+        working-directory: lean
+        run: lake env leanexport CPL > "$RUNNER_TEMP/cpl.ndjson"
+
+      - name: Check with lean4lean and leanchecker-paranoid
+        working-directory: lean
+        run: |
+          BIN="$(dirname "$(elan which lean)")"
+          E="$RUNNER_TEMP/cpl.ndjson"
+          "$BIN/lean4lean" --import "$E" > lean4lean.log 2>&1 &
+          p1=$!
+          "$BIN/leanchecker-paranoid" --from-export "$E" > paranoid.log 2>&1 &
+          p2=$!
+          rc=0
+          wait $p1 || { rc=1; echo "::error::lean4lean rejected the export"; }
+          wait $p2 || { rc=1; echo "::error::leanchecker-paranoid rejected the export"; }
+          echo "::group::lean4lean"; tail -n 20 lean4lean.log; echo "::endgroup::"
+          echo "::group::leanchecker-paranoid"; tail -n 20 paranoid.log; echo "::endgroup::"
+          exit $rc
