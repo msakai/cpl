@@ -12,7 +12,9 @@ declarations of §3.3 make sense. The proof is purely equational, so it also hol
 equational theory of CPL itself (the free model). The Lean proof is in `CPL/CDT/Conat.lean`
 (`CPL.NNO.toConat_mono`; the general form `CPL.NNO.mono_of_pred`). Its instance for every model
 of the declarations of Figure 3.1 is in `CPL/Examples/LibraryConat.lean`
-(`CPL.Examples.LibraryConat.toConatC_mono`).
+(`CPL.Examples.LibraryConat.toConatC_mono`), including the free model
+(`free_toConatC_mono`). That the class of the CPL expression itself is this morphism in the free
+model is not formalized yet (`PLAN.md` §8).
 
 ## Setting
 

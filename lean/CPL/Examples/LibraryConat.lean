@@ -3,6 +3,7 @@ module
 public import CPL.Examples.LibraryCCC
 public import CPL.Examples.SetModelConat
 public import CPL.CDT.Conat
+public import CPL.CSL.FreeModel
 
 /-!
 # `nat → conat` is a monomorphism in every model of Figure 3.1
@@ -19,6 +20,11 @@ to the model's `coprod(1, X)` (`sumIso`). So the result of CPL/CDT/Conat.lean ap
 model: the morphism `copr(pr(in1, in2 ∘ case(zero, succ))) : nat → conat` of Hagino §3.3.6,
 built from the model's own `copr`, `pr`, `in1`, `in2`, `case`, `zero` and `succ`, is a
 monomorphism (`toConatC_mono`).
+
+In particular this holds in the free model of the theory of Figure 3.1, the category of CPL's
+expressions modulo its equations (Hagino, Prop 2.6.8; `free_toConatC_mono`). That the class of
+the CPL expression `copr(pr(in1, in2 ∘ case(zero, succ)))` is `toConatC` there is not proved:
+see `PLAN.md` §8.
 -/
 
 @[expose] public section
@@ -274,5 +280,18 @@ theorem toConatC_eq :
   have := hasBinaryCoproducts ξ hξ
   show coprC ξ hξ _ = coprC ξ hξ _
   rw [pred_sumIso_hom]
+
+/-! ## The free model -/
+
+/-- The signature of Figure 3.1 has no functor symbol with a free argument. -/
+theorem S₁₀_noFree : S₁₀.Γ.NoFree := seq.noFree CSig.empty_noFree
+
+/-- Hagino, Section 3.3.6, in the free model of Figure 3.1 (Prop 2.6.8): in the category of
+CPL's expressions modulo its equations, `copr(pr(in1, in2 ∘ case(zero, succ))) : nat → conat`
+is a monomorphism. -/
+theorem free_toConatC_mono :
+    Mono (toConatC (FreeCat.assignment (Θ := theory) S₁₀_noFree)
+      (FreeCat.models theory S₁₀_noFree)) :=
+  toConatC_mono _ _
 
 end CPL.Examples.LibraryConat
