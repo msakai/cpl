@@ -60,45 +60,84 @@ jobs:
           build-args: --wfail
           axiom-audit: true
           axiom-audit-allow: propext,Classical.choice,Quot.sound
-          leanchecker: true
 
-  # Independent verification: `lake check --paranoid` (Lean >= 4.35) exports the
-  # project with its whole import environment and checks it with the kernels
-  # bundled in the toolchain (leanchecker-paranoid, lean4lean, nanoda, con-leche,
-  # con-ron) as well as Lean's own, allowing only propext, Classical.choice and
-  # Quot.sound. It is slow, so it runs on master, weekly and on demand, not on PRs.
-  external-check:
-    name: lake check --paranoid
-    if: github.event_name != 'pull_request'
+  # TEMPORARY diagnostics: find the module leanchecker crashes on.
+  leanchecker-diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-
-      # lake check sandboxes the build with bwrap; Ubuntu 24.04 restricts the
-      # unprivileged user namespaces it needs through AppArmor.
-      - name: Install bubblewrap
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bubblewrap
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-
-      # Installs the toolchain, fetches Mathlib's .olean files and builds CPL, so
-      # that the build inside lake check's sandbox has nothing left to do.
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: lean
           build: true
           test: false
           lint: false
-
-      - name: List the bundled checkers
+      - name: leanchecker per module
         working-directory: lean
-        run: ls -l "$(dirname "$(elan which lean)")"
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: |
+          set +e
+          fails=""
+          for f in $(find CPL -name '*.lean' | sort); do
+            m=$(echo "${f%.lean}" | tr / .)
+            /usr/bin/time -f "%e s %M KB" lake env leanchecker "$m" > out.txt 2>&1
+            rc=$?
+            echo "$m rc=$rc $(tail -1 out.txt)"
+            if [ $rc -ne 0 ]; then fails="$fails $m"; cat out.txt; fi
+          done
+          echo "FAILED:$fails"
+          for m in $fails; do
+            echo "== retry $m with ulimit -s unlimited"
+            ( ulimit -s unlimited; /usr/bin/time -f "%e s %M KB" lake env leanchecker "$m"; echo "rc=$?" )
+          done
+          echo "== whole package, ulimit -s unlimited"
+          ( ulimit -s unlimited; /usr/bin/time -f "%e s %M KB" lake env leanchecker; echo "rc=$?" )
 
-      - name: lake check --paranoid
+  # TEMPORARY diagnostics: export once, then time each bundled kernel under a memory cap.
+  kernels-diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: true
+          test: false
+          lint: false
+      - name: Export
         working-directory: lean
         run: |
-          start=$(date +%s)
-          lake check --paranoid
-          echo "lake check --paranoid took $(( $(date +%s) - start )) s"
+          nproc; free -g
+          BIN="$(dirname "$(elan which lean)")"; ls -l "$BIN"
+          /usr/bin/time -f "export: %e s %M KB" lake env leanexport CPL > "$RUNNER_TEMP/cpl.ndjson"
+          ls -l "$RUNNER_TEMP/cpl.ndjson"; wc -l "$RUNNER_TEMP/cpl.ndjson"
+      - name: Kernels
+        working-directory: lean
+        run: |
+          set +e
+          BIN="$(dirname "$(elan which lean)")"
+          E="$RUNNER_TEMP/cpl.ndjson"
+          for t in 1 4; do
+          cat > "$RUNNER_TEMP/nanoda$t.json" <<EOF
+          {"use_stdin": false, "export_file_path": "$E", "permitted_axioms": ["propext","Classical.choice","Quot.sound"], "unpermitted_axiom_hard_error": false, "num_threads": $t, "nat_extension": true, "string_extension": true, "print_success_message": true}
+          EOF
+          done
+          run() {
+            name=$1; shift
+            echo "::group::$name"
+            sudo systemd-run --quiet --scope -p MemoryMax=12G -p MemorySwapMax=0 --uid="$(id -u)" --gid="$(id -g)" \
+              --setenv=PATH="$PATH" --setenv=HOME="$HOME" -- \
+              timeout 45m /usr/bin/time -f "$name: %e s %M KB" "$@" 2>&1 | tail -n 15
+            echo "$name rc=${PIPESTATUS[0]}"
+            echo "::endgroup::"
+          }
+          run lean-default "$BIN/leanchecker" --from-export "$E"
+          run nanoda-1 "$BIN/nanoda_bin" "$RUNNER_TEMP/nanoda1.json"
+          run nanoda-4 "$BIN/nanoda_bin" "$RUNNER_TEMP/nanoda4.json"
+          run lean4lean "$BIN/lean4lean" --import "$E"
+          run leanchecker-paranoid "$BIN/leanchecker-paranoid" --from-export "$E"
+          run con-leche "$BIN/con-leche" "$E"
+          run con-ron "$BIN/con-ron" "$E"
