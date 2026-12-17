@@ -85,4 +85,5 @@ public import CPL.Examples.SetModelConat
 public import CPL.Examples.SetModelList
 public import CPL.Examples.SetModelExp
 public import CPL.Examples.LibraryCCC
+public import CPL.Examples.LibraryConat
 public import CPL.Examples.Full
