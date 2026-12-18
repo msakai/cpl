@@ -1,0 +1,47 @@
+% Read before ms.tex of the arXiv source (arXiv:2010.05167v1) by build.sh.
+%
+% The arXiv source is the thesis source as of 1992 (minus a new address and
+% one corrected citation year), written for LaTeX 2.09. TeX Live typesets it
+% in LaTeX 2e's compatibility mode with the modern a4.sty, which gives 159
+% pages. The settings below restore the page layout of thesis.dvi (TeX output
+% 1992.06.16, on Hagino's home page), so that the PDF has its 140 pages and,
+% for nearly every page, the same page breaks. The values were measured from
+% thesis.dvi with dvitype.
+\makeatletter
+
+% Needs the hooks of LaTeX 2021-06 or later (\AddToHook, \ReadonlyShipoutCounter).
+\@ifl@t@r\fmtversion{2021/06/01}{}{%
+  \errmessage{build.sh needs LaTeX 2021-06-01 or later (TeX Live 2021+); this is \fmtversion}}
+
+% PDF output: A4, and ToUnicode maps for the Computer Modern fonts, so that
+% pdftotext gives ⟨ ⟩ ⊤ ⊑ ⊔ ⊣ instead of h i > v t 7−.
+\input glyphtounicode
+\pdfgentounicode=1
+\pdfpagewidth=210mm
+\pdfpageheight=297mm
+
+% LaTeX 2.09 set bold headings in magnified cmbx10; 2e uses cmbx12.
+\DeclareFontShape{OT1}{cmr}{bx}{n}{%
+  <5><6><7><8><9>gen*cmbx%
+  <10><10.95><14.4><17.28><20.74><24.88>cmbx10%
+  <12>cmbx12}{}
+
+\AtBeginDocument{%
+  % Text block of thesis.dvi: 15.5cm x 23.5cm, 1cm side margin.
+  \oddsidemargin=1cm \evensidemargin=1cm \textwidth=15.5cm
+  \topmargin=1cm \advance\topmargin by -\headheight
+  \headsep=0.5cm \textheight=23.5cm \footskip=0.5cm
+  \columnwidth=\textwidth \linewidth=\textwidth \hsize=\textwidth
+  \vsize=\textheight \global\@colht=\textheight \global\@colroom=\textheight
+  % The thesis style did not reset \topsep and friends at each list, so the
+  % values set in mymacros.tex hold.
+  \def\@listI{\leftmargin\leftmargini}\let\@listi\@listI
+  \flushbottom}
+
+% Record "<physical page> <page label>" for every page in \jobname.pages.
+\newwrite\cpl@pages
+\immediate\openout\cpl@pages=\jobname.pages
+\AddToHook{shipout/before}{%
+  \immediate\write\cpl@pages{\the\numexpr\ReadonlyShipoutCounter+1\relax\space\thepage}}
+
+\makeatother

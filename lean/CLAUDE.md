@@ -27,9 +27,10 @@ lake env lean CPL/Foo.lean   # check a single file
 
 ## The paper
 
-- The PDF and a text copy split by chapter are in `docs/paper/` (`docs/paper/cpl.pdf`; local only, git-ignored: ask the user for the PDF if it is missing, and regenerate the text from it).
-- `docs/paper/INDEX.md` lists every numbered definition and theorem with its file and line: use it to read just the part you need.
-- pdftotext mangles glyphs (`h…i` = ⟨…⟩, `>` = ⊤, `v` = ⊑, `t` = ⊔). When a formula or diagram matters, read the PDF page named in the `<!-- pdf page N -->` marker.
+- The paper is in `docs/paper/` (local only, git-ignored): `cpl.pdf`, its text split by chapter (`*.md`), `INDEX.md`, and the LaTeX source (`tex/`). `scripts/paper/build.sh` generates all of it from the arXiv source (arXiv:2010.05167v1, pinned by SHA-256), typeset with TeX Live in the page layout of the 1992 DVI; run it if the directory is missing (needs TeX Live 2021 or later, poppler, python3; CI does not run it).
+- `docs/paper/INDEX.md` lists every section and numbered definition and theorem with its text file and line, PDF page and TeX source line: use it to read just the part you need.
+- The text is `pdftotext -layout` output: symbols are right (⟨⟩ ⊤ ⊑ ⊔ ⊣ ′), but sub- and superscripts sit on lines of their own and diagrams are lost. When a formula matters, read it in `tex/` (macros in `tex/mymacros.tex`; e.g. `\minfix`/`\maxfix` are μ with a bar below/above, both `µ` in the text); for a diagram, read the PDF page named in the `<!-- pdf page N -->` marker.
+- PDF page = printed page + 6 from chapter 1 on. Page breaks match those of the original typesetting (`thesis.dvi`), except that pages 53–57 and 81 begin a few lines earlier or later; the arXiv source differs from it only in the author's address and one citation year (Burstall and Goguen 81, not 82).
 - The Haskell implementation in `../src/` is a reference for the intended behaviour (variances: `Variance.hs`; functorial expressions: `FE.hs`; type inference: `Typing.hs`, `Subst.hs`; reduction: `Simp.hs`).
 
 ## Conventions
