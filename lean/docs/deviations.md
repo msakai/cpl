@@ -240,3 +240,13 @@ Format for each entry:
   - Unification and inference are not defined as executable functions: only the existence of the most general unifier and of the principal typing is proved. Equality of functor symbols is decided classically. Morphism variables are taken from a type with decidable equality.
 - Impact: none on other results; Def 2.4.10 and the later chapters use annotated expressions.
 - Lean: `CPL.FExp.exists_mgu`, `FExp.Unifiable.exists_mgu` (CPL/CSL/Unify.lean), `CPL.Exp.exists_famPrincipal`, `Exp.exists_principal`, `AExp.HasType.exists_mostGeneral` (CPL/CSL/Inference.lean)
+
+## D21: Existence of `Left` and `Right` (Section 3.5)
+
+- Paper: Prop 3.5.1 and Thm 3.5.2 (pdf pages 80–81) assume that `C` is ω-cocomplete, "i.e. it has colimit of any ω-chain diagram", and build the chain `0 → T(0) → T²(0) → ⋯`. Thm 3.5.5 (pdf page 83), the dual, says `Right[F, G](A) = limit_n (K_A ∘ F_A)ⁿ(1)`, where `K_A` is a right adjoint of `F_A`. Ex 3.5.6 calls the right adjoint `H` and computes with `T = H ∘ G`.
+- Problems:
+  - The chain starts at an initial object `0`, which ω-cocompleteness in this sense does not give. Without it the statements fail: the poset `ℤ ∪ {∞}` has colimits of all ω-chains and the identity functor preserves them, but it has no initial object, so no initial algebra of the identity (Ex 3.5.3 with `F_A` the identity). Dually Thm 3.5.5 needs a terminal object `1`.
+  - In Thm 3.5.5, `K_A ∘ F_A` is a typo for `K_A ∘ G_A`: a dialgebra `F_A(B) → G_A(B)` corresponds to `B → K_A(G_A(B))`, a coalgebra of `K_A ∘ G_A`. Ex 3.5.6 uses this form.
+- Change: the part of Thms 3.5.2 and 3.5.5 that does not involve chains is stated as an equivalence of categories between dialgebras and (co)algebras, and initial (co)algebras give `Left` (`Right`). The (co)algebra for `Right` is that of `K_A ∘ G_A`. `Right` has the variances of D10 (`F : C × Dᵒᵖ ⥤ E`). The ω-colimit part (steps 3g-2 and 3g-3 of `PLAN.md`) will assume an initial (terminal) object explicitly.
+- Impact: none on other results.
+- Lean: `CPL.Dialgebra.algebraEquiv`, `coalgebraEquiv`, `CPL.leftAtOfInitial`, `CPL.rightAtOfTerminal` (CPL/CDT/ExistenceAdj.lean)

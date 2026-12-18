@@ -2,7 +2,7 @@
 
 Lean 4 formalization of Tatsuya Hagino, *A Categorical Programming Language* (PhD thesis, Edinburgh, 1987).
 The overall plan, phases and decisions are in `PLAN.md`. Read it before starting a new phase.
-The planned scope was completed in December 2026; notes for the out-of-scope items (3g, 4h, Chapter 5) and other future work are in `PLAN.md` §8.
+The planned scope was completed in December 2026; notes for the out-of-scope items (4h, Chapter 5) and other future work are in `PLAN.md` §8. Section 3.5 (3g) was taken up again in December 2026 as steps 3g-1 to 3g-3 (`PLAN.md` §3).
 
 ## Build
 
@@ -124,6 +124,7 @@ lake env lean CPL/Foo.lean   # check a single file
 - Inside `namespace CPL` with `open CategoryTheory`, `Functor.comp_map`, `Functor.map_id` and `Functor.map_comp` can resolve to the root (Haskell-style) lemmas, and `Prod.snd C D` to the root `Prod.snd`. Write `CategoryTheory.Functor.comp_map`, `CategoryTheory.Prod.snd C D`, or use the dot form `U.map_id`.
 - Inside `namespace CPL.CSig`, names such as `Γ` and `NT` resolve to the structure's projections. Put helper definitions for a concrete signature in their own namespace (as `CPL.EqSig` and `CPL.Examples.CCC` do).
 - `AExp.Ctx` is an `abbrev` of a function type, so dot notation `ρ.rename` fails ("`Function.rename`"). Call such functions as `Ctx.rename σ ρ`.
+- Inside `namespace CPL` with `open CategoryTheory`, `Equivalence.mk` resolves to the root `Equivalence` (equivalence relations): write `CategoryTheory.Equivalence.mk`.
 - Inside the namespace of a structure (e.g. `CPL.NNO`), `rec` is the structure's recursor: a `def rec` fails with "has already been declared". Use another name (`primRec`).
 
 ### Functorial expressions and tuples
