@@ -74,7 +74,9 @@ lean/
       LibrarySem.lean     モデルで 1, 0, prod, coprod が終・始対象、積、余積になること
       NNO.lean            NNO と原始再帰（3.3.4, Prop 3.3.2）
       ListAdjoint.lean    list とその随伴（3.3.5, Prop 3.3.8, 3.3.9）
-      Existence.lean      ω-余極限による存在定理（3.5、当面対象外）
+      ExistenceAdj.lean   随伴があるとき DAlg ≌ 代数の圏、始代数・終余代数から Left/Right（3.5、3g-1）
+      （予定）Category/Adamek.lean  ω-鎖の余極限による始代数（Prop 3.5.1、3g-2）
+      （予定）CDT/Existence.lean    Thm 3.5.2, 3.5.5（3g-3）
     （CSL/FreeMapE.lean: 自由圏での E[e⃗] の関手性と、型を明示しない ≡ である Eqv）
     Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization, DomainEq, Full, SetModel, SetModelConat, SetModelList, SetModelExp（集合モデル、3f）, LibraryCCC（モデルを CCC として））
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
@@ -214,7 +216,9 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 3e ✅ | NNO を持つ CCC の原始再帰（規則 8 の解の存在と一意性、定義 3.3.1、add）、ladjlist の自明性（始対象になる）、radjlist による退化（すべての対象が同型）。Mathlib の CCC（`CartesianMonoidalCategory` + `MonoidalClosed`）の上で、nat/list/ladjlist/radjlist の普遍性を構造体として述べた | Prop 3.3.2, 3.3.8, **3.3.9** |
 | 3f-1 ✅ | 集合モデル（自然性の不要な部分）: Type 上の任意のモデルで 1 は一点、0 は空、prod/coprod は直積・直和、nat は ℕ、inflist(A) は `ℕ → A`（`CPL/Examples/SetModel.lean`） | Prop 3.3.3 |
 | 3f-2 ✅ | 集合モデル（残り）: conat は `ℕ∞`、list(A) は `List A`、exp(A, B) は `A → B`（`CPL/Examples/SetModelConat.lean`, `SetModelList.lean`, `SetModelExp.lean`）。宣言された関手の射への作用（注入・射影の自然性）を Prop 3.4.4 から取り出した（`CPL/CDT/UniversalNat.lean`） | Prop 3.3.5 |
-| ~~3g~~ | **（当面対象外）** ω-余極限による Left/Right の存在 | Prop 3.5.1, Thm 3.5.2, 3.5.5 |
+| 3g-1 ✅ | 随伴があるときの dialgebra と代数の対応。H ⊣ G₀ なら DAlg(F₀, G₀) ≌ Alg(H ∘ F₀)、F₀ ⊣ K なら DAlg(F₀, G₀) ≌ CoAlg(K ∘ G₀)。始 H_A∘F_A-代数から `LeftAt`、終 K_A∘G_A-余代数から `RightAt`（逆向きも）。論文の Thm 3.5.5 の `K_A ∘ F_A` は `K_A ∘ G_A` の誤り（deviations.md D21）。Ex 3.5.3, 3.5.4（`CPL/CDT/ExistenceAdj.lean`） | Thm 3.5.2, 3.5.5 の証明の前半, Ex 3.5.3, 3.5.4 |
+| 3g-2 | Adámek の定理: 初期対象をもち、ω-鎖 0 → T0 → T²0 → … の余極限があり T がそれを保つとき、余極限が始 T-代数になる。双対（終対象、ω-極限、終余代数）。Mathlib にはない。初期対象の仮定は論文にない（D21） | Prop 3.5.1 |
+| 3g-3 | 3g-1 と 3g-2 から Thm 3.5.2, 3.5.5（Left(A) ≅ colim (H_A∘F_A)ⁿ(0)、関手 `leftFunctor` まで）。Ex 3.5.6 は抽象的な部分（`dyn0` が `exp(I, ·) × O` の終余代数）だけ | Thm 3.5.2, 3.5.5, Ex 3.5.6 |
 
 3a は第 2 章と独立なので、Phase 1 の直後に並行して進められる（早い段階での成果になる）。
 
@@ -258,7 +262,6 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 ### Phase 5: 発展（**当面対象外**）
 
 - 5.2 節の型付きλ計算（μ 型）への埋め込みと、その正規化
-- Thm 3.5.2/3.5.5（Phase 3g で行わなかった場合）
 - 2.4.8 の主型推論を実装し、Haskell 実装の `Typing.hs` と比較する
 
 論文の範囲を超える追加（2026-12）:
@@ -318,7 +321,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 2. Lean: v4.36.0（stable）。
 3. Mathlib を使う（Batteries は Mathlib 経由で入る）。
 4. Markdown 化した論文テキストはローカルだけに置く（`.gitignore`）。
-5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。
+5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。脚注 10 の超限版、Ex 3.5.6 の具体的な計算（`exp(1+I+I²+…, O)`）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
 6. 論文の穴は定義を直して先へ進め、`docs/deviations.md` に記録する。
 7. ブランチ: 作業ブランチから `lean` へ PR をマージしていき、全体ができてから `lean` → `master`。master へのマージ（2026-12）以降は、作業ブランチから `master` へ PR を作る。
 
@@ -345,8 +348,8 @@ Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-1
 
 ### 8.1 対象外にした項目
 
-**3g: Left/Right の存在（3.5 節、Prop 3.5.1, Thm 3.5.2, 3.5.5, Ex 3.5.3–3.5.6）**
-- 現状: `LeftAt F G A`/`RightAt F G A`（`CPL/CDT/Dialgebra.lean`）は存在を仮定して与える構造で、存在は示していない。CDT のモデル（3c）も、宣言された関手の解釈が与えられていることを前提にしている。
+**3g: Left/Right の存在（3.5 節、Prop 3.5.1, Thm 3.5.2, 3.5.5, Ex 3.5.3–3.5.6）** → 2026-12-18 に着手。§3 の 3g-1〜3g-3 に移した（3g-1 は完了）。以下は着手前のメモ。
+- 着手前の状況: `LeftAt F G A`/`RightAt F G A`（`CPL/CDT/Dialgebra.lean`）は存在を仮定して与える構造で、存在は示していない。CDT のモデル（3c）も、宣言された関手の解釈が与えられていることを前提にしている。
 - Thm 3.5.2 の証明は 2 つに分かれる。(a) Prop 3.5.1（ω-鎖 0 → T0 → T²0 → … の余極限が始 T-代数。Adámek の定理）、(b) G_A ⊣ H_A のとき、始 T_A-代数（T_A = H_A ∘ F_A）が DAlg(F_A, G_A) の始対象になること。(b) は随伴の hom 同型の自然性だけで示せ、(a) と独立なので先にやるとよい。結果は `LeftAt F G A` を作る形にすれば、既存の Left の関手性（Prop 3.1.4）や随伴との対応（`CPL/CDT/Adjoint.lean`）にそのまま繋がる。Thm 3.5.5 は双対（Right、ω-極限、右随伴）。
 - Mathlib（v4.36.0）には (a) が見当たらない（`Endofunctor.Algebra` にあるのは Lambek の補題 `Algebra.Initial.str_isIso` など）。自作するなら ω-鎖は `ℕ ⥤ C`、仮定は `HasColimitsOfShape ℕ C` と `PreservesColimitsOfShape ℕ F_A`。左随伴が余極限を保つことは Mathlib にある。脚注 10 の超限版は対象外でよい。
 - `F_A = F(·, A)` は Mathlib の `Prod.sectL` などで作れるが、`def` なので `rw` が効かない場合がある（`lean/CLAUDE.md` の pitfalls、`CPL.param` を参照）。
