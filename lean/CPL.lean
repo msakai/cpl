@@ -45,6 +45,7 @@ public import CPL.CDT.NNO
 public import CPL.CDT.Conat
 public import CPL.CDT.ListAdjoint
 public import CPL.CDT.ExistenceAdj
+public import CPL.CDT.Existence
 public import CPL.Prog.Computable
 public import CPL.Prog.Entry
 public import CPL.Prog.Element

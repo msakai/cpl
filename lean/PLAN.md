@@ -76,7 +76,7 @@ lean/
       NNO.lean            NNO と原始再帰（3.3.4, Prop 3.3.2）
       ListAdjoint.lean    list とその随伴（3.3.5, Prop 3.3.8, 3.3.9）
       ExistenceAdj.lean   随伴があるとき DAlg ≌ 代数の圏、始代数・終余代数から Left/Right（3.5、3g-1）
-      （予定）CDT/Existence.lean    Thm 3.5.2, 3.5.5（3g-3）
+      Existence.lean      ω-余極限・ω-極限による Left/Right の存在（Thm 3.5.2, 3.5.5, Ex 3.5.6、3g-3）
     （CSL/FreeMapE.lean: 自由圏での E[e⃗] の関手性と、型を明示しない ≡ である Eqv）
     Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization, DomainEq, Full, SetModel, SetModelConat, SetModelList, SetModelExp（集合モデル、3f）, LibraryCCC（モデルを CCC として））
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
@@ -218,7 +218,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 3f-2 ✅ | 集合モデル（残り）: conat は `ℕ∞`、list(A) は `List A`、exp(A, B) は `A → B`（`CPL/Examples/SetModelConat.lean`, `SetModelList.lean`, `SetModelExp.lean`）。宣言された関手の射への作用（注入・射影の自然性）を Prop 3.4.4 から取り出した（`CPL/CDT/UniversalNat.lean`） | Prop 3.3.5 |
 | 3g-1 ✅ | 随伴があるときの dialgebra と代数の対応。H ⊣ G₀ なら DAlg(F₀, G₀) ≌ Alg(H ∘ F₀)、F₀ ⊣ K なら DAlg(F₀, G₀) ≌ CoAlg(K ∘ G₀)。始 H_A∘F_A-代数から `LeftAt`、終 K_A∘G_A-余代数から `RightAt`（逆向きも）。論文の Thm 3.5.5 の `K_A ∘ F_A` は `K_A ∘ G_A` の誤り（deviations.md D21）。Ex 3.5.3, 3.5.4（`CPL/CDT/ExistenceAdj.lean`） | Thm 3.5.2, 3.5.5 の証明の前半, Ex 3.5.3, 3.5.4 |
 | 3g-2 ✅ | Adámek の定理: 初期対象をもち、ω-鎖 0 → T0 → T²0 → … の余極限があり T がそれを保つとき、余極限が始 T-代数になる。双対（終対象、ω-極限、終余代数）。Mathlib にはない。初期対象の仮定は論文にない（D21）。鎖は Mathlib の `Functor.ofSequence`/`ofOpSequence`。仮定は個々の余錐（極限の余錐と、T による像が余極限であること）で述べ、インスタンス版（`initialAlgebra`、`terminalCoalgebra`）も置いた（`CPL/Category/Adamek.lean`） | Prop 3.5.1 |
-| 3g-3 | 3g-1 と 3g-2 から Thm 3.5.2, 3.5.5（Left(A) ≅ colim (H_A∘F_A)ⁿ(0)、関手 `leftFunctor` まで）。Ex 3.5.6 は抽象的な部分（`dyn0` が `exp(I, ·) × O` の終余代数）だけ | Thm 3.5.2, 3.5.5, Ex 3.5.6 |
+| 3g-3 ✅ | 3g-1 と 3g-2 から Thm 3.5.2, 3.5.5。各 A で `LeftAt` を作り（`leftAt`）、Left(A) = colim (H_A∘F_A)ⁿ(0) は定義から `rfl`（関手 `leftFunctor` の対象としても）。T_A の ω-余連続性は H_A が左随伴であることから。Right は双対（`rightAt`、lim (K_A∘G_A)ⁿ(1)）。Ex 3.5.6 は抽象的な部分だけ: CCC で F_{I,O} の右随伴 exp(I, ·) × · を作り（`dynAdjunction`）、dyn′(I, O) が exp(I, ·) × O の終余代数であること（とその逆）（`CPL/CDT/Existence.lean`） | Thm 3.5.2, 3.5.5, Ex 3.5.6 |
 
 3a は第 2 章と独立なので、Phase 1 の直後に並行して進められる（早い段階での成果になる）。
 
@@ -348,7 +348,7 @@ Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-1
 
 ### 8.1 対象外にした項目
 
-**3g: Left/Right の存在（3.5 節、Prop 3.5.1, Thm 3.5.2, 3.5.5, Ex 3.5.3–3.5.6）** → 2026-12-18 に着手。§3 の 3g-1〜3g-3 に移した（3g-1、3g-2 は完了）。以下は着手前のメモ。
+**3g: Left/Right の存在（3.5 節、Prop 3.5.1, Thm 3.5.2, 3.5.5, Ex 3.5.3–3.5.6）** → 2026-12-18 に着手し、2026-12-20 に完了。§3 の 3g-1〜3g-3 に移した。以下は着手前のメモ。
 - 着手前の状況: `LeftAt F G A`/`RightAt F G A`（`CPL/CDT/Dialgebra.lean`）は存在を仮定して与える構造で、存在は示していない。CDT のモデル（3c）も、宣言された関手の解釈が与えられていることを前提にしている。
 - Thm 3.5.2 の証明は 2 つに分かれる。(a) Prop 3.5.1（ω-鎖 0 → T0 → T²0 → … の余極限が始 T-代数。Adámek の定理）、(b) G_A ⊣ H_A のとき、始 T_A-代数（T_A = H_A ∘ F_A）が DAlg(F_A, G_A) の始対象になること。(b) は随伴の hom 同型の自然性だけで示せ、(a) と独立なので先にやるとよい。結果は `LeftAt F G A` を作る形にすれば、既存の Left の関手性（Prop 3.1.4）や随伴との対応（`CPL/CDT/Adjoint.lean`）にそのまま繋がる。Thm 3.5.5 は双対（Right、ω-極限、右随伴）。
 - Mathlib（v4.36.0）には (a) が見当たらない（`Endofunctor.Algebra` にあるのは Lambek の補題 `Algebra.Initial.str_isIso` など）。自作するなら ω-鎖は `ℕ ⥤ C`、仮定は `HasColimitsOfShape ℕ C` と `PreservesColimitsOfShape ℕ F_A`。左随伴が余極限を保つことは Mathlib にある。脚注 10 の超限版は対象外でよい。

@@ -2,7 +2,7 @@
 
 Lean 4 formalization of Tatsuya Hagino, *A Categorical Programming Language* (PhD thesis, Edinburgh, 1987).
 The overall plan, phases and decisions are in `PLAN.md`. Read it before starting a new phase.
-The planned scope was completed in December 2026; notes for the out-of-scope items (4h, Chapter 5) and other future work are in `PLAN.md` §8. Section 3.5 (3g) was taken up again in December 2026 as steps 3g-1 to 3g-3 (`PLAN.md` §3).
+The planned scope was completed in December 2026; notes for the out-of-scope items (4h, Chapter 5) and other future work are in `PLAN.md` §8. Section 3.5 (3g) was taken up again in December 2026 and done as steps 3g-1 to 3g-3 (`PLAN.md` §3).
 
 ## Build
 
@@ -152,6 +152,7 @@ lake env lean CPL/Foo.lean   # check a single file
 - A `CartesianMonoidalCategory` built from data (`CPL.Examples.LibraryCCC.cartesian`) is used with `letI := cartesian ξ hξ` in statements and `let _ := …` in proofs. `X ⊗ Y` and the underlying object (`prodC ξ X Y`) are only definitionally equal, so `eqToHom_trans` lemmas whose objects were elaborated in the other form do not fire with `rw`/`simp`: state such morphisms with the underlying objects (`evalC : prodC … ⟶ B`), or use `erw`.
 - Structures built from a model with `def` (`LibraryCCC.nno`) do not unfold at reducible or implicit transparency: `(nno ξ hξ).N = natC ξ` holds by `rfl`, but not by `with_reducible rfl`. A goal that mixes the two forms breaks `rw` ("not type-correct under the `implicit` transparency level"). Use one form throughout, e.g. through `noncomputable abbrev natN := @NNO.N C _ (cartesian ξ hξ) (nno ξ hξ)` (CPL/Examples/LibraryConat.lean).
 - With a non-instance structure such as `cartesian ξ hξ`, dot notation `(nno ξ hξ).N` in a statement fails with "failed to synthesize `CartesianMonoidalCategory C`" (the instance argument of `NNO.N` is synthesized, not unified). Write `@NNO.N C _ (cartesian ξ hξ) (nno ξ hξ)` or put `letI := cartesian ξ hξ` in front.
+- A lemma whose conclusion is an instance (e.g. `PreservesColimitsOfShape ℕ (param F A ⋙ H)`), used as `haveI := lemma (adj A)`, leaves its implicit functors as metavariables when they occur only in the conclusion, and later instance problems get stuck. Pass them (`lemma (F := F) (adj A)`).
 - `(h : ∃! x, P x).2 y hy` leaves a goal `(fun x => P x) y`: `beta_reduce` before `rw`.
 - `ℕ : Type`, so in a model in `Type u` use `ULift.{u} ℕ` and compose with `Equiv.ulift` (see `CPL.Examples.SetModel.natEquiv`).
 - The object `E.obj ξ (Fin.cons X a)` of a constant expression such as `1` still depends on `X` through a function on `Fin 0`; it equals `ξ1` only propositionally: `congrArg (ξ.fn _).obj (funext fun j => j.elim0)` (`SetModel.natF_obj_zero`).
