@@ -75,8 +75,10 @@ noncomputable def shiftCocone (c : Cocone (initialChain T)) : Cocone (initialCha
 
 variable {c : Cocone (initialChain T)}
 
-/-- The structure morphism `T(colim) → colim`: the inverse of the comparison
-`colim_n Tⁿ⁺¹(0) → T(colim)`, followed by the inclusion of the shifted chain. -/
+/-- The structure morphism `T(colim) → colim`. Since `T` preserves the colimit, `T(c.pt)` is a
+colimit of the shifted chain `n ↦ Tⁿ⁺¹(0)`; the shifted chain's colimit maps back to `c.pt`
+via the legs `ιₙ₊₁` (`shiftCocone`), and `str` is the induced morphism, characterised by
+`T(ιₙ) ≫ str = ιₙ₊₁` (`map_ι_str`). -/
 noncomputable def str (hT : IsColimit (T.mapCocone c)) : T.obj c.pt ⟶ c.pt :=
   hT.desc (shiftCocone c)
 
