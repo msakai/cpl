@@ -20,6 +20,7 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 | Thm 2.6.9 | Every CSL theory has an initial model (the free category) | `CPL.FreeCat.initial` |
 | Prop 3.1.5 | Left/Right of a dialgebra generalize adjunctions | `CPL.leftAdjunction`, `CPL.rightAdjunction` |
 | Prop 3.4.4 | In a model of a CDT declaration, the declared functor is `Left[F, G]` / `Right[F, G]` | `CPL.DeclSeq.leftFunctor_eq`, `rightFunctor_eq` |
+| Prop 3.5.1 | Adámek's theorem: the colimit of `0 → T(0) → T²(0) → ⋯` is an initial `T`-algebra if `T` preserves it; dually for final coalgebras | `CPL.Adamek.algebra_isInitial`, `CPL.Adamek.coalgebra_isTerminal` |
 | Thms 3.5.2, 3.5.5 (in part) | If `G(·, A)` has a left adjoint `H_A`, `Left[F, G](A)` is an initial `H_A ∘ F_A`-algebra; dually for `Right` | `CPL.leftAtOfInitial`, `CPL.rightAtOfTerminal` |
 | 3.3 | The standard declarations (Fig 3.1) give terminal and initial objects, products, coproducts, exponentials and a natural number object; a model is a cartesian closed category | `CPL.CDT.Library`, `CPL.Examples.LibraryCCC` |
 | Props 3.3.2, 3.3.8, 3.3.9 | Primitive recursion; `ladjlist` and `radjlist` degenerate | `CPL.NNO.primRec_existsUnique`, `CPL.LAdjList.isInitial`, `CPL.RAdjList.iso` |
@@ -34,7 +35,7 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 Where the thesis has gaps or errors, the definitions were fixed. [`docs/deviations.md`](docs/deviations.md) records each change and what it affects.
 
 Not formalized:
-- Existence of Left/Right by ω-colimits (Section 3.5): the construction of initial algebras as colimits (Prop 3.5.1) is not done yet.
+- Existence of Left/Right by ω-colimits (Section 3.5): initial algebras as colimits (Prop 3.5.1) are done, their combination with the adjunction part (Thms 3.5.2, 3.5.5) is not done yet.
 - An executable evaluator (Section 5.1).
 - The embedding into a typed λ-calculus (Section 5.2).
 
@@ -42,7 +43,7 @@ Not formalized:
 
 | Directory | Contents |
 |---|---|
-| `CPL/Category/` | Category theory missing from Mathlib: the categories `C^v` of variances |
+| `CPL/Category/` | Category theory missing from Mathlib: the categories `C^v` of variances, Adámek's theorem |
 | `CPL/CSL/` | Chapter 2: variances, mixed-variance functors, signatures, structures, expressions, the free category |
 | `CPL/CDT/` | Chapter 3: dialgebras, CDT declarations and their semantics, the standard declarations |
 | `CPL/Prog/` | Chapter 4: canonical elements, reduction, soundness, normalization, domain equations, FULL reduction |
