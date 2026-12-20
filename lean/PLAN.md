@@ -43,6 +43,7 @@ lean/
       HEq.lean            射の HEq に関する汎用の補題
       CCC.lean            Mathlib の CCC での評価射と β 規則
       Adamek.lean         ω-鎖の余極限による始代数、ω-鎖の極限による終余代数（Prop 3.5.1 と双対、3g-2）
+      Transfinite.lean    超限の始鎖（脚注 10）: 収束すれば始代数、鎖の存在（3g-4）
     CSL/                第 2 章
       Variance.lean       Var, •, ⊑, ⊔（Def 2.1.1–2.1.7）、射の向き Var.src/tgt
       MixedFunctor.lean, MixedFunctorLaws.lean  混合変性関手とその合成則（2.1）
@@ -219,6 +220,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 3g-1 ✅ | 随伴があるときの dialgebra と代数の対応。H ⊣ G₀ なら DAlg(F₀, G₀) ≌ Alg(H ∘ F₀)、F₀ ⊣ K なら DAlg(F₀, G₀) ≌ CoAlg(K ∘ G₀)。始 H_A∘F_A-代数から `LeftAt`、終 K_A∘G_A-余代数から `RightAt`（逆向きも）。論文の Thm 3.5.5 の `K_A ∘ F_A` は `K_A ∘ G_A` の誤り（deviations.md D21）。Ex 3.5.3, 3.5.4（`CPL/CDT/ExistenceAdj.lean`） | Thm 3.5.2, 3.5.5 の証明の前半, Ex 3.5.3, 3.5.4 |
 | 3g-2 ✅ | Adámek の定理: 初期対象をもち、ω-鎖 0 → T0 → T²0 → … の余極限があり T がそれを保つとき、余極限が始 T-代数になる。双対（終対象、ω-極限、終余代数）。Mathlib にはない。初期対象の仮定は論文にない（D21）。鎖は Mathlib の `Functor.ofSequence`/`ofOpSequence`。仮定は個々の余錐（極限の余錐と、T による像が余極限であること）で述べ、インスタンス版（`initialAlgebra`、`terminalCoalgebra`）も置いた（`CPL/Category/Adamek.lean`） | Prop 3.5.1 |
 | 3g-3 ✅ | 3g-1 と 3g-2 から Thm 3.5.2, 3.5.5。各 A で `LeftAt` を作り（`leftAt`）、Left(A) = colim (H_A∘F_A)ⁿ(0) は定義から `rfl`（関手 `leftFunctor` の対象としても）。T_A の ω-余連続性は H_A が左随伴であることから。Right は双対（`rightAt`、lim (K_A∘G_A)ⁿ(1)）。Ex 3.5.6 は抽象的な部分だけ: CCC で F_{I,O} の右随伴 exp(I, ·) × · を作り（`dynAdjunction`）、dyn′(I, O) が exp(I, ·) × O の終余代数であること（とその逆）（`CPL/CDT/Existence.lean`） | Thm 3.5.2, 3.5.5, Ex 3.5.6 |
+| 3g-4 ✅ | 脚注 10 の超限版（2026-12-20 に追加）。順序数の代わりに整列型 `J`（`SuccOrder`、`WellFoundedLT`、極限は `Order.IsSuccLimit`）で添字づけ、鎖を `J ⥤ Coalgebra T` として扱う（段 T^α(0) → T^{α+1}(0) は T^α(0) 上の余代数構造）。(1) 鎖の存在: 忘却関手 `Coalgebra T ⥤ C` が余極限を作ることを示し、Mathlib の超限反復（`SmallObject.SuccStruct.iterationFunctor`）を ⟨X, x⟩ ↦ ⟨T X, T x⟩ に適用。(2) 段 j で収束（余代数構造が同型）すれば、その逆で T^j(0) が始 T-代数（代数への射を超限帰納で構成、`SuccOrder.limitRecOn`）。収束の十分条件（T が正則基数 κ の鎖の余極限を保てば κ で収束）は §8.1 に記録のみ（`CPL/Category/Transfinite.lean`） | 脚注 10 |
 
 3a は第 2 章と独立なので、Phase 1 の直後に並行して進められる（早い段階での成果になる）。
 
@@ -321,7 +323,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 2. Lean: v4.36.0（stable）。
 3. Mathlib を使う（Batteries は Mathlib 経由で入る）。
 4. Markdown 化した論文テキストはローカルだけに置く（`.gitignore`）。
-5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。脚注 10 の超限版、Ex 3.5.6 の具体的な計算（`exp(1+I+I²+…, O)`）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
+5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。2026-12-20 に脚注 10 の超限版の構成と「収束すれば始代数」を 3g-4 として追加した。収束の十分条件（accessible な T）、Ex 3.5.6 の具体的な計算（`exp(1+I+I²+…, O)`）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
 6. 論文の穴は定義を直して先へ進め、`docs/deviations.md` に記録する。
 7. ブランチ: 作業ブランチから `lean` へ PR をマージしていき、全体ができてから `lean` → `master`。master へのマージ（2026-12）以降は、作業ブランチから `master` へ PR を作る。
 
@@ -352,6 +354,11 @@ Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-1
 - 着手前の状況: `LeftAt F G A`/`RightAt F G A`（`CPL/CDT/Dialgebra.lean`）は存在を仮定して与える構造で、存在は示していない。CDT のモデル（3c）も、宣言された関手の解釈が与えられていることを前提にしている。
 - Thm 3.5.2 の証明は 2 つに分かれる。(a) Prop 3.5.1（ω-鎖 0 → T0 → T²0 → … の余極限が始 T-代数。Adámek の定理）、(b) G_A ⊣ H_A のとき、始 T_A-代数（T_A = H_A ∘ F_A）が DAlg(F_A, G_A) の始対象になること。(b) は随伴の hom 同型の自然性だけで示せ、(a) と独立なので先にやるとよい。結果は `LeftAt F G A` を作る形にすれば、既存の Left の関手性（Prop 3.1.4）や随伴との対応（`CPL/CDT/Adjoint.lean`）にそのまま繋がる。Thm 3.5.5 は双対（Right、ω-極限、右随伴）。
 - Mathlib（v4.36.0）には (a) が見当たらない（`Endofunctor.Algebra` にあるのは Lambek の補題 `Algebra.Initial.str_isIso` など）。自作するなら ω-鎖は `ℕ ⥤ C`、仮定は `HasColimitsOfShape ℕ C` と `PreservesColimitsOfShape ℕ F_A`。左随伴が余極限を保つことは Mathlib にある。脚注 10 の超限版は対象外でよい。
+
+**3g-4 の続き: 超限の始鎖が収束する条件（未着手、2026-12-20 の検討メモ）**
+- 脚注 10 は鎖を順序数まで延ばす作り方を述べるだけで、収束は主張していない。収束しない例: Type の冪集合関手 P。Type は余完備だが、始代数があれば Lambek の補題で X ≅ P X となり Cantor の定理に反する。順序集合（完備束上の単調写像）なら必ず収束し、Mathlib にも `OrdinalApprox.lfpApprox_ord_eq_lfp` があるが、圏では対象の大きさのため成り立たない。Set の関手では「始代数が存在する ⇔ 始鎖が収束する」（Adámek–Trnková）。
+- 十分条件: T がある正則基数 κ について長さ κ の鎖の余極限を保つ（accessible）なら、鎖は κ で収束する。ω-余連続は κ = ℵ₀ の場合で Prop 3.5.1。
+- 形式化の方針: `J = κ.ord.toType`（`Cardinal.IsRegular`）とし、T が `(initialChain T J).W ⋙ forget` の余極限を保つと仮定して、極限の段 κ の余代数構造が同型であることを示す。鍵は「極限の段では後者の段が共終で、ずらした鎖の余極限が元と一致する」ことで、3g-2 の `shiftCocone` の一般化。κ-filtered の道具（`IsCardinalFiltered` など）は Mathlib の small object argument にある。ただし `J` は最大元を持たない型なので、段 κ を含めるには `J` に最大元を足す（`WithTop`）か、`Set.Iic` で切る工夫が要る。規模は 3g-4 と同程度以上の見込み。
 - `F_A = F(·, A)` は Mathlib の `Prod.sectL` などで作れるが、`def` なので `rw` が効かない場合がある（`lean/CLAUDE.md` の pitfalls、`CPL.param` を参照）。
 
 **4h: 実行可能な評価器（5.1 節）**
