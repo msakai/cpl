@@ -26,8 +26,8 @@ colimits at limit elements).
 
 * `InitialChain.isInitial_algebra`: if the chain converges at `j`, i.e. the map
   `T^j(0) → T^{j+1}(0)` (the coalgebra structure of the `j`th stage) is an isomorphism, then its
-  inverse makes `T^j(0)` an initial `T`-algebra. The proof builds the morphism to an algebra by
-  transfinite induction (`compat_exists`, `compat_unique`).
+  inverse makes `T^j(0)` an initial `T`-algebra. The proof shows by transfinite induction that
+  every stage is a recursive coalgebra (`compat_exists`, `compat_unique`, see `Compat`).
 * `initialChain`: the chain exists when `C` has an initial object and the colimits of shape `J`
   and `Set.Iio j` (`HasIterationOfShape J C`). It is Mathlib's transfinite iteration
   (`SmallObject.SuccStruct.iterationFunctor`) of the successor structure `⟨X, x⟩ ↦ ⟨T(X), T(x)⟩`
@@ -101,7 +101,17 @@ noncomputable def isColimit (j : J) (hj : Order.IsSuccLimit j) :
 variable (B : Algebra T)
 
 /-- A morphism `f : T^j(0) → B` compatible with the algebra `B`: `f = b ∘ T(f) ∘ w_j`, where
-`w_j : T^j(0) → T^{j+1}(0)`. These form a cocone over the chain (`compat_unique`). -/
+`w_j : T^j(0) → T^{j+1}(0)`. These form a cocone over the chain (`compat_unique`).
+
+In other words, `f` is a coalgebra-to-algebra morphism from the coalgebra `⟨T^j(0), w_j⟩` to
+`B`. `compat_unique` and `compat_exists` together say that every stage of the chain is a
+*recursive coalgebra* (Osius, "Categorical set theory: a characterization of the category of
+sets", J. Pure Appl. Algebra 4, 1974; Taylor, *Practical Foundations of Mathematics*, Cambridge
+University Press, 1999, Ch. 6; Capretta, Uustalu and Vene, "Recursive coalgebras from comonads",
+Inform. and Comput. 204(4), 2006): it has a unique coalgebra-to-algebra morphism to every
+algebra. A recursive coalgebra whose structure is an isomorphism is the inverse of an initial
+algebra, since its coalgebra-to-algebra morphisms are the algebra morphisms out of the inverse
+(`compat_iff`); this is `isInitial_algebra`. -/
 def Compat (j : J) (f : (c.W.obj j).V ⟶ B.a) : Prop :=
   (c.W.obj j).str ≫ T.map f ≫ B.str = f
 
@@ -121,7 +131,8 @@ theorem Compat.eq_succ {j : J} (hj : ¬IsMax j) {f : (c.W.obj (Order.succ j)).V 
 
 variable [WellFoundedLT J]
 
-/-- A compatible morphism `T^j(0) → B` is unique. -/
+/-- A compatible morphism `T^j(0) → B` is unique (uniqueness for the recursive coalgebra
+`⟨T^j(0), w_j⟩`, see `Compat`). -/
 theorem compat_unique (j : J) (f g : (c.W.obj j).V ⟶ B.a) (hf : c.Compat B j f)
     (hg : c.Compat B j g) : f = g := by
   induction j using SuccOrder.limitRecOn with
@@ -135,7 +146,8 @@ theorem compat_unique (j : J) (f g : (c.W.obj j).V ⟶ B.a) (hf : c.Compat B j f
     refine (c.isColimit j hj).hom_ext fun i => ?_
     exact ih i.1 i.2 _ _ (hf.restrict c B i.2.le) (hg.restrict c B i.2.le)
 
-/-- A compatible morphism `T^j(0) → B` exists, by transfinite induction on `j`. -/
+/-- A compatible morphism `T^j(0) → B` exists, by transfinite induction on `j` (existence for
+the recursive coalgebra `⟨T^j(0), w_j⟩`, see `Compat`). -/
 theorem compat_exists (j : J) : ∃ f, c.Compat B j f := by
   induction j using SuccOrder.limitRecOn with
   | isMin j hj =>
@@ -314,6 +326,10 @@ noncomputable def initialChain : InitialChain T J where
 noncomputable def isInitial_of_converges (j : J) [IsIso ((initialChain T J).W.obj j).str] :
     IsInitial ((initialChain T J).algebra j) :=
   (initialChain T J).isInitial_algebra j
+
+/-- The hypotheses can be met: the chain indexed by `ℕ` exists in `Type` for any `T`. -/
+noncomputable example (T : Type ⥤ Type) : InitialChain T ℕ :=
+  initialChain T ℕ
 
 end Existence
 
