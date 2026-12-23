@@ -7,6 +7,7 @@ public import CPL.Category.HEq
 public import CPL.Category.VarianceHom
 public import CPL.Category.CCC
 public import CPL.Category.Adamek
+public import CPL.Category.Transfinite
 public import CPL.CSL.MixedFunctor
 public import CPL.CSL.MixedFunctorLaws
 public import CPL.Examples.FunctorialCalculus
