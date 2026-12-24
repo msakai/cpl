@@ -105,13 +105,17 @@ variable (B : Algebra T)
 
 In other words, `f` is a coalgebra-to-algebra morphism from the coalgebra `⟨T^j(0), w_j⟩` to
 `B`. `compat_unique` and `compat_exists` together say that every stage of the chain is a
-*recursive coalgebra* (Osius, "Categorical set theory: a characterization of the category of
-sets", J. Pure Appl. Algebra 4, 1974; Taylor, *Practical Foundations of Mathematics*, Cambridge
-University Press, 1999, Ch. 6; Capretta, Uustalu and Vene, "Recursive coalgebras from comonads",
-Inform. and Comput. 204(4), 2006): it has a unique coalgebra-to-algebra morphism to every
-algebra. A recursive coalgebra whose structure is an isomorphism is the inverse of an initial
-algebra, since its coalgebra-to-algebra morphisms are the algebra morphisms out of the inverse
-(`compat_iff`); this is `isInitial_algebra`. -/
+*recursive coalgebra*: it has a unique coalgebra-to-algebra morphism to every algebra (Osius,
+"Categorical set theory: a characterization of the category of sets", J. Pure Appl. Algebra 4,
+1974; Taylor, *Practical Foundations of Mathematics*, Cambridge University Press, 1999, Ch. 6).
+This is Example 7.4.3(5) of Adámek, Milius and Moss, *Initial Algebras and Terminal Coalgebras:
+The Theory of Fixed Points of Functors*, Cambridge University Press, 2025, which derives it from
+the closure of recursive coalgebras under `T` and under colimits; here it is proved directly by
+transfinite induction. A recursive coalgebra whose structure is an isomorphism is the inverse of
+an initial algebra (Capretta, Uustalu and Vene, "Recursive coalgebras from comonads", Inform. and
+Comput. 204(4), 2006, Prop 7(a); Adámek, Milius and Moss, Prop 7.4.2(2)), since its
+coalgebra-to-algebra morphisms are the algebra morphisms out of the inverse (`compat_iff`); this
+is `isInitial_algebra`. -/
 def Compat (j : J) (f : (c.W.obj j).V ⟶ B.a) : Prop :=
   (c.W.obj j).str ≫ T.map f ≫ B.str = f
 
