@@ -23,6 +23,7 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 | Prop 3.5.1 | Adámek's theorem: the colimit of `0 → T(0) → T²(0) → ⋯` is an initial `T`-algebra if `T` preserves it; dually for final coalgebras | `CPL.Adamek.algebra_isInitial`, `CPL.Adamek.coalgebra_isTerminal` |
 | Footnote 10 of Prop 3.5.1 | The transfinite chain `T^α(0)` exists (with colimits at limit stages), and if it converges at some stage, that stage is an initial `T`-algebra | `CPL.Transfinite.initialChain`, `CPL.Transfinite.InitialChain.isInitial_algebra` |
 | Thms 3.5.2, 3.5.5 | If `C` is ω-cocomplete with an initial object, `G(·, A)` has a left adjoint `H_A` and `F(·, A)` is ω-cocontinuous, then `Left[F, G](A)` exists and is `colim_n (H_A ∘ F_A)ⁿ(0)`; dually for `Right` | `CPL.leftAt`, `CPL.rightAt` |
+| Ex 3.5.6 | In a cartesian closed category with list objects, `dyn'(I, O) ≅ exp(list(I), O)` | `CPL.RightAt.isoDynList`, `CPL.rightAtDynList` |
 | 3.3 | The standard declarations (Fig 3.1) give terminal and initial objects, products, coproducts, exponentials and a natural number object; a model is a cartesian closed category | `CPL.CDT.Library`, `CPL.Examples.LibraryCCC` |
 | Props 3.3.2, 3.3.8, 3.3.9 | Primitive recursion; `ladjlist` and `radjlist` degenerate | `CPL.NNO.primRec_existsUnique`, `CPL.LAdjList.isInitial`, `CPL.RAdjList.iso` |
 | Props 3.3.3, 3.3.5 | In sets, `nat`, `list`, `inflist`, `conat`, `exp` are ℕ, lists, streams, ℕ∞ and functions | `CPL.Examples.SetModel` |
@@ -36,7 +37,7 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 Where the thesis has gaps or errors, the definitions were fixed. [`docs/deviations.md`](docs/deviations.md) records each change and what it affects.
 
 Not formalized:
-- When the transfinite chain of footnote 10 converges (e.g. at a regular cardinal `κ` for a functor preserving colimits of `κ`-chains), and the computation `dyn'(I, O) ≅ exp(list(I), O)` of Example 3.5.6.
+- When the transfinite chain of footnote 10 converges (e.g. at a regular cardinal `κ` for a functor preserving colimits of `κ`-chains).
 - An executable evaluator (Section 5.1).
 - The embedding into a typed λ-calculus (Section 5.2).
 
