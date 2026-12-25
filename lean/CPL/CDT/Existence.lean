@@ -24,7 +24,7 @@ as `(K_A ∘ G_A)ⁿ(1)` (D21). The equalities `Left[F, G](A) = colim_n …` and
 Example 3.5.6 is formalized in its abstract part: for `dyn'(I, O)` (`dyn0` in
 `CPL/CDT/Library.lean`) in a cartesian closed category, `F_{I,O}` has the right adjoint
 `(D, E) ↦ exp(I, D) × E`, so `dyn'(I, O)` is the final coalgebra of `exp(I, ·) × O`. The
-computation `lim_n T_{I,O}ⁿ(1) ≅ exp(1 + I + I² + ⋯, O)` is not formalized (`PLAN.md` §6).
+isomorphism `dyn'(I, O) ≅ exp(list(I), O)` is proved in `CPL/CDT/DynList.lean`.
 -/
 
 @[expose] public section

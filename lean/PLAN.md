@@ -78,6 +78,7 @@ lean/
       ListAdjoint.lean    list とその随伴（3.3.5, Prop 3.3.8, 3.3.9）
       ExistenceAdj.lean   随伴があるとき DAlg ≌ 代数の圏、始代数・終余代数から Left/Right（3.5、3g-1）
       Existence.lean      ω-余極限・ω-極限による Left/Right の存在（Thm 3.5.2, 3.5.5, Ex 3.5.6、3g-3）
+      DynList.lean        dyn′(I, O) ≅ exp(list(I), O)（Ex 3.5.6、3g-5）
     （CSL/FreeMapE.lean: 自由圏での E[e⃗] の関手性と、型を明示しない ≡ である Eqv）
     Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization, DomainEq, Full, SetModel, SetModelConat, SetModelList, SetModelExp（集合モデル、3f）, LibraryCCC（モデルを CCC として））
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
@@ -221,6 +222,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 3g-2 ✅ | Adámek の定理: 初期対象をもち、ω-鎖 0 → T0 → T²0 → … の余極限があり T がそれを保つとき、余極限が始 T-代数になる。双対（終対象、ω-極限、終余代数）。Mathlib にはない。初期対象の仮定は論文にない（D21）。鎖は Mathlib の `Functor.ofSequence`/`ofOpSequence`。仮定は個々の余錐（極限の余錐と、T による像が余極限であること）で述べ、インスタンス版（`initialAlgebra`、`terminalCoalgebra`）も置いた（`CPL/Category/Adamek.lean`） | Prop 3.5.1 |
 | 3g-3 ✅ | 3g-1 と 3g-2 から Thm 3.5.2, 3.5.5。各 A で `LeftAt` を作り（`leftAt`）、Left(A) = colim (H_A∘F_A)ⁿ(0) は定義から `rfl`（関手 `leftFunctor` の対象としても）。T_A の ω-余連続性は H_A が左随伴であることから。Right は双対（`rightAt`、lim (K_A∘G_A)ⁿ(1)）。Ex 3.5.6 は抽象的な部分だけ: CCC で F_{I,O} の右随伴 exp(I, ·) × · を作り（`dynAdjunction`）、dyn′(I, O) が exp(I, ·) × O の終余代数であること（とその逆）（`CPL/CDT/Existence.lean`） | Thm 3.5.2, 3.5.5, Ex 3.5.6 |
 | 3g-4 ✅ | 脚注 10 の超限版（2026-12-20 に追加）。順序数の代わりに整列型 `J`（`SuccOrder`、`WellFoundedLT`、極限は `Order.IsSuccLimit`）で添字づけ、鎖を `J ⥤ Coalgebra T` として扱う（段 T^α(0) → T^{α+1}(0) は T^α(0) 上の余代数構造）。(1) 鎖の存在: 忘却関手 `Coalgebra T ⥤ C` が余極限を作ることを示し、Mathlib の超限反復（`SmallObject.SuccStruct.iterationFunctor`）を ⟨X, x⟩ ↦ ⟨T X, T x⟩ に適用。(2) 段 j で収束（余代数構造が同型）すれば、その逆で T^j(0) が始 T-代数（代数への射を超限帰納で構成、`SuccOrder.limitRecOn`）。各段が再帰的余代数であることは Adámek–Milius–Moss の Ex 7.4.3(5)、構造が同型な再帰的余代数が始代数の逆であることは Capretta–Uustalu–Vene の Prop 7(a)（2026-12-24 に出典を docstring に追記）。収束の十分条件（T が正則基数 κ の鎖の余極限を保てば κ で収束）は §8.1 に記録のみ（`CPL/Category/Transfinite.lean`） | 脚注 10 |
+| 3g-5 ✅ | Ex 3.5.6 の結論 dyn′(I, O) ≅ exp(list(I), O)（2026-12-25 に追加）。list 対象（`ListObj`）をもつ CCC で、exp(list(I), O) が exp(I, ·) × O の終余代数であることを直接示す: 余代数射 X → exp(list(I), O) と list の代数射 list(I) → exp(X, O) はどちらも X × list(I) → O の転置で、条件はともに w(a, nil) = o(a), w(a, cons(i, l)) = w(δ(a)(i), l)。終余代数の一意性から同型（`RightAt.isoDynList`）。論文の極限の計算 Tⁿ(1) ≅ exp(1 + I + ⋯ + Iⁿ⁻¹, O) は辿らない（D21、`CPL/CDT/DynList.lean`） | Ex 3.5.6 |
 
 3a は第 2 章と独立なので、Phase 1 の直後に並行して進められる（早い段階での成果になる）。
 
@@ -323,7 +325,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 2. Lean: v4.36.0（stable）。
 3. Mathlib を使う（Batteries は Mathlib 経由で入る）。
 4. Markdown 化した論文テキストはローカルだけに置く（`.gitignore`）。
-5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。2026-12-20 に脚注 10 の超限版の構成と「収束すれば始代数」を 3g-4 として追加した。収束の十分条件（accessible な T）、Ex 3.5.6 の具体的な計算（`exp(1+I+I²+…, O)`）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
+5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。2026-12-20 に脚注 10 の超限版の構成と「収束すれば始代数」を 3g-4 として追加した。収束の十分条件（accessible な T）、Ex 3.5.6 の極限の具体的な計算（`exp(1+I+I²+…, O)`、結論の同型は 2026-12-25 に 3g-5 として別証明で形式化）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
 6. 論文の穴は定義を直して先へ進め、`docs/deviations.md` に記録する。
 7. ブランチ: 作業ブランチから `lean` へ PR をマージしていき、全体ができてから `lean` → `master`。master へのマージ（2026-12）以降は、作業ブランチから `master` へ PR を作る。
 
