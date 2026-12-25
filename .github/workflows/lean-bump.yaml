@@ -1,0 +1,271 @@
+name: lean-bump
+
+# Weekly: if a newer stable Lean + Mathlib release exists, move lean/ to it and open a PR.
+#   - the bumped project builds      -> a ready PR
+#   - it does not, Claude fixes it   -> a ready PR, labelled so that it gets a careful review
+#   - Claude cannot fix it           -> a draft PR with what was reached and the remaining errors
+# Never merged automatically. See lean/docs/auto-bump.md (setup, tokens, how to retry).
+
+on:
+  schedule:
+    - cron: '43 4 * * 4'   # Thursdays 04:43 UTC (lean.yaml's weekly job runs Mondays)
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Mathlib tag to bump to (default: the newest stable release)'
+        required: false
+        type: string
+      fix:
+        description: 'Let Claude fix the proofs when the bump does not build'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write        # push the bump branch
+  pull-requests: write   # open the PR
+  issues: write          # create labels
+  actions: write         # start lean.yaml by hand when the fallback token is used
+  id-token: write        # claude-code-action
+
+concurrency:
+  group: lean-bump
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: look for a new release
+    runs-on: ubuntu-latest
+    outputs:
+      current: ${{ steps.detect.outputs.current }}
+      target: ${{ steps.detect.outputs.target }}
+      needs_update: ${{ steps.detect.outputs.needs_update }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          eval "$(lean/scripts/bump.sh detect)"
+          target="${INPUT_TAG:-$latest}"
+          if ! [[ "$target" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::not a stable release tag: $target"; exit 1
+          fi
+          need="$needs_update"
+          if [ -n "$INPUT_TAG" ]; then
+            if [ "$target" != "$current" ]; then need=true; else need=false; fi
+          fi
+          # Do not open a second PR for a version that already had one (open, merged or closed).
+          # To retry, delete the branch and close the PR (lean/docs/auto-bump.md).
+          branch="bump/mathlib-$target"
+          if [ "$need" = true ]; then
+            prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number --jq length)"
+            if [ "$prs" != 0 ] || git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY.git" "$branch" >/dev/null 2>&1; then
+              echo "::notice::$branch already exists; nothing to do"
+              need=false
+            fi
+          fi
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          echo "needs_update=$need" >> "$GITHUB_OUTPUT"
+          echo "pinned $current, target $target, bump: $need" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  bump:
+    name: bump to ${{ needs.detect.outputs.target }}
+    needs: detect
+    if: needs.detect.outputs.needs_update == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CURRENT: ${{ needs.detect.outputs.current }}
+      TARGET: ${{ needs.detect.outputs.target }}
+      BRANCH: bump/mathlib-${{ needs.detect.outputs.target }}
+      BASE: ${{ github.event.repository.default_branch }}
+    steps:
+      # Token for pushing and for the PR. Pushes and PRs made with the default GITHUB_TOKEN
+      # do not start other workflows, so lean.yaml would not run on the PR. Prefer a GitHub App
+      # (vars.BUMP_APP_ID + secrets.BUMP_APP_PRIVATE_KEY), else a fine-grained PAT
+      # (secrets.BUMP_PAT); the fallback starts lean.yaml by hand instead.
+      - id: app-token
+        if: vars.BUMP_APP_ID != ''
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.BUMP_APP_ID }}
+          private-key: ${{ secrets.BUMP_APP_PRIVATE_KEY }}
+
+      - name: Choose the token
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          PAT: ${{ secrets.BUMP_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          tok="${APP_TOKEN:-${PAT:-$DEFAULT_TOKEN}}"
+          echo "::add-mask::$tok"
+          echo "GH_TOKEN=$tok" >> "$GITHUB_ENV"
+          if [ "$tok" = "$DEFAULT_TOKEN" ]; then
+            echo "DISPATCH_CI=true" >> "$GITHUB_ENV"
+            echo "::warning::No BUMP_APP_ID/BUMP_PAT: using GITHUB_TOKEN; lean.yaml will be started by hand"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install elan (the toolchain follows lean/lean-toolchain)
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+          build: false
+          test: false
+          lint: false
+
+      - name: Create the bump commit
+        working-directory: lean
+        run: |
+          git config user.name  "lean-bump[bot]"
+          git config user.email "lean-bump@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          scripts/bump.sh apply "$TARGET"
+          git add lakefile.toml lake-manifest.json lean-toolchain
+          git commit -m "lean: bump Lean and Mathlib to $TARGET" \
+            -m "Automated by .github/workflows/lean-bump.yaml (from $CURRENT)."
+          echo "BUMP_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build
+        id: build
+        working-directory: lean
+        run: |
+          if scripts/bump.sh check "$GITHUB_WORKSPACE/bump-build.log"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Let Claude fix the proofs
+        id: fix
+        if: steps.build.outputs.ok == 'false' && (github.event_name == 'schedule' || inputs.fix)
+        timeout-minutes: 180
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ env.GH_TOKEN }}
+          prompt: |
+            Bumping lean/ from Mathlib ${{ env.CURRENT }} to ${{ env.TARGET }} broke the build.
+            Follow the instructions in .github/lean-bump-prompt.md.
+          # No git commit or gh: the next steps commit, so that the scope of the changes can be checked.
+          claude_args: |
+            --max-turns 120
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(lake build:*),Bash(lake env lean:*),Bash(grep:*),Bash(ls:*),Bash(cat:*),Bash(git log:*),Bash(git diff:*),Bash(git status:*)"
+
+      - name: Check what Claude changed, and build again
+        id: verify
+        if: steps.build.outputs.ok == 'false' && (github.event_name == 'schedule' || inputs.fix)
+        run: |
+          # Only proofs, imports and docs may change; the bump files and everything outside lean/ may not.
+          bad="$(git status --porcelain --untracked-files=all \
+                 | cut -c4- \
+                 | grep -Ev '^(lean/(CPL/|CPL\.lean$|docs/)|bump-(build\.log|report\.md)$)' || true)"
+          if [ -n "$bad" ]; then
+            echo "::warning::Claude changed files it may not; reverting them:"; echo "$bad"
+            echo "$bad" | while read -r f; do
+              git checkout -- "$f" 2>/dev/null || git clean -fdq -- "$f"
+            done
+          fi
+          cd lean
+          if scripts/bump.sh check "$GITHUB_WORKSPACE/bump-build.log"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit Claude's changes
+        env:
+          FIX_OK: ${{ steps.verify.outputs.ok }}
+        run: |
+          git add lean/CPL lean/CPL.lean lean/docs
+          if git diff --cached --quiet; then exit 0; fi
+          if [ "$FIX_OK" = true ]; then
+            git commit -m "lean: fix proofs for Mathlib $TARGET"
+          else
+            git commit -m "lean: WIP, proofs not yet fixed for Mathlib $TARGET"
+          fi
+
+      - name: Push and open the pull request
+        env:
+          BUILD_OK: ${{ steps.build.outputs.ok }}
+          FIX_OK: ${{ steps.verify.outputs.ok }}
+        run: |
+          if   [ "$BUILD_OK" = true ]; then state=clean
+          elif [ "$FIX_OK" = true ];   then state=fixed
+          else state=failed; fi
+
+          # What a reviewer must look at: declaration lines that changed, not only proofs.
+          { git diff "$BUMP_SHA"..HEAD -U0 -- lean/CPL lean/CPL.lean \
+              | grep -E '^[-+][[:space:]]*((private|protected|noncomputable|@\[[^]]*\])[[:space:]]+)*(theorem|lemma|def|abbrev|structure|inductive|class|instance|notation|axiom|opaque)[[:space:]]' \
+              | head -n 200 || true; } > decl-changes.txt
+
+          {
+            echo "Automated bump of Lean and Mathlib from \`$CURRENT\` to \`$TARGET\` (\`.github/workflows/lean-bump.yaml\`)."
+            echo
+            case "$state" in
+              clean)  echo "**State:** the bump builds as it is (\`lake build --wfail\`). No proof was changed." ;;
+              fixed)  echo "**State:** the bump broke the build; Claude fixed the proofs (second commit). **Review the proof changes, and above all any changed statement**: CI cannot tell whether a statement still means the same." ;;
+              failed) echo "**State:** the bump breaks the build and it is **not fixed** (draft). The branch holds the bump commit and whatever Claude reached; the remaining errors are below." ;;
+            esac
+            echo
+            if [ -s bump-report.md ] && [ "$state" != clean ]; then
+              echo "## Report"; echo; cat bump-report.md; echo
+            fi
+            if [ -s decl-changes.txt ]; then
+              echo "## Declaration lines that changed"
+              echo "Do these still mean what they meant? (\`-\` before, \`+\` after; first 200 lines.)"
+              echo; echo '```diff'; cat decl-changes.txt; echo '```'; echo
+            fi
+            if [ "$state" = failed ] && [ -s bump-build.log ]; then
+              echo "<details><summary>Last errors of the build</summary>"; echo
+              echo '```'; grep -E 'error|warning' bump-build.log | tail -n 60; echo '```'; echo
+              echo "</details>"; echo
+            fi
+            echo "Not merged automatically."
+            if [ "${DISPATCH_CI:-}" = true ]; then
+              echo; echo "_lean.yaml was started by hand on this branch (no BUMP_APP_ID/BUMP_PAT configured)._"
+            fi
+          } > pr-body.md
+
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+          for l in "lean-bump:0E8A16" "lean-bump-fixed:FBCA04" "lean-bump-failed:D73A4A"; do
+            gh label create "${l%%:*}" --color "${l##*:}" --force >/dev/null || true
+          done
+          title="lean: bump Lean and Mathlib to $TARGET"
+          labels="lean-bump"
+          draft=()
+          [ "$state" = fixed ] && labels="lean-bump,lean-bump-fixed"
+          if [ "$state" = failed ]; then
+            labels="lean-bump,lean-bump-failed"; draft=(--draft)
+            title="[WIP] $title (build fails)"
+          fi
+          gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body-file pr-body.md \
+            --label "$labels" "${draft[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [ "${DISPATCH_CI:-}" = true ]; then
+            gh workflow run lean.yaml --ref "$BRANCH"
+          fi
+
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bump-build-log
+          path: |
+            bump-build.log
+            bump-report.md
+          if-no-files-found: ignore

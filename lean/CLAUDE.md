@@ -14,7 +14,7 @@ lake env lean CPL/Foo.lean   # check a single file
 ```
 
 - Toolchain: `leanprover/lean4:v4.36.0` (`lean-toolchain`). Mathlib is pinned to tag `v4.36.0` in `lakefile.toml`.
-- Never run `lake update` casually: it can move Mathlib. Bump the toolchain and Mathlib together, deliberately, in their own PR.
+- Never run `lake update` casually: it can move Mathlib. Bump the toolchain and Mathlib together, deliberately, in their own PR. `.github/workflows/lean-bump.yaml` does this weekly (`scripts/bump.sh`, see `docs/auto-bump.md`) and opens the PR; review its statement changes carefully.
 - Build the whole project at the end of each piece of work, not just the file you edited.
 - CI (`../.github/workflows/lean.yaml`) runs when `lean/` changes: it rejects `sorry`/`admit`, runs `lake build --wfail` (warnings are errors), and audits with `axiom-audit` that every declaration in the `CPL` namespace uses only the allowed axioms, and replays each `CPL` module with `leanchecker`. On pushes to `master`, weekly and on manual dispatch, a separate job exports `CPL` with `leanexport` and checks the export with the independent kernels bundled with Lean (`lean4lean`, `leanchecker-paranoid`). `lake check --paranoid` is not used: its con-leche and con-ron kernels decline the reflexive inductive `CPL.DeclSeq.FRed`, and nanoda runs out of memory on a hosted runner. Keep the build free of warnings.
 
