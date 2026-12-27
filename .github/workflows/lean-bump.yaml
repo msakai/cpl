@@ -55,7 +55,13 @@ jobs:
           fi
           need="$needs_update"
           if [ -n "$INPUT_TAG" ]; then
-            if [ "$target" != "$current" ]; then need=true; else need=false; fi
+            # A manual tag must be newer than the pinned one: never downgrade.
+            if [ "$target" != "$current" ] && [ "$(printf '%s\n%s\n' "$target" "$current" | sort -V | tail -n 1)" = "$target" ]; then
+              need=true
+            else
+              echo "::notice::$target is not newer than the pinned $current; nothing to do"
+              need=false
+            fi
           fi
           # Do not open a second PR while one is open. A closed one may be retried, and a branch left
           # by an interrupted publication is replaced by `publish` (lean/docs/auto-bump.md).
