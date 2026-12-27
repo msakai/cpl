@@ -300,6 +300,13 @@ jobs:
             || { echo "::error::lean-toolchain is not leanprover/lean4:$TARGET"; exit 1; }
           [ "$(jq -r '.packages[]|select(.name=="mathlib")|.inputRev' lean/lake-manifest.json)" = "$TARGET" ] \
             || { echo "::error::lake-manifest.json does not resolve Mathlib $TARGET"; exit 1; }
+          # ... from the canonical repository, at the commit that the tag points to there.
+          mathlib=https://github.com/leanprover-community/mathlib4
+          [ "$(jq -r '.packages[]|select(.name=="mathlib")|.url' lean/lake-manifest.json | sed 's/\.git$//')" = "$mathlib" ] \
+            || { echo "::error::lake-manifest.json takes Mathlib from another repository"; exit 1; }
+          want="$(git ls-remote "$mathlib.git" "refs/tags/$TARGET" "refs/tags/$TARGET^{}" | awk '{print $1}' | tail -n 1)"
+          [ -n "$want" ] && [ "$(jq -r '.packages[]|select(.name=="mathlib")|.rev' lean/lake-manifest.json)" = "$want" ] \
+            || { echo "::error::lake-manifest.json pins a Mathlib commit that is not the one of tag $TARGET"; exit 1; }
           git add lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
           git commit -m "lean: bump Lean and Mathlib to $TARGET" \
             -m "Automated by .github/workflows/lean-bump.yaml (from $CURRENT)."
@@ -339,7 +346,8 @@ jobs:
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           # A branch left by an interrupted earlier publication (pushed, but no PR) is replaced; one
           # that someone else pushed to is not.
-          force=()
+          # (an empty expected value: the push fails if somebody creates the branch meanwhile)
+          force=("--force-with-lease=refs/heads/$BRANCH:")
           if git ls-remote --exit-code --heads "$remote" "$BRANCH" >/dev/null 2>&1; then
             git fetch -q --depth=1 "$remote" "refs/heads/$BRANCH:refs/remotes/old/$BRANCH"
             old="$(git rev-parse "refs/remotes/old/$BRANCH")"
@@ -351,6 +359,13 @@ jobs:
             force=("--force-with-lease=refs/heads/$BRANCH:$old")
           fi
           git push "${force[@]}" "$remote" "$BRANCH"
+          # The description below describes this commit; make sure the branch still is at it.
+          pushed="$(git rev-parse HEAD)"
+          tip_ok() {
+            [ "$(git ls-remote "$remote" "refs/heads/$BRANCH" | cut -f1)" = "$pushed" ] \
+              || { echo "::error::$BRANCH was changed after the push; not opening a PR for it"; exit 1; }
+          }
+          tip_ok
 
           # With the default token the PR does not start lean.yaml; start it, and say what happened.
           ci_note=""
@@ -399,5 +414,6 @@ jobs:
             labels="lean-bump,lean-bump-failed"; draft=(--draft)
             title="[WIP] $title (build fails)"
           fi
+          tip_ok
           gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md" \
             --label "$labels" "${draft[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
