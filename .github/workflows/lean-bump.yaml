@@ -40,6 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}   # not the ref of a manual run
           persist-credentials: false
 
       - id: detect
@@ -56,13 +57,13 @@ jobs:
           if [ -n "$INPUT_TAG" ]; then
             if [ "$target" != "$current" ]; then need=true; else need=false; fi
           fi
-          # Do not open a second PR while one is open or the branch exists. A PR that was closed
-          # without merging, with its branch deleted, may be retried (lean/docs/auto-bump.md).
+          # Do not open a second PR while one is open. A closed one may be retried, and a branch left
+          # by an interrupted publication is replaced by `publish` (lean/docs/auto-bump.md).
           branch="bump/mathlib-$target"
           if [ "$need" = true ]; then
             open="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq length)"
-            if [ "$open" != 0 ] || git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY.git" "$branch" >/dev/null 2>&1; then
-              echo "::notice::$branch already exists; nothing to do"
+            if [ "$open" != 0 ]; then
+              echo "::notice::a PR for $branch is open; nothing to do"
               need=false
             fi
           fi
@@ -85,12 +86,15 @@ jobs:
     outputs:
       build_ok: ${{ steps.build.outputs.ok }}
       fix_ok: ${{ steps.verify.outputs.ok }}
+      bump_sha256: ${{ steps.bump-hash.outputs.sha }}
+      fix_sha256: ${{ steps.fix-patch.outputs.sha }}
     env:
       CURRENT: ${{ needs.detect.outputs.current }}
       TARGET: ${{ needs.detect.outputs.target }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}   # not the ref of a manual run
           persist-credentials: false
 
       - name: Install elan (the toolchain follows lean/lean-toolchain)
@@ -118,6 +122,13 @@ jobs:
           echo "BUMP_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           git diff --binary --no-renames "$base" HEAD > "$RUNNER_TEMP/result/bump.patch"
 
+      # The patches are hashed in steps that run no Lean, before any later step that does (the
+      # build elaborates Lean sources, which can write anywhere the runner user can). `publish`
+      # compares what it downloads with these values.
+      - name: Fingerprint the bump patch
+        id: bump-hash
+        run: echo "sha=$(sha256sum "$RUNNER_TEMP/result/bump.patch" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Build
         id: build
         working-directory: lean
@@ -144,15 +155,23 @@ jobs:
             --max-turns 120
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(lake build:*),Bash(lake env lean:*),Bash(grep:*),Bash(ls:*),Bash(cat:*),Bash(git log:*),Bash(git diff:*),Bash(git status:*)"
 
-      - name: Keep only the permitted changes, and build them
+      - name: Turn the permitted changes into a patch
+        id: fix-patch
+        if: steps.build.outputs.ok == 'false' && (github.event_name == 'schedule' || inputs.fix)
+        run: |
+          # Only proofs, imports and docs may change. Everything else the agent or the build wrote
+          # is thrown away in the next step.
+          git add -A -- lean/CPL lean/CPL.lean lean/docs
+          git diff --cached --binary --no-renames > "$RUNNER_TEMP/result/fix.patch"
+          if [ -s "$RUNNER_TEMP/result/fix.patch" ]; then
+            echo "sha=$(sha256sum "$RUNNER_TEMP/result/fix.patch" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the patched tree
         id: verify
         if: steps.build.outputs.ok == 'false' && (github.event_name == 'schedule' || inputs.fix)
         run: |
-          # Only proofs, imports and docs may change. Turn them into a patch, throw away
-          # everything else the agent or the build wrote, and build the patched tree: what is
-          # verified is what `publish` will apply (and re-check).
-          git add -A -- lean/CPL lean/CPL.lean lean/docs
-          git diff --cached --binary --no-renames > "$RUNNER_TEMP/result/fix.patch"
+          # What is verified is what `publish` will apply (and re-check against the hash above).
           git reset -q --hard "$BUMP_SHA"
           git clean -fdq -e bump-build.log -e bump-report.md
           if [ -s "$RUNNER_TEMP/result/fix.patch" ]; then git apply "$RUNNER_TEMP/result/fix.patch"; fi
@@ -197,6 +216,8 @@ jobs:
       BASE: ${{ github.event.repository.default_branch }}
       BUILD_OK: ${{ needs.bump.outputs.build_ok }}
       FIX_OK: ${{ needs.bump.outputs.fix_ok }}
+      BUMP_SHA256: ${{ needs.bump.outputs.bump_sha256 }}
+      FIX_SHA256: ${{ needs.bump.outputs.fix_sha256 }}
     steps:
       # Token for pushing and for the PR. Pushes and PRs made with the default GITHUB_TOKEN
       # do not start other workflows, so lean.yaml would not run on the PR. Prefer a GitHub App
@@ -226,6 +247,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}   # not the ref of a manual run
           persist-credentials: false
 
       - uses: actions/download-artifact@v4
@@ -236,6 +258,15 @@ jobs:
       - name: Apply the patches
         run: |
           r="$RUNNER_TEMP/result"
+          # The patches must be the ones the build job fingerprinted before it ran any later Lean.
+          hash() { if [ -s "$1" ]; then sha256sum "$1" | cut -d' ' -f1; fi; }
+          [ -n "$BUMP_SHA256" ] && [ "$(hash "$r/bump.patch")" = "$BUMP_SHA256" ] \
+            || { echo "::error::bump.patch differs from its fingerprint"; exit 1; }
+          [ "$(hash "$r/fix.patch")" = "$FIX_SHA256" ] \
+            || { echo "::error::fix.patch differs from its fingerprint"; exit 1; }
+          if [ "$BUILD_OK" = true ] && [ -s "$r/fix.patch" ]; then
+            echo "::error::a fix was submitted for a bump that built as it was"; exit 1
+          fi
           # Refuse a patch that touches anything but the files it is allowed to, or makes a symlink.
           check_patch() { # patch, regex of allowed paths
             [ -s "$1" ] || return 0
@@ -283,7 +314,19 @@ jobs:
               | grep -E '^[-+][[:space:]]*((private|protected|noncomputable|@\[[^]]*\])[[:space:]]+)*(theorem|lemma|def|abbrev|structure|inductive|class|instance|notation|axiom|opaque)[[:space:]]' \
               | head -n 200 || true; } > "$RUNNER_TEMP/decl-changes.txt"
 
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # A branch left by an interrupted earlier publication (pushed, but no PR) is replaced; one
+          # that someone else pushed to is not.
+          force=()
+          if git ls-remote --exit-code --heads "$remote" "$BRANCH" >/dev/null 2>&1; then
+            git fetch -q --depth=1 "$remote" "refs/heads/$BRANCH:refs/remotes/old/$BRANCH"
+            if [ "$(git log -1 --format=%ae "refs/remotes/old/$BRANCH")" != "lean-bump@users.noreply.github.com" ]; then
+              echo "::error::$BRANCH exists and was not made by this workflow; delete it to retry"; exit 1
+            fi
+            echo "::notice::replacing the leftover branch $BRANCH"
+            force=(--force)
+          fi
+          git push "${force[@]}" "$remote" "$BRANCH"
 
           # With the default token the PR does not start lean.yaml; start it, and say what happened.
           ci_note=""

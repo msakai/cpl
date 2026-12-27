@@ -12,7 +12,7 @@ The workflow has three jobs. The one that builds holds no write token, because L
 
 1. `detect`: `scripts/bump.sh detect` compares the `rev` of `mathlib` in `lakefile.toml` with the newest
    stable tag of `leanprover-community/mathlib4`. Nothing happens if there is no newer one, or if a PR for
-   `bump/mathlib-<tag>` is open or that branch exists.
+   `bump/mathlib-<tag>` is open. The job runs on the default branch even when started by hand from another ref.
 2. `bump` (read-only token): `scripts/bump.sh apply <tag>` sets the `rev`, runs `lake update mathlib`, copies
    Mathlib's `lean-toolchain` and fetches the cache (the bump commit: `lakefile.toml`, `lake-manifest.json`,
    `lean-toolchain` only). Then `scripts/bump.sh check` runs what `lean.yaml` runs to decide: no `sorry`/`admit`,
@@ -21,9 +21,10 @@ The workflow has three jobs. The one that builds holds no write token, because L
    proofs, following `.github/lean-bump-prompt.md`; it cannot commit. Only changes to `lean/CPL/`,
    `lean/CPL.lean` and `lean/docs/` are kept (as a patch); everything else the agent or the build wrote is
    discarded, and the patched tree is built again. The bump commit and the fix leave the job as patches in
-   the artifact `bump-result`, with the build log and the agent's report.
-4. `publish` (fresh checkout, fresh token): checks that each patch touches only the files it may and makes no
-   symlink, applies them as two commits, pushes `bump/mathlib-<tag>` and opens the pull request.
+   the artifact `bump-result`, with the build log and the agent's report. Each patch is hashed in a step
+   that runs no Lean, before any later step that does.
+4. `publish` (fresh checkout, fresh token): checks each patch against its hash, checks that it touches only the
+   files it may and makes no symlink, applies them as two commits, pushes `bump/mathlib-<tag>` and opens the pull request.
    `lean.yaml` then runs on it like on any PR (including the axiom audit and `leanchecker`).
 
 | Result | Pull request |
@@ -59,7 +60,8 @@ The App token is created in the `publish` job, right before it is used (installa
 
 - Actions → lean-bump → Run workflow. Inputs: `tag` (bump to this tag instead of the newest), `fix` (untick to skip Claude).
 - To retry a version: close the PR (if open) and delete the branch `bump/mathlib-<tag>`. A PR that was closed
-  without merging does not block a new run once its branch is gone.
+  without merging does not block a new run. A branch left by an interrupted run (pushed, no PR) is replaced by
+  the next run; a `bump/*` branch whose last commit is not the bot's is not touched (delete it).
 - Locally: `cd lean && scripts/bump.sh detect`; `scripts/bump.sh apply v4.N.M`; `scripts/bump.sh check`.
 
 ## Notes
