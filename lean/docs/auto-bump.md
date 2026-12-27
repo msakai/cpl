@@ -71,3 +71,15 @@ The App token is created in the `publish` job, right before it is used (installa
 - The design follows [`leanprover-community/mathlib-update-action`](https://github.com/leanprover-community/mathlib-update-action),
   which was not used as it is: it decides the current version from this repository's git tags (there are none),
   does not carry `lakefile.toml` to its second job (this project pins a tag there), and has no step to fix a failing build.
+
+## Known limits (what the workflow does not protect against)
+
+- The `bump` job runs release-controlled code (`lake update`, Mathlib's build, Lean elaboration) and then,
+  when the build fails, the agent, which has `CLAUDE_CODE_OAUTH_TOKEN`. A compromised Lean/Mathlib release
+  could therefore reach the Claude credential. The repository write token is never in that job. Revoke and
+  recreate the OAuth token if a release is ever suspected.
+- The build verdicts (`ready`, `fixed`, `draft`) come from that same job, so they are advisory. What decides
+  is `lean.yaml` on the PR (build with `--wfail`, axiom audit, `leanchecker`), and the human review.
+  `publish` does check that the patches are the fingerprinted ones, touch only allowed files, and that the
+  bump pins exactly the release it names.
+- CI cannot tell whether a theorem statement still means what it meant; that is the reviewer's job.
