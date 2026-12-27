@@ -4,7 +4,8 @@ name: lean-bump
 #   - the bumped project builds      -> a ready PR
 #   - it does not, Claude fixes it   -> a ready PR, labelled so that it gets a careful review
 #   - Claude cannot fix it           -> a draft PR with what was reached and the remaining errors
-# Never merged automatically. See lean/docs/auto-bump.md (setup, tokens, how to retry).
+# Never merged automatically. The job that builds has no write token; a second job publishes.
+# See lean/docs/auto-bump.md (setup, tokens, how to retry).
 
 on:
   schedule:
@@ -22,11 +23,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write        # push the bump branch
-  pull-requests: write   # open the PR
-  issues: write          # create labels
-  actions: write         # start lean.yaml by hand when the fallback token is used
-  id-token: write        # claude-code-action
+  contents: read         # each job below asks for what it needs
 
 concurrency:
   group: lean-bump
@@ -59,12 +56,12 @@ jobs:
           if [ -n "$INPUT_TAG" ]; then
             if [ "$target" != "$current" ]; then need=true; else need=false; fi
           fi
-          # Do not open a second PR for a version that already had one (open, merged or closed).
-          # To retry, delete the branch and close the PR (lean/docs/auto-bump.md).
+          # Do not open a second PR while one is open or the branch exists. A PR that was closed
+          # without merging, with its branch deleted, may be retried (lean/docs/auto-bump.md).
           branch="bump/mathlib-$target"
           if [ "$need" = true ]; then
-            prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state all --json number --jq length)"
-            if [ "$prs" != 0 ] || git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY.git" "$branch" >/dev/null 2>&1; then
+            open="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq length)"
+            if [ "$open" != 0 ] || git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY.git" "$branch" >/dev/null 2>&1; then
               echo "::notice::$branch already exists; nothing to do"
               need=false
             fi
@@ -74,43 +71,24 @@ jobs:
           echo "needs_update=$need" >> "$GITHUB_OUTPUT"
           echo "pinned $current, target $target, bump: $need" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Builds and repairs. Holds no write token: Lean elaboration and the agent run arbitrary
+  # code, so everything they produce leaves this job as patches that `publish` checks.
   bump:
     name: bump to ${{ needs.detect.outputs.target }}
     needs: detect
     if: needs.detect.outputs.needs_update == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    permissions:
+      contents: read
+      id-token: write        # claude-code-action
+    outputs:
+      build_ok: ${{ steps.build.outputs.ok }}
+      fix_ok: ${{ steps.verify.outputs.ok }}
     env:
       CURRENT: ${{ needs.detect.outputs.current }}
       TARGET: ${{ needs.detect.outputs.target }}
-      BRANCH: bump/mathlib-${{ needs.detect.outputs.target }}
-      BASE: ${{ github.event.repository.default_branch }}
     steps:
-      # Token for pushing and for the PR. Pushes and PRs made with the default GITHUB_TOKEN
-      # do not start other workflows, so lean.yaml would not run on the PR. Prefer a GitHub App
-      # (vars.BUMP_APP_ID + secrets.BUMP_APP_PRIVATE_KEY), else a fine-grained PAT
-      # (secrets.BUMP_PAT); the fallback starts lean.yaml by hand instead.
-      - id: app-token
-        if: vars.BUMP_APP_ID != ''
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ vars.BUMP_APP_ID }}
-          private-key: ${{ secrets.BUMP_APP_PRIVATE_KEY }}
-
-      - name: Choose the token
-        env:
-          APP_TOKEN: ${{ steps.app-token.outputs.token }}
-          PAT: ${{ secrets.BUMP_PAT }}
-          DEFAULT_TOKEN: ${{ github.token }}
-        run: |
-          tok="${APP_TOKEN:-${PAT:-$DEFAULT_TOKEN}}"
-          echo "::add-mask::$tok"
-          echo "GH_TOKEN=$tok" >> "$GITHUB_ENV"
-          if [ "$tok" = "$DEFAULT_TOKEN" ]; then
-            echo "DISPATCH_CI=true" >> "$GITHUB_ENV"
-            echo "::warning::No BUMP_APP_ID/BUMP_PAT: using GITHUB_TOKEN; lean.yaml will be started by hand"
-          fi
-
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -129,14 +107,16 @@ jobs:
       - name: Create the bump commit
         working-directory: lean
         run: |
+          mkdir -p "$RUNNER_TEMP/result"
+          : > "$RUNNER_TEMP/result/fix.patch"
           git config user.name  "lean-bump[bot]"
           git config user.email "lean-bump@users.noreply.github.com"
-          git switch -c "$BRANCH"
+          base="$(git rev-parse HEAD)"
           scripts/bump.sh apply "$TARGET"
           git add lakefile.toml lake-manifest.json lean-toolchain
-          git commit -m "lean: bump Lean and Mathlib to $TARGET" \
-            -m "Automated by .github/workflows/lean-bump.yaml (from $CURRENT)."
+          git commit -m "lean: bump Lean and Mathlib to $TARGET"
           echo "BUMP_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git diff --binary --no-renames "$base" HEAD > "$RUNNER_TEMP/result/bump.patch"
 
       - name: Build
         id: build
@@ -156,29 +136,26 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ env.GH_TOKEN }}
+          github_token: ${{ github.token }}   # read-only here
           prompt: |
             Bumping lean/ from Mathlib ${{ env.CURRENT }} to ${{ env.TARGET }} broke the build.
             Follow the instructions in .github/lean-bump-prompt.md.
-          # No git commit or gh: the next steps commit, so that the scope of the changes can be checked.
           claude_args: |
             --max-turns 120
             --allowedTools "Read,Glob,Grep,Edit,Write,Bash(lake build:*),Bash(lake env lean:*),Bash(grep:*),Bash(ls:*),Bash(cat:*),Bash(git log:*),Bash(git diff:*),Bash(git status:*)"
 
-      - name: Check what Claude changed, and build again
+      - name: Keep only the permitted changes, and build them
         id: verify
         if: steps.build.outputs.ok == 'false' && (github.event_name == 'schedule' || inputs.fix)
         run: |
-          # Only proofs, imports and docs may change; the bump files and everything outside lean/ may not.
-          bad="$(git status --porcelain --untracked-files=all \
-                 | cut -c4- \
-                 | grep -Ev '^(lean/(CPL/|CPL\.lean$|docs/)|bump-(build\.log|report\.md)$)' || true)"
-          if [ -n "$bad" ]; then
-            echo "::warning::Claude changed files it may not; reverting them:"; echo "$bad"
-            echo "$bad" | while read -r f; do
-              git checkout -- "$f" 2>/dev/null || git clean -fdq -- "$f"
-            done
-          fi
+          # Only proofs, imports and docs may change. Turn them into a patch, throw away
+          # everything else the agent or the build wrote, and build the patched tree: what is
+          # verified is what `publish` will apply (and re-check).
+          git add -A -- lean/CPL lean/CPL.lean lean/docs
+          git diff --cached --binary --no-renames > "$RUNNER_TEMP/result/fix.patch"
+          git reset -q --hard "$BUMP_SHA"
+          git clean -fdq -e bump-build.log -e bump-report.md
+          if [ -s "$RUNNER_TEMP/result/fix.patch" ]; then git apply "$RUNNER_TEMP/result/fix.patch"; fi
           cd lean
           if scripts/bump.sh check "$GITHUB_WORKSPACE/bump-build.log"; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -186,23 +163,117 @@ jobs:
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Commit Claude's changes
-        env:
-          FIX_OK: ${{ steps.verify.outputs.ok }}
+      - name: Collect the results
+        if: always()
         run: |
-          git add lean/CPL lean/CPL.lean lean/docs
-          if git diff --cached --quiet; then exit 0; fi
-          if [ "$FIX_OK" = true ]; then
-            git commit -m "lean: fix proofs for Mathlib $TARGET"
-          else
-            git commit -m "lean: WIP, proofs not yet fixed for Mathlib $TARGET"
+          for f in bump-build.log bump-report.md; do
+            [ -f "$f" ] && cp "$f" "$RUNNER_TEMP/result/" || true
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bump-result
+          path: ${{ runner.temp }}/result
+          if-no-files-found: error
+
+  # Publishes. Fresh workspace and a fresh token; it runs no Lean and no agent, only applies
+  # the patches after checking which files they touch.
+  publish:
+    name: open the pull request
+    needs: [detect, bump]
+    if: needs.bump.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write        # push the bump branch
+      pull-requests: write   # open the PR
+      issues: write          # create labels
+      actions: write         # start lean.yaml by hand when the fallback token is used
+    env:
+      CURRENT: ${{ needs.detect.outputs.current }}
+      TARGET: ${{ needs.detect.outputs.target }}
+      BRANCH: bump/mathlib-${{ needs.detect.outputs.target }}
+      BASE: ${{ github.event.repository.default_branch }}
+      BUILD_OK: ${{ needs.bump.outputs.build_ok }}
+      FIX_OK: ${{ needs.bump.outputs.fix_ok }}
+    steps:
+      # Token for pushing and for the PR. Pushes and PRs made with the default GITHUB_TOKEN
+      # do not start other workflows, so lean.yaml would not run on the PR. Prefer a GitHub App
+      # (vars.BUMP_APP_ID + secrets.BUMP_APP_PRIVATE_KEY), else a fine-grained PAT
+      # (secrets.BUMP_PAT); the fallback starts lean.yaml by hand instead.
+      - id: app-token
+        if: vars.BUMP_APP_ID != ''
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.BUMP_APP_ID }}
+          private-key: ${{ secrets.BUMP_APP_PRIVATE_KEY }}
+
+      - name: Choose the token
+        id: token
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          PAT: ${{ secrets.BUMP_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          tok="${APP_TOKEN:-${PAT:-$DEFAULT_TOKEN}}"
+          echo "::add-mask::$tok"
+          echo "token=$tok" >> "$GITHUB_OUTPUT"
+          if [ "$tok" = "$DEFAULT_TOKEN" ]; then
+            echo "dispatch_ci=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::No BUMP_APP_ID/BUMP_PAT: using GITHUB_TOKEN; lean.yaml will be started by hand"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: bump-result
+          path: ${{ runner.temp }}/result
+
+      - name: Apply the patches
+        run: |
+          r="$RUNNER_TEMP/result"
+          # Refuse a patch that touches anything but the files it is allowed to, or makes a symlink.
+          check_patch() { # patch, regex of allowed paths
+            [ -s "$1" ] || return 0
+            if git apply --numstat "$1" | cut -f3 | grep -Evx "$2"; then
+              echo "::error::$1 touches files outside the allowed set"; exit 1
+            fi
+            if git apply --summary "$1" | grep -E 'mode 120000'; then
+              echo "::error::$1 creates a symlink"; exit 1
+            fi
+          }
+          git config user.name  "lean-bump[bot]"
+          git config user.email "lean-bump@users.noreply.github.com"
+          git switch -c "$BRANCH"
+
+          check_patch "$r/bump.patch" 'lean/(lakefile\.toml|lake-manifest\.json|lean-toolchain)'
+          git apply "$r/bump.patch"
+          git add lean/lakefile.toml lean/lake-manifest.json lean/lean-toolchain
+          git commit -m "lean: bump Lean and Mathlib to $TARGET" \
+            -m "Automated by .github/workflows/lean-bump.yaml (from $CURRENT)."
+          echo "BUMP_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+          if [ -s "$r/fix.patch" ]; then
+            check_patch "$r/fix.patch" 'lean/(CPL/.*|CPL\.lean|docs/.*)'
+            git apply "$r/fix.patch"
+            git add lean/CPL lean/CPL.lean lean/docs
+            if [ "$FIX_OK" = true ]; then
+              git commit -m "lean: fix proofs for Mathlib $TARGET"
+            else
+              git commit -m "lean: WIP, proofs not yet fixed for Mathlib $TARGET"
+            fi
           fi
 
       - name: Push and open the pull request
         env:
-          BUILD_OK: ${{ steps.build.outputs.ok }}
-          FIX_OK: ${{ steps.verify.outputs.ok }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          DISPATCH_CI: ${{ steps.token.outputs.dispatch_ci }}
         run: |
+          r="$RUNNER_TEMP/result"
           if   [ "$BUILD_OK" = true ]; then state=clean
           elif [ "$FIX_OK" = true ];   then state=fixed
           else state=failed; fi
@@ -210,7 +281,19 @@ jobs:
           # What a reviewer must look at: declaration lines that changed, not only proofs.
           { git diff "$BUMP_SHA"..HEAD -U0 -- lean/CPL lean/CPL.lean \
               | grep -E '^[-+][[:space:]]*((private|protected|noncomputable|@\[[^]]*\])[[:space:]]+)*(theorem|lemma|def|abbrev|structure|inductive|class|instance|notation|axiom|opaque)[[:space:]]' \
-              | head -n 200 || true; } > decl-changes.txt
+              | head -n 200 || true; } > "$RUNNER_TEMP/decl-changes.txt"
+
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+          # With the default token the PR does not start lean.yaml; start it, and say what happened.
+          ci_note=""
+          if [ "$DISPATCH_CI" = true ]; then
+            if gh workflow run lean.yaml --ref "$BRANCH"; then
+              ci_note="_lean.yaml was started by hand on this branch (no BUMP_APP_ID/BUMP_PAT configured); its checks are not tied to the PR event._"
+            else
+              ci_note="**lean.yaml could not be started** (no BUMP_APP_ID/BUMP_PAT configured, and the dispatch failed). Run it by hand on \`$BRANCH\`: Actions → lean → Run workflow."
+            fi
+          fi
 
           {
             echo "Automated bump of Lean and Mathlib from \`$CURRENT\` to \`$TARGET\` (\`.github/workflows/lean-bump.yaml\`)."
@@ -221,26 +304,22 @@ jobs:
               failed) echo "**State:** the bump breaks the build and it is **not fixed** (draft). The branch holds the bump commit and whatever Claude reached; the remaining errors are below." ;;
             esac
             echo
-            if [ -s bump-report.md ] && [ "$state" != clean ]; then
-              echo "## Report"; echo; cat bump-report.md; echo
+            if [ -s "$r/bump-report.md" ] && [ "$state" != clean ]; then
+              echo "## Report"; echo; cat "$r/bump-report.md"; echo
             fi
-            if [ -s decl-changes.txt ]; then
+            if [ -s "$RUNNER_TEMP/decl-changes.txt" ]; then
               echo "## Declaration lines that changed"
               echo "Do these still mean what they meant? (\`-\` before, \`+\` after; first 200 lines.)"
-              echo; echo '```diff'; cat decl-changes.txt; echo '```'; echo
+              echo; echo '```diff'; cat "$RUNNER_TEMP/decl-changes.txt"; echo '```'; echo
             fi
-            if [ "$state" = failed ] && [ -s bump-build.log ]; then
+            if [ "$state" = failed ] && [ -s "$r/bump-build.log" ]; then
               echo "<details><summary>Last errors of the build</summary>"; echo
-              echo '```'; grep -E 'error|warning' bump-build.log | tail -n 60; echo '```'; echo
+              echo '```'; grep -E 'error|warning' "$r/bump-build.log" | tail -n 60; echo '```'; echo
               echo "</details>"; echo
             fi
             echo "Not merged automatically."
-            if [ "${DISPATCH_CI:-}" = true ]; then
-              echo; echo "_lean.yaml was started by hand on this branch (no BUMP_APP_ID/BUMP_PAT configured)._"
-            fi
-          } > pr-body.md
-
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+            [ -n "$ci_note" ] && { echo; echo "$ci_note"; }
+          } > "$RUNNER_TEMP/pr-body.md"
 
           for l in "lean-bump:0E8A16" "lean-bump-fixed:FBCA04" "lean-bump-failed:D73A4A"; do
             gh label create "${l%%:*}" --color "${l##*:}" --force >/dev/null || true
@@ -253,19 +332,5 @@ jobs:
             labels="lean-bump,lean-bump-failed"; draft=(--draft)
             title="[WIP] $title (build fails)"
           fi
-          gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body-file pr-body.md \
+          gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/pr-body.md" \
             --label "$labels" "${draft[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
-
-          if [ "${DISPATCH_CI:-}" = true ]; then
-            gh workflow run lean.yaml --ref "$BRANCH"
-          fi
-
-      - name: Keep the build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: bump-build-log
-          path: |
-            bump-build.log
-            bump-report.md
-          if-no-files-found: ignore
