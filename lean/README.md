@@ -60,7 +60,7 @@ lake exe cache get   # download Mathlib's prebuilt .olean files
 lake build
 ```
 
-The toolchain is pinned in `lean-toolchain` (Lean v4.36.0), and Mathlib is pinned to the tag of the same version in `lakefile.toml`.
+The Lean toolchain is pinned in `lean-toolchain`, and Mathlib is pinned in `lakefile.toml` to the release tag of the same version. A weekly workflow proposes bumps (`docs/auto-bump.md`), so the versions are not repeated here.
 
 ## How it was written
 
