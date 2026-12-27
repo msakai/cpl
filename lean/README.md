@@ -38,6 +38,7 @@ Where the thesis has gaps or errors, the definitions were fixed. [`docs/deviatio
 
 Not formalized:
 - When the transfinite chain of footnote 10 converges (e.g. at a regular cardinal `κ` for a functor preserving colimits of `κ`-chains).
+- The explicit limit computation of Example 3.5.6 (`T_{I,O}ⁿ(1) ≅ exp(1 + I + ⋯ + Iⁿ⁻¹, O)`, with limit `exp(1 + I + I² + ⋯, O)`). Its result `dyn'(I, O) ≅ exp(list(I), O)` is proved directly from the universal property of `list(I)`.
 - An executable evaluator (Section 5.1).
 - The embedding into a typed λ-calculus (Section 5.2).
 
