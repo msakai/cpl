@@ -63,7 +63,7 @@ The App token is created in the `publish` job, right before it is used (installa
   without merging does not block a new run. A branch left by an interrupted run (pushed, no PR) is replaced by
   the next run; a `bump/*` branch whose last commit is not the bot's is not touched (delete it).
   The commits are authored by the bot user of the App (`msakai-bump-bot[bot]`; its numeric user ID, which is not the
-  App ID, is written in the `Choose the token` step and changes if the App is recreated), or by `github-actions[bot]`
+  App ID, is `APP_BOT_USER_ID` at the top of the workflow and changes if the App is recreated), or by `github-actions[bot]`
   when the fallback `GITHUB_TOKEN` is used.
 - Locally: `cd lean && scripts/bump.sh detect`; `scripts/bump.sh apply v4.N.M`; `scripts/bump.sh check`.
 

@@ -29,6 +29,11 @@ concurrency:
   group: lean-bump
   cancel-in-progress: false
 
+env:
+  # User ID of msakai-bump-bot[bot] (not the App ID; see https://api.github.com/users/msakai-bump-bot%5Bbot%5D).
+  # It changes if the App is recreated.
+  APP_BOT_USER_ID: "374149108"
+
 jobs:
   detect:
     name: look for a new release
@@ -253,10 +258,8 @@ jobs:
           echo "token=$tok" >> "$GITHUB_OUTPUT"
           # Commits are authored by the bot user of whatever makes the push.
           if [ -n "$APP_TOKEN" ]; then
-            # 374149108 is the user ID of msakai-bump-bot[bot] (not the App ID);
-            # see https://api.github.com/users/msakai-bump-bot%5Bbot%5D. It changes if the App is recreated.
-            echo "git_name=$APP_SLUG[bot]" >> "$GITHUB_OUTPUT"
-            echo "git_email=374149108+$APP_SLUG[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+            echo "git_name=${APP_SLUG}[bot]" >> "$GITHUB_OUTPUT"
+            echo "git_email=${APP_BOT_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
           else
             echo "git_name=github-actions[bot]" >> "$GITHUB_OUTPUT"
             echo "git_email=41898282+github-actions[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
@@ -341,7 +344,6 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           DISPATCH_CI: ${{ steps.token.outputs.dispatch_ci }}
-          GIT_EMAIL: ${{ steps.token.outputs.git_email }}
         run: |
           r="$RUNNER_TEMP/result"
           retry_note=""
@@ -366,9 +368,10 @@ jobs:
           if git ls-remote --exit-code --heads "$remote" "$BRANCH" >/dev/null 2>&1; then
             git fetch -q --depth=1 "$remote" "refs/heads/$BRANCH:refs/remotes/old/$BRANCH"
             old="$(git rev-parse "refs/remotes/old/$BRANCH")"
-            # Made by this workflow: by the current committer, or by the identity used before it was changed.
+            # Made by this workflow, whichever token it used: the App's bot user, github-actions[bot],
+            # or the identity used before the author was changed.
             author="$(git log -1 --format=%ae "$old")"
-            if [ "$author" != "$GIT_EMAIL" ] && [ "$author" != "lean-bump@users.noreply.github.com" ]; then
+            if ! [[ "$author" =~ ^(${APP_BOT_USER_ID}\+.+\[bot\]|41898282\+github-actions\[bot\]|lean-bump)@users\.noreply\.github\.com$ ]]; then
               echo "::error::$BRANCH exists and was not made by this workflow; delete it to retry"; exit 1
             fi
             echo "::notice::replacing the leftover branch $BRANCH (at $old)"
