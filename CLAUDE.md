@@ -109,6 +109,7 @@ Build with: `./scripts/build-wasm.sh`
 - `wasm-deploy.yaml` - WASM build and [GitHub Pages](https://msakai.github.io/cpl/) deployment
 - `claude.yml` - Claude Code action for issue/PR automation
 - `lean.yaml` - Lean formalization: `lake build`, an axiom audit and `leanchecker`, runs only when `lean/` changes (the Haskell workflows ignore `lean/`); on master, weekly and on demand also an external-kernel check (lean4lean and leanchecker-paranoid, bundled with Lean)
+- `lean-bump.yaml` - weekly: if a newer stable Lean + Mathlib release exists, bump `lean/`, let Claude fix the proofs if the build breaks, and open a PR (a draft PR if it cannot be fixed); see `lean/docs/auto-bump.md`
 
 ## Lean Formalization
 

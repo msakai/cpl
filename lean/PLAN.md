@@ -391,6 +391,6 @@ Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-1
 
 ### 8.3 保守
 
-- Lean と Mathlib を上げるときは、`lean-toolchain` と `lakefile.toml` の Mathlib のタグを同じ PR で揃えて変え、`lake update` のあと全体をビルドする。名前の変わった Mathlib の補題（deprecated の警告も CI では `--wfail` でエラーになる）を直す。
+- Lean と Mathlib を上げるときは、`lean-toolchain` と `lakefile.toml` の Mathlib のタグを同じ PR で揃えて変え、`lake update` のあと全体をビルドする（毎週の自動 bump が行う: `docs/auto-bump.md`。この計画書の中のバージョン番号は決定時点のもので、自動では更新されない）。名前の変わった Mathlib の補題（deprecated の警告も CI では `--wfail` でエラーになる）を直す。
 - `CPL/CSL/Inference.lean`（約 600 行）は目安の「数百行」より長い。手を入れるときは、`Exp.Typing` などの定義と族の主型（`exists_famPrincipal`）と構成子ごとの場合分けに分けるとよい。
 - 論文テキスト（`docs/paper/`）はローカル専用で git にない。新しい環境では PDF をユーザーから受け取り、章ごとのテキストと `INDEX.md` を作り直す（`lean/CLAUDE.md` の「The paper」）。
