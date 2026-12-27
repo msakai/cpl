@@ -29,6 +29,11 @@ concurrency:
   group: lean-bump
   cancel-in-progress: false
 
+env:
+  # User ID of msakai-bump-bot[bot] (not the App ID; see https://api.github.com/users/msakai-bump-bot%5Bbot%5D).
+  # It changes if the App is recreated.
+  APP_BOT_USER_ID: "374149108"
+
 jobs:
   detect:
     name: look for a new release
@@ -123,8 +128,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/result"
           : > "$RUNNER_TEMP/result/fix.patch"
-          git config user.name  "lean-bump[bot]"
-          git config user.email "lean-bump@users.noreply.github.com"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           base="$(git rev-parse HEAD)"
           scripts/bump.sh apply "$TARGET"
           git add lakefile.toml lake-manifest.json lean-toolchain
@@ -246,10 +251,19 @@ jobs:
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
           PAT: ${{ secrets.BUMP_PAT }}
           DEFAULT_TOKEN: ${{ github.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
           tok="${APP_TOKEN:-${PAT:-$DEFAULT_TOKEN}}"
           echo "::add-mask::$tok"
           echo "token=$tok" >> "$GITHUB_OUTPUT"
+          # Commits are authored by the bot user of whatever makes the push.
+          if [ -n "$APP_TOKEN" ]; then
+            echo "git_name=${APP_SLUG}[bot]" >> "$GITHUB_OUTPUT"
+            echo "git_email=${APP_BOT_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+          else
+            echo "git_name=github-actions[bot]" >> "$GITHUB_OUTPUT"
+            echo "git_email=41898282+github-actions[bot]@users.noreply.github.com" >> "$GITHUB_OUTPUT"
+          fi
           if [ "$tok" = "$DEFAULT_TOKEN" ]; then
             echo "dispatch_ci=true" >> "$GITHUB_OUTPUT"
             echo "::warning::No BUMP_APP_ID/BUMP_PAT: using GITHUB_TOKEN; lean.yaml will be started by hand"
@@ -266,6 +280,9 @@ jobs:
           path: ${{ runner.temp }}/result
 
       - name: Apply the patches
+        env:
+          GIT_NAME: ${{ steps.token.outputs.git_name }}
+          GIT_EMAIL: ${{ steps.token.outputs.git_email }}
         run: |
           r="$RUNNER_TEMP/result"
           # The patches must be the ones the build job fingerprinted before it ran any later Lean.
@@ -287,8 +304,8 @@ jobs:
               echo "::error::$1 creates a symlink"; exit 1
             fi
           }
-          git config user.name  "lean-bump[bot]"
-          git config user.email "lean-bump@users.noreply.github.com"
+          git config user.name  "$GIT_NAME"
+          git config user.email "$GIT_EMAIL"
           git switch -c "$BRANCH"
 
           check_patch "$r/bump.patch" 'lean/(lakefile\.toml|lake-manifest\.json|lean-toolchain)'
@@ -351,7 +368,10 @@ jobs:
           if git ls-remote --exit-code --heads "$remote" "$BRANCH" >/dev/null 2>&1; then
             git fetch -q --depth=1 "$remote" "refs/heads/$BRANCH:refs/remotes/old/$BRANCH"
             old="$(git rev-parse "refs/remotes/old/$BRANCH")"
-            if [ "$(git log -1 --format=%ae "$old")" != "lean-bump@users.noreply.github.com" ]; then
+            # Made by this workflow, whichever token it used: the App's bot user, github-actions[bot],
+            # or the identity used before the author was changed.
+            author="$(git log -1 --format=%ae "$old")"
+            if ! [[ "$author" =~ ^(${APP_BOT_USER_ID}\+.+\[bot\]|41898282\+github-actions\[bot\]|lean-bump)@users\.noreply\.github\.com$ ]]; then
               echo "::error::$BRANCH exists and was not made by this workflow; delete it to retry"; exit 1
             fi
             echo "::notice::replacing the leftover branch $BRANCH (at $old)"
