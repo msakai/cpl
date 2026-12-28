@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit settings. Only what differs from the defaults is written here.
+# Reference: https://docs.coderabbit.ai/reference/configuration
+#
+# - CLAUDE.md and lean/CLAUDE.md are read as guidelines by default, each for its own directory.
+#   Do not repeat them here; the instructions below say what to look for in a review.
+# - Keep backticks, backslashes and dollar-brace out of the instruction texts: they can break reviews.
+# - PRs opened by bots are skipped whatever is set here, including the weekly Lean/Mathlib bump.
+#   To have one reviewed, comment "@coderabbitai review" on it.
+
+reviews:
+  path_instructions:
+    - path: "lean/CPL/**/*.lean"
+      instructions: |
+        Lean 4 + Mathlib formalization of Hagino's thesis "A Categorical Programming Language" (1987).
+        CI already builds with warnings as errors, rejects sorry and admit, audits the axioms and
+        replays the proofs through the kernel. So do not review whether a proof is correct, do not
+        report possible compile errors, and do not suggest shorter proofs or other tactics.
+        Review what CI cannot see: whether the definitions and statements say what they should.
+
+        1. Statements. Look for a theorem that is weaker than its docstring or its name says:
+           an extra or unused hypothesis, hypotheses that contradict each other or can only hold
+           trivially, a conclusion that follows from a hypothesis directly, a wrong quantifier
+           order, a special case presented as the general result.
+        2. Changed statements. When a PR changes the statement of an existing theorem or a
+           definition (not only its proof), say so, and say whether the meaning changed.
+        3. Records. A definition or theorem taken from the thesis names its item in the docstring
+           (such as "Hagino, Def 2.4.5: ...") and has a row in lean/docs/paper-map.md. The item
+           number, the Lean name and the file must agree between the two. A departure from the
+           thesis (changed definition, extra hypothesis, special case) needs an entry in
+           lean/docs/deviations.md. Report a missing or disagreeing record.
+           Helper lemmas and results that are not in the thesis need no row.
+        4. A new file is imported in lean/CPL.lean.
+
+        The thesis is not in this repository. Do not state from memory what an item of it says;
+        compare with paper-map.md, deviations.md and the docstrings, and ask when they are not enough.
+        Numbers cited from other works (such as Adamek, Milius and Moss) are not thesis items.
+
+    - path: "lean/docs/paper-map.md"
+      instructions: |
+        Maps items of the thesis to Lean declarations. For each added or changed row, check that
+        the file exists, that the declaration is in it under that name, that its docstring names
+        the same item, and that every D-number has an entry in lean/docs/deviations.md.
+        A name may be shortened after a full one in the same cell, and may be the automatic name
+        of an anonymous instance (such as CPL.CSig.instLargeCategory), which does not occur in the source.
+        A row marked proved whose Lean statement is weaker than the item must say so in the notes
+        or refer to a deviation.
+
+    - path: "lean/docs/deviations.md"
+      instructions: |
+        Records every departure from the thesis. A new entry has the next free D-number and the
+        fields Paper, Problem, Change, Impact and Lean. Check that the declarations it names exist
+        and have the form it describes, that the rows of lean/docs/paper-map.md for these items
+        refer to it, and that Impact does not omit later results that visibly use the change.
+        Existing D-numbers are referred to elsewhere: they must not be renumbered or reused.
+
+    - path: "lean/*.md"
+      instructions: |
+        Check that what is claimed as proved, partial or out of scope agrees with the Lean sources,
+        lean/docs/paper-map.md and lean/docs/deviations.md, and between README.md and PLAN.md.
+        README.md must not claim more than the Lean statements say.
+        PLAN.md is in Japanese on purpose; do not ask for a translation. Its completed phases and
+        dated notes are a record of the time, so do not ask to update them to the present state.
+
+    - path: "lean/lake*"   # lakefile.toml and lake-manifest.json
+      instructions: &lean-pins |
+        The toolchain and the Mathlib tag are the same version and move together with the manifest,
+        in a PR of their own. Report a change to only some of them, a tag that is not a stable
+        release, or a bump mixed with unrelated changes.
+
+    - path: "lean/lean-toolchain"
+      instructions: *lean-pins
+
+    - path: "src/**/*.hs"
+      instructions: |
+        Haskell implementation of CPL. It must build with every GHC version of the matrix in
+        .github/workflows/build.yaml, and with and without the Haskeline and Web flags, which
+        select code by CPP: check the branches that the change does not touch.
+        In the type checker and the simplifier, look first for variance mistakes, variable capture
+        in substitutions, and reductions that change the meaning of an expression.
+        A change visible to users needs an entry in CHANGELOG.md.
+
+    - path: "TUTORIAL*.md"
+      instructions: |
+        TUTORIAL.md (English) and TUTORIAL_ja.md (Japanese) are translations of each other.
+        Report a change of content, code or interpreter output made in only one of them.
+
+  pre_merge_checks:
+    custom_checks:
+      - name: "Lean records"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Pass if the PR changes no file under lean/CPL/.
+          Otherwise fail if one of these holds, and name the declaration and the missing record:
+          - A definition or theorem whose docstring names a numbered item of Hagino's thesis was
+            added, renamed, moved to another file or removed, and lean/docs/paper-map.md does not
+            agree with the result.
+          - The statement of such a theorem, or such a definition, was changed so that it departs
+            from the thesis in a new way according to its docstring or the PR description, and
+            lean/docs/deviations.md does not record it.
+          - A D-number used in the changed files has no entry in lean/docs/deviations.md.
+          Judge the files as they are after the PR, not only the diff: a record that was already
+          there counts. Pass for changes to proofs only, and for helper lemmas and results that
+          are not items of the thesis.
