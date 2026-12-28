@@ -118,8 +118,9 @@ lean/
 
 ### 2.2 前提とする公理と依存
 
-- Lean のツールチェインは **v4.36.0（stable）** に固定する。
-- 依存ライブラリ: **Mathlib（タグ `v4.36.0`）**。Batteries は Mathlib の依存として入る。
+- Lean のツールチェインは **stable** を使い、`lean-toolchain` で固定する。
+- 依存ライブラリ: **Mathlib**（Lean と同じバージョンのリリースタグを `lakefile.toml` で固定）。Batteries は Mathlib の依存として入る。
+- バージョンは週次の自動更新（`.github/workflows/lean-bump.yaml`、`docs/auto-bump.md`）で上がるので、この文書には書かない。現在のバージョンは `lean-toolchain` と `lakefile.toml` を参照。
 - 使ってよい標準公理は `propext`, `Quot.sound`, `Classical.choice`（確定）。自由圏の構成には `Quot` が要り、関手の等式には `funext` が要る。
 - マイルストーンを閉じる時点では `sorry` を残さない。定理ごとに `#print axioms` で確認する。
 
@@ -322,7 +323,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 ## 6. 決定事項
 
 1. 公理: `propext`, `Quot.sound`, `Classical.choice` を使ってよい。
-2. Lean: v4.36.0（stable）。
+2. Lean: stable。当初の決定は v4.36.0 への固定だった。2026-12-25 に週次の自動更新（`.github/workflows/lean-bump.yaml`）を導入したので、現在のバージョンは `lean-toolchain` と `lakefile.toml` を参照（§2.2）。
 3. Mathlib を使う（Batteries は Mathlib 経由で入る）。
 4. Markdown 化した論文テキストはローカルだけに置く（`.gitignore`）。
 5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。2026-12-20 に脚注 10 の超限版の構成と「収束すれば始代数」を 3g-4 として追加した。収束の十分条件（accessible な T）、Ex 3.5.6 の極限の具体的な計算（`exp(1+I+I²+…, O)`、結論の同型は 2026-12-25 に 3g-5 として別証明で形式化）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
