@@ -202,8 +202,9 @@ disjointness or preservation of monomorphisms, by a purely equational proof that
 also holds in the free model (the equational theory of CPL).
 
 Not yet checked: the body of AMM §9.1 in the published book, the rest of its chapter 13 and
-of its index (e.g. `N∞`); [Taylor, *Well Founded Coalgebras and Recursion*][taylor-wf]
-(preprint, 2021; AMM reference [288]).
+of its index (e.g. `N∞`); Taylor, [*Well Founded Coalgebras and Recursion*][taylor-wf]
+(preprint; AMM reference [288] cites the version of April 2021, while the PDF at the link is
+updated, the latest seen being dated 13 December 2026).
 
 [unimath]: https://unimath.github.io/agda-unimath/set-theory.inclusion-natural-numbers-increasing-binary-sequences.html
 [nlab-conat]: https://ncatlab.org/nlab/show/conatural+numbers
