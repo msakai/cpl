@@ -124,6 +124,10 @@ so `f = g`. ∎
 ## Related work
 
 This section records a literature search made in December 2026. It is not exhaustive.
+"AMM" is Adámek, Milius and Moss,
+[*Initial Algebras and Terminal Coalgebras: The Theory of Fixed Points of Functors*][amm-book]
+(Cambridge University Press, 2025). Numbers refer to the published book unless the
+September 2019 draft is named.
 
 ### Known in other settings
 
@@ -133,27 +137,53 @@ This section records a literature search made in December 2026. It is not exhaus
   [agda-unimath][unimath]). The [nLab entry on conatural numbers][nlab-conat] notes that this
   inclusion is surjective (together with `∞`) iff LPO holds. These proofs use induction on
   elements and the disjointness of `in1` and `in2`.
-- **The canonical morphism `μF → νF`.** For an endofunctor `F` with an initial algebra `μF`
-  and a final coalgebra `νF`, there is a unique morphism `μF → νF` that is both an algebra and
-  a coalgebra morphism; `nat → conat` is the case `F = 1 + (-)`. Whether this morphism is a
-  monomorphism is well studied in coalgebra theory, always under extra hypotheses on the base
-  category or on `F`:
-  - for every set functor `F`, `μF` is the well-founded part of `νF` and the canonical
-    morphism is injective ([Barr][barr]; [Adámek, Milius and Moss][amm-slides]);
-  - in more general categories (typically complete, well-powered, with a suitable
-    factorization system, and `F` preserving monomorphisms or intersections), the same holds
-    through the theory of well-founded coalgebras (Taylor's General Recursion Theorem;
-    [Adámek, Milius, Moss and Sousa, *Well-Pointed Coalgebras*][amms];
-    [Adámek, Milius and Moss, *On Well-Founded and Recursive Coalgebras*][amm-wf];
-    [Trimble's nLab notes][trimble]).
+- **The canonical morphism `k : μF → νF`.** For an endofunctor `F` with an initial algebra
+  `μF` and a final coalgebra `νF`, there is a unique morphism `k : μF → νF` that is both an
+  algebra and a coalgebra morphism (AMM Remark 2.5.16, §13.1); `nat → conat` is the case
+  `F = 1 + (-)`. Whether `k` is a monomorphism is well studied, always under hypotheses that
+  allow iterating on subobjects:
+  - **Smooth classes of monomorphisms** (AMM Cor 6.3.6). Let `M` be a smooth class of
+    monomorphisms (AMM Def 6.2.2): for every object `A`, chains of `M`-subobjects of `A` have
+    joins, given by colimits. The empty chain is included, so there is an initial object `0`
+    and every `0 → A` is in `M`; and every `Sub_M(A)` is a set (AMM Remark 6.2.3(4)). If `F`
+    preserves `M` and has a final coalgebra, then `k` is a monomorphism. This follows from the
+    Initial-Algebra Theorem (AMM Thm 6.3.4, after Trnková, Adámek, Koubek and Reiterman,
+    1975): `μF` is an `M`-subobject of every `M`-pre-fixed point. For every set functor `k` is
+    a monomorphism (AMM Cor 6.3.10; see also [Barr][barr]).
+  - **Well-founded coalgebras** (AMM §8.5, after Taylor's General Recursion Theorem). In a
+    complete and well-powered category with smooth monomorphisms, for `F` preserving
+    monomorphisms, the well-founded part of every fixed point is the initial algebra (AMM
+    Thm 8.5.11); in particular `μF` is the well-founded part of `νF`. See also
+    [Adámek, Milius, Moss and Sousa, *Well-Pointed Coalgebras*][amms],
+    [Adámek, Milius and Moss, *On Well-Founded and Recursive Coalgebras*][amm-wf] and
+    [Trimble's nLab notes][trimble].
+  - **Subobject classifiers.** In a finitely complete category with a subobject classifier,
+    for `F` preserving inverse images, every recursive coalgebra is well-founded (AMM
+    Thm 8.7.8, after Taylor). This is about coalgebras in general; it does not state that `k`
+    is a monomorphism.
+  - **Simple coalgebras** (AMM §9.1, in a cocomplete, well-powered and co-well-powered
+    category). For `F` preserving monomorphisms, a coalgebra is simple iff every homomorphism
+    out of it is a monomorphism (Observation 9.1.5); when `νF` exists, iff its morphism to `νF`
+    is a monomorphism (Remark 9.1.7). In these terms, the general form in Remarks says that
+    `(nat, p)` is simple.
 
-  These arguments rely on subobject lattices, well-poweredness, or on `F` preserving
-  monomorphisms. None of these is available in the setting above: a cartesian closed category
-  with binary coproducts need not be well-powered, its coproducts need not be disjoint, and
-  `1 + (-)` need not preserve monomorphisms.
+  None of these applies to the setting above. A cartesian closed category with binary
+  coproducts, a natural number object and a final coalgebra of `1 + (-)` need not have
+  colimits of chains of subobjects, let alone ones that are joins; the free model is small,
+  hence well-powered, but nothing suggests that it has such colimits. Nor do we know that
+  `1 + (-)` preserves monomorphisms there, and the proof does not need it. The coproduct
+  injections are monomorphisms, since a cartesian closed category is distributive
+  ([Carboni, Lack and Walters][nlab-distrib]), but coproducts need not be disjoint: every
+  Heyting algebra (e.g. the three-element chain) is a cartesian closed category with binary
+  coproducts, in which the pullback of `a → a ∨ b ← b` is `a ∧ b`, not `⊥` in general.
 
 ### Checked without finding the result
 
+- **AMM.** The published book: Remark 2.5.16, §§6.2–6.3, 8.5–8.7, the assumptions of §9.1,
+  §13.1 and Remark 13.2.12; part of the index (natural number objects appear only briefly on
+  p. 24, there is no entry for conatural numbers, and "distributive" occurs only in §12.3 on
+  Kleisli categories); the [bibliography][amm-refs], which does not cite Hagino. The 2019 draft:
+  chapters 7–9. The general results are the ones listed above.
 - **Charity** (Cockett and Fukushima; the sources collected in
   [mietek/charity-lang][charity]): the examples define `nat_2_conat : nat -> conat`, both as a
   fold and as an unfold (the latter has the same shape as Hagino's `copr(pr(…))`), but use it
@@ -167,22 +197,24 @@ This section records a literature search made in December 2026. It is not exhaus
 
 The truncation argument is short, so the result may well be folklore. But we have not found
 it stated in the setting of this note: any cartesian closed category with binary coproducts,
-a natural number object and a final coalgebra of `1 + (-)`, without well-poweredness or
-disjointness, by a purely equational proof that therefore also holds in the free model (the
-equational theory of CPL).
+a natural number object and a final coalgebra of `1 + (-)`, without colimits of chains,
+disjointness or preservation of monomorphisms, by a purely equational proof that therefore
+also holds in the free model (the equational theory of CPL).
 
-Not yet checked: Adámek, Milius and Moss,
-[*Initial Algebras and Terminal Coalgebras: The Theory of Fixed Points of Functors*][amm-book]
-(Cambridge University Press, 2025), in particular its chapter on well-founded coalgebras.
+Not yet checked: the body of AMM §9.1 in the published book, the rest of its chapter 13 and
+of its index (e.g. `N∞`); [Taylor, *Well Founded Coalgebras and Recursion*][taylor-wf]
+(preprint, 2021; AMM reference [288]).
 
 [unimath]: https://unimath.github.io/agda-unimath/set-theory.inclusion-natural-numbers-increasing-binary-sequences.html
 [nlab-conat]: https://ncatlab.org/nlab/show/conatural+numbers
 [barr]: https://www.math.mcgill.ca/barr/papers/trmclg.pdf
-[amm-slides]: https://www.coalg.org/cmcs16/adamek.pdf
 [amms]: https://lmcs.episciences.org/704
 [amm-wf]: https://arxiv.org/abs/1910.09401
 [trimble]: https://ncatlab.org/toddtrimble/published/Initial+algebras+and+terminal+coalgebras
+[nlab-distrib]: https://ncatlab.org/nlab/show/distributive+category
+[taylor-wf]: https://www.paultaylor.eu/ordinals/welfcr.pdf
 [charity]: https://github.com/mietek/charity-lang
 [ls-toc]: https://assets.cambridge.org/97805213/56534/toc/9780521356534_toc.pdf
 [ls-index]: https://assets.cambridge.org/97805213/56534/index/9780521356534_index.pdf
-[amm-book]: https://www.cambridge.org/core/books/initial-algebras-and-terminal-coalgebras/wellfounded-coalgebras/F2E54718BB3F0F32276BE5882F9EB361
+[amm-book]: https://doi.org/10.1017/9781108884112
+[amm-refs]: https://www.cambridge.org/core/books/initial-algebras-and-terminal-coalgebras/references/2D6D9A9F3DC5D89619FE6E3CD836295C
