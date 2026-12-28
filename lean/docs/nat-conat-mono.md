@@ -108,6 +108,11 @@ so `f = g`. ∎
   structure of `nat`. It proves more generally: any morphism `v : nat → K` into an object
   with `q : K → 1 + K` satisfying `q ∘ v ∘ zero = in1` and `q ∘ v ∘ succ = in2 ∘ v`
   (for which `t` can be defined with `q` instead of `pred`) is a monomorphism.
+  By Step 1, these two equations say that `v` is a coalgebra morphism from `(nat, p)` to
+  `(K, q)`. When `conat` exists, this general form is equivalent to the main result: the
+  unique coalgebra morphism `w : K → conat` satisfies `w ∘ v = u` by finality, so `v` is a
+  monomorphism whenever `u` is, and `u` itself is such a `v`. The general form is stronger
+  only in that it does not need `conat` to exist.
 - Exponentials are used to define `t` (recursion with a changing parameter) and for the
   uniqueness of `M`. Without exponentials (a distributive category with a parametrized natural
   number object), `t` can still be defined by iterating on the state `(1 + conat) × nat`, but
