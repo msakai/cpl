@@ -32,6 +32,7 @@ All results below are proved without `sorry` and use only the axioms `propext`, 
 | Thm 4.3.2, Cor 4.3.3 | Every element reduces to a canonical element (normalization, by Tait's method) | `CPL.DeclSeq.normalization`, `exists_canonical` |
 | Thms 4.4.1–4.4.3 | Computable objects solve domain equations | `CPL.DeclSem.left_isInitial`, `right_isTerminal`, `CPL.DeclSeq.sym_splits` |
 | Thm 4.5.4 | Normalization of FULL reduction | `CPL.DeclSeq.full_normalization` |
+| 5.1 | An executable evaluator with fuel for the reduction rules; every result it returns is a reduction | `CPL.DeclSeq.eval`, `CPL.DeclSeq.eval_sound` |
 
 [`docs/paper-map.md`](docs/paper-map.md) maps every formalized definition and theorem of the thesis to its Lean name and file.
 Where the thesis has gaps or errors, the definitions were fixed. [`docs/deviations.md`](docs/deviations.md) records each change and what it affects.
@@ -39,7 +40,7 @@ Where the thesis has gaps or errors, the definitions were fixed. [`docs/deviatio
 Not formalized:
 - When the transfinite chain of footnote 10 converges (e.g. at a regular cardinal `κ` for a functor preserving colimits of `κ`-chains).
 - The explicit limit computation of Example 3.5.6 (`T_{I,O}ⁿ(1) ≅ exp(1 + I + ⋯ + Iⁿ⁻¹, O)`, with limit `exp(1 + I + I² + ⋯, O)`). Its result `dyn'(I, O) ≅ exp(list(I), O)` is proved directly from the universal property of `list(I)`.
-- An executable evaluator (Section 5.1).
+- The completeness of the evaluator (it finds every reduction, given enough fuel), and running the programs of `samples/` (Section 5.1).
 - The embedding into a typed λ-calculus (Section 5.2).
 
 ## Layout
