@@ -1,0 +1,471 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% Items to resolve before submission are marked with \TODO. They are listed in
+% CHECKLIST.md; `grep -n TODO main.tex` must print nothing at submission.
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\nat}{\mathrm{nat}}
+\newcommand{\conat}{\mathrm{conat}}
+\newcommand{\zero}{\mathrm{zero}}
+\newcommand{\succc}{\mathrm{succ}}
+\newcommand{\pred}{\mathrm{pred}}
+\newcommand{\pr}{\mathrm{pr}}
+\newcommand{\copr}{\mathrm{copr}}
+\newcommand{\inl}{\mathrm{in}_1}
+\newcommand{\inr}{\mathrm{in}_2}
+\newcommand{\case}[2]{[#1, #2]}
+\newcommand{\pair}[2]{\langle #1, #2 \rangle}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\ev}{\mathrm{ev}}
+\newcommand{\curry}{\Lambda}
+\newcommand{\bang}{{!}}
+\newcommand{\expo}[2]{#2^{#1}}
+\newcommand{\C}{\mathcal{C}}
+
+\title[The morphism from nat to conat is monic]{The morphism from the natural numbers
+to the conatural numbers is monic:\\ an answer to a question of Hagino}
+\author{Masahiro Sakai}
+\address{\TODO{address or affiliation, or remove}}
+\email{\TODO{e-mail address}}
+\date{\TODO{date of submission}}
+
+\begin{document}
+
+\begin{abstract}
+In his thesis on the categorical programming language CPL, Hagino observed that there is a
+morphism $\copr(\pr(\inl, \inr \circ \case{\zero}{\succc})) \colon \nat \to \conat$ from the
+natural number object to the final coalgebra of $X \mapsto 1 + X$, which he expected to be
+injective, but could neither prove so nor refute. We prove that it is a monomorphism in
+every cartesian closed category with binary coproducts, a natural number object and a final
+coalgebra of $1 + ({-})$. The proof is purely equational: it defines a truncation
+$t \colon \nat \times \conat \to \nat$, the categorical counterpart of
+$\min(n, c)$, by primitive recursion into an exponential, and shows that its restriction to
+$\nat \times \nat$ is commutative and idempotent. In particular the result holds in the free
+model, that is, in the equational theory of CPL. Known results on the monicity of the
+canonical morphism from an initial algebra to a final coalgebra assume subobject structure
+(smooth classes of monomorphisms, unions, well-poweredness), which such categories need not
+have. The proof has been formalized in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Hagino's categorical programming language CPL~\cite{Hagino87} has no built-in data types:
+each type is declared by its universal property, as a left object (an initial dialgebra) or
+a right object (a final dialgebra). The standard declarations include the natural number
+object $\nat$, a left object with constructors $\zero \colon 1 \to \nat$ and
+$\succc \colon \nat \to \nat$ and factorizer $\pr$, and its dual, the right object
+\[
+  \begin{array}{l}
+    \texttt{right object conat with copr is} \\
+    \qquad \texttt{pred: conat -> coprod(1, conat)} \\
+    \texttt{end object}
+  \end{array}
+\]
+a final coalgebra of $X \mapsto 1 + X$. In Section~3.3.6 of~\cite{Hagino87}, after
+declaring $\conat$, Hagino writes that there is a morphism from $\nat$ to $\conat$ given by
+\[
+  \copr(\pr(\inl, \inr \circ \case{\zero}{\succc}))
+\]
+``which we expect to be injective, but so far the author has been able neither to prove it
+nor to give a counter example.'' Here $\case{f}{g}$ is the copairing that CPL writes
+$\mathrm{case}(f, g)$.
+
+In the category of sets the morphism is the inclusion $\mathbb{N} \subseteq \mathbb{N} \cup
+\{\infty\}$, and it is obviously injective. The question is whether this holds in every
+category in which the declarations make sense, and in particular in the free model, the
+equational theory of CPL. We answer it positively.
+
+\begin{theorem}\label{thm:main}
+Let $\C$ be a cartesian closed category with binary coproducts, a natural number object
+$(\nat, \zero, \succc)$ and a final coalgebra $(\conat, \pred)$ of $1 + ({-})$. Then
+\[
+  u = \copr(\pr(\inl, \inr \circ \case{\zero}{\succc})) \colon \nat \to \conat
+\]
+is a monomorphism.
+\end{theorem}
+
+The proof (Section~\ref{sec:proof}) is equational. Its main ingredient is a truncation
+$t \colon \nat \times \conat \to \nat$, which in sets is $t(n, c) = \min(n, c)$, defined by
+primitive recursion into the exponential $\expo{\conat}{\nat}$. Composed with $u$, it gives
+$M \colon \nat \times \nat \to \nat$, which satisfies $M(n, n) = n$ and $M(n, m) = M(m, n)$.
+These two facts force $u$ to be injective: if $u \circ f = u \circ g$, then
+$f = M(f, f) = M(f, g) = M(g, f) = M(g, g) = g$.
+
+The proof uses no subobjects, no colimits beyond binary coproducts, and neither disjointness
+of coproducts nor preservation of monomorphisms by $1 + ({-})$. This distinguishes it from
+the general results on the canonical morphism $\mu F \to \nu F$ from an initial algebra to a
+final coalgebra, which we review in Section~\ref{sec:related}. In Section~\ref{sec:general}
+we state the result for an arbitrary coalgebra in place of $\conat$, and in
+Section~\ref{sec:lean} we describe a formalization in Lean~4.
+
+\section{Setting and notation}\label{sec:setting}
+
+Throughout, $\C$ is a cartesian closed category with binary coproducts. We write
+$\pair{f}{g}$ for pairing, $\pi_1, \pi_2$ for the projections, $f \times g$ for
+$\pair{f \circ \pi_1}{g \circ \pi_2}$, $\bang \colon X \to 1$ for the unique morphism,
+$\inl, \inr$ for the coproduct injections and $\case{f}{g}$ for copairing. The exponential
+of $B$ by $A$ is $\expo{A}{B}$, with evaluation $\ev \colon \expo{A}{B} \times A \to B$ and
+currying $\curry f \colon X \to \expo{A}{B}$ for $f \colon X \times A \to B$.
+
+Since $X \times ({-})$ is a left adjoint, it preserves coproducts: the canonical morphism
+$\case{\id \times \inl}{\id \times \inr} \colon X \times A + X \times B \to X \times (A + B)$
+is an isomorphism, with inverse $\delta_{X,A,B}$. This lets us define morphisms out of
+$X \times (A + B)$ by cases, with $X$ as a parameter.
+
+A natural number object is an object $\nat$ with $\zero \colon 1 \to \nat$ and
+$\succc \colon \nat \to \nat$ such that for every $f \colon 1 \to A$ and $g \colon A \to A$
+there is a unique $\pr(f, g) \colon \nat \to A$ with
+\[
+  \pr(f, g) \circ \zero = f, \qquad \pr(f, g) \circ \succc = g \circ \pr(f, g).
+\]
+In a cartesian closed category this implies the parametrized form (Hagino~\cite{Hagino87},
+Proposition~3.3.2): for $f \colon X \to A$ and $g \colon X \times A \to A$ there is a unique
+$h \colon X \times \nat \to A$ with $h \circ (\id \times \zero) = f$ (up to $X \times 1 \cong
+X$) and $h \circ (\id \times \succc) = g \circ \pair{\pi_1}{h}$. We use it only through
+uniqueness statements, proved by currying.
+
+A final coalgebra of $1 + ({-})$ is an object $\conat$ with $\pred \colon \conat \to 1 +
+\conat$ such that for every $f \colon A \to 1 + A$ there is a unique $\copr(f) \colon A \to
+\conat$ with $\pred \circ \copr(f) = (1 + \copr(f)) \circ f$.
+
+To keep formulas readable, we write morphisms out of products with variables: for
+$h \colon \nat \times \nat \to \nat$ and morphisms $a, b \colon A \to \nat$, $h(a, b)$ stands
+for $h \circ \pair{a}{b}$, and an equation such as $h(n + 1, m + 1) = \succc(h(n, m))$
+stands for the equation $h \circ (\succc \times \succc) = \succc \circ h$ of morphisms
+$\nat \times \nat \to \nat$. Similarly, $0$ stands for $\zero \circ \bang$.
+
+\section{The proof}\label{sec:proof}
+
+\subsection{The predecessor of $\nat$}
+
+Let $p = \pr(\inl, \inr \circ \case{\zero}{\succc}) \colon \nat \to 1 + \nat$.
+
+\begin{lemma}[Lambek]\label{lem:pred}
+$p \circ \zero = \inl$, $p \circ \succc = \inr$, and $p$ is inverse to
+$\case{\zero}{\succc} \colon 1 + \nat \to \nat$.
+\end{lemma}
+
+\begin{proof}
+The first equation is the definition of $\pr$. Let $q = \case{\zero}{\succc} \circ p$. Then
+$q \circ \zero = \case{\zero}{\succc} \circ \inl = \zero$ and
+\[
+  q \circ \succc = \case{\zero}{\succc} \circ \inr \circ \case{\zero}{\succc} \circ p
+  = \succc \circ q,
+\]
+so $q = \pr(\zero, \succc) = \id$ by uniqueness. Hence
+$p \circ \succc = \inr \circ \case{\zero}{\succc} \circ p = \inr \circ q = \inr$, and
+$p \circ \case{\zero}{\succc} = \case{p \circ \zero}{p \circ \succc} = \case{\inl}{\inr} =
+\id$.
+\end{proof}
+
+\begin{corollary}\label{cor:cases}
+Two morphisms $a, b \colon X \times \nat \to Y$ are equal as soon as
+$a \circ (\id \times \zero) = b \circ (\id \times \zero)$ and
+$a \circ (\id \times \succc) = b \circ (\id \times \succc)$.
+\end{corollary}
+
+\begin{proof}
+$\id \times \case{\zero}{\succc} \colon X \times (1 + \nat) \to X \times \nat$ is an
+isomorphism by Lemma~\ref{lem:pred}, and so is
+$\case{\id \times \inl}{\id \times \inr} \colon X \times 1 + X \times \nat \to X \times
+(1 + \nat)$. Their composite is $\case{\id \times \zero}{\id \times \succc}$.
+\end{proof}
+
+\subsection{The morphism $u$}
+
+Let $u = \copr(p) \colon \nat \to \conat$. By finality, $\pred \circ u = (1 + u) \circ p$,
+so Lemma~\ref{lem:pred} gives
+\begin{equation}\label{eq:u}
+  \pred \circ u \circ \zero = \inl, \qquad \pred \circ u \circ \succc = \inr \circ u .
+\end{equation}
+
+\subsection{Truncation}
+
+Let $E = \expo{\conat}{\nat}$. Define $s \colon E \to E$ by
+\[
+  s = \curry\bigl(\case{\zero \circ \bang}{\succc \circ \ev} \circ \delta_{E,1,\conat} \circ
+  (\id_E \times \pred)\bigr),
+\]
+that is, $s(\varphi)(c) = 0$ if $\pred(c) = \inl(\ast)$ and $s(\varphi)(c) =
+\succc(\varphi(c'))$ if $\pred(c) = \inr(c')$. Let
+\[
+  T = \pr(\curry(\zero \circ \bang), s) \colon \nat \to E, \qquad
+  t = \ev \circ (T \times \id) \colon \nat \times \conat \to \nat .
+\]
+In sets, $t(n, c) = \min(n, c)$. By construction,
+\begin{equation}\label{eq:t}
+  t(0, c) = 0, \qquad
+  t(n + 1, c) = \case{0}{\succc \circ t(n, {-})}(\pred(c)),
+\end{equation}
+where the second equation means
+$t \circ (\succc \times \id) = \case{\zero \circ \bang}{\succc \circ t} \circ \delta_{\nat,1,
+\conat} \circ (\id \times \pred)$.
+
+Let $M = t \circ (\id \times u) \colon \nat \times \nat \to \nat$. From~\eqref{eq:t}
+and~\eqref{eq:u},
+\begin{equation}\label{eq:M}
+  M(0, m) = 0, \qquad M(n + 1, 0) = 0, \qquad M(n + 1, m + 1) = \succc(M(n, m)).
+\end{equation}
+
+\begin{lemma}\label{lem:unique}
+The equations~\eqref{eq:M} have at most one solution $M \colon \nat \times \nat \to \nat$.
+\end{lemma}
+
+\begin{proof}
+Let $N$ be a solution and $\hat N = \curry N \colon \nat \to \expo{\nat}{\nat}$, so that
+$\hat N(n)(m) = N(n, m)$. Let $r \colon \expo{\nat}{\nat} \to
+\expo{\nat}{\nat}$ be defined as $s$ above with $\nat$ and $p$ in place of $\conat$ and
+$\pred$. The first equation of~\eqref{eq:M} says $\hat N \circ \zero = \curry(\zero \circ
+\bang)$. The other two say that $N(n + 1, m)$ and $\case{0}{\succc \circ N(n, {-})}(p(m))$
+agree after $m = 0$ and after $m + 1$ (Lemma~\ref{lem:pred}); by
+Corollary~\ref{cor:cases} (with parameter $n$) they are equal, that is,
+$\hat N \circ \succc = r \circ \hat N$. Hence $\hat N = \pr(\curry(\zero \circ \bang), r)$ is
+determined, and so is $N$.
+\end{proof}
+
+\begin{lemma}\label{lem:diag}
+$M(n, n) = n$, that is, $M \circ \pair{\id}{\id} = \id$.
+\end{lemma}
+
+\begin{proof}
+$D = M \circ \pair{\id}{\id}$ satisfies $D \circ \zero = M(0, 0) = \zero$ and
+$D \circ \succc = M(n + 1, n + 1) = \succc \circ D$ by~\eqref{eq:M}, so
+$D = \pr(\zero, \succc) = \id$.
+\end{proof}
+
+\begin{lemma}\label{lem:comm}
+$M(n, m) = M(m, n)$, that is, $M \circ \sigma = M$.
+\end{lemma}
+
+\begin{proof}
+Let $\sigma = \pair{\pi_2}{\pi_1} \colon \nat \times \nat \to \nat \times \nat$. We show
+that $M' = M \circ \sigma$ satisfies~\eqref{eq:M} and apply
+Lemma~\ref{lem:unique}.
+\begin{itemize}
+\item $M'(0, m) = M(m, 0) = 0$: by Corollary~\ref{cor:cases} it suffices to check $M(0, 0) =
+  0$ and $M(m + 1, 0) = 0$, which are instances of~\eqref{eq:M}.
+\item $M'(n + 1, 0) = M(0, n + 1) = 0$.
+\item $M'(n + 1, m + 1) = M(m + 1, n + 1) = \succc(M(m, n)) = \succc(M'(n, m))$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $f, g \colon A \to \nat$ with $u \circ f = u \circ g$. By Lemmas~\ref{lem:diag}
+and~\ref{lem:comm},
+\begin{align*}
+  f &= M(f, f) = t(f, u \circ f) = t(f, u \circ g) = M(f, g) \\
+    &= M(g, f) = t(g, u \circ f) = t(g, u \circ g) = M(g, g) = g. \qedhere
+\end{align*}
+\end{proof}
+
+\section{Remarks}\label{sec:general}
+
+\begin{remark}[A general form]\label{rem:general}
+Finality of $\conat$ is used only to define $u$ and to obtain~\eqref{eq:u}; the rest of the
+proof uses only $\pred \circ u$. The same proof, with $q$ in place of $\pred$ in the
+definition of $t$, shows: \emph{if $q \colon K \to 1 + K$ and $v \colon \nat \to K$ satisfy
+$q \circ v \circ \zero = \inl$ and $q \circ v \circ \succc = \inr \circ v$, then $v$ is a
+monomorphism.} By Lemma~\ref{lem:pred}, the two equations say that $v$ is a coalgebra
+morphism from $(\nat, p)$ to $(K, q)$. So every coalgebra morphism out of $(\nat, p)$ is a
+monomorphism.
+
+When $\conat$ exists, this is equivalent to Theorem~\ref{thm:main}: for such $v$, the unique
+coalgebra morphism $w \colon K \to \conat$ satisfies $w \circ v = u$ by finality, so $v$ is
+a monomorphism whenever $u$ is, and $u$ itself is such a $v$. The general form is stronger
+only in that it does not need $\conat$ to exist.
+\end{remark}
+
+\begin{remark}[The free model]
+Every morphism used in the proof ($p$, $u$, $\delta$, $s$, $T$, $t$, $M$) is definable from
+the standard declarations of CPL; for instance $\delta_{X,A,B}$ can be defined by currying a
+copairing into an exponential. The proof is therefore a derivation in the equational theory
+of CPL, and the theorem holds in its free model.
+\end{remark}
+
+\begin{remark}[The use of exponentials]
+Exponentials are used twice: to define $t$ by a recursion in which the second argument
+changes at each step, and to prove the uniqueness in Lemma~\ref{lem:unique}. In a
+distributive category with a parametrized natural number object but without exponentials,
+$t$ can still be defined by iterating on the state $(1 + \conat) \times \nat$, but the
+uniqueness argument does not carry over directly. We do not know whether the theorem holds
+there.
+\end{remark}
+
+\section{Related work}\label{sec:related}
+
+\subsection{Sets and type theory}
+In sets the statement is trivial. In constructive mathematics and type theory, the conatural
+numbers are usually presented as monotone binary sequences, and the inclusion of the natural
+numbers is known to be an embedding; see e.g.~\cite{agda-unimath}. The proofs in these
+settings use induction on elements together with the disjointness of the coproduct
+injections.
+
+\subsection{The canonical morphism from an initial algebra to a final coalgebra}
+For an endofunctor $F$ with an initial algebra $\mu F$ and a final coalgebra $\nu F$, there
+is a unique morphism $k \colon \mu F \to \nu F$ that is both an algebra and a coalgebra
+morphism~\cite[Remark~2.5.16]{AMM25}; $u$ is the case $F = 1 + ({-})$. Whether $k$ is a
+monomorphism is well studied, always under hypotheses that allow iterating on subobjects.
+\begin{itemize}
+\item If $\C$ has a smooth class $\mathcal{M}$ of monomorphisms (for every object, chains of
+  $\mathcal{M}$-subobjects have joins given by colimits; this includes the empty chain, so
+  there is an initial object whose maps out are in $\mathcal{M}$, and it implies that $\C$ is
+  $\mathcal{M}$-well-powered) and $F$ preserves $\mathcal{M}$, then $k$ is a
+  monomorphism~\cite[Corollary~6.3.6]{AMM25}. This follows from the Initial-Algebra Theorem
+  of Trnková, Adámek, Koubek and Reiterman~\cite{TAKR75}, \cite[Theorem~6.3.4]{AMM25}:
+  $\mu F$ is an $\mathcal{M}$-subobject of every $\mathcal{M}$-pre-fixed point. For every set
+  functor $k$ is a monomorphism~\cite[Corollary~6.3.10]{AMM25}; see also~\cite{Barr93}.
+\item In a complete and well-powered category with smooth monomorphisms, for $F$ preserving
+  monomorphisms, $\mu F$ is the well-founded part of $\nu F$~\cite[Theorem~8.5.11]{AMM25};
+  see also~\cite{AMMS13, AMM-wf}. Taylor~\cite[Corollary~6.12]{Taylor-wf} proves that the
+  greatest well-founded subcoalgebra of a final coalgebra is the initial algebra, under
+  hypotheses close to smooth classes (an initial object whose maps out are in the chosen
+  class of monomorphisms, directed unions, well-poweredness, preservation by the functor),
+  together with inverse images of monomorphisms. Well-poweredness and unions are there taken
+  relative to a base category that may be an elementary topos, so completeness is not needed.
+\item In the terminology of~\cite[Section~9.1]{AMM25}, Remark~\ref{rem:general} says that
+  $(\nat, p)$ is a simple coalgebra: for $F$ preserving monomorphisms (in a cocomplete,
+  well-powered and co-well-powered category), a coalgebra is simple iff every homomorphism out
+  of it is monic, and, when $\nu F$ exists, iff its morphism to $\nu F$ is monic.
+\end{itemize}
+
+None of these results applies to the setting of Theorem~\ref{thm:main}. A cartesian closed
+category with binary coproducts, a natural number object and a final coalgebra of
+$1 + ({-})$ need not have pullbacks, nor colimits of chains of subobjects, let alone ones that
+are joins; the free model of CPL is small, hence well-powered, but nothing suggests that it
+has such colimits. We do not know whether $1 + ({-})$ preserves monomorphisms in this
+generality, and the proof does not need it. The coproduct injections are monomorphisms,
+since a cartesian closed category is distributive~\cite{CLW93}, but coproducts need not be
+disjoint: every Heyting algebra, such as the three-element chain, is a cartesian closed
+category with binary coproducts in which the pullback of $a \to a \vee b \leftarrow b$ is
+$a \wedge b$, in general not the least element.
+
+Taylor explains why some such hypotheses are needed. After~\cite[Corollary~6.12]{Taylor-wf}
+he observes that the existence of the homomorphism from the initial algebra to the final
+coalgebra follows from Lambek's lemma, but ``this property is self-dual, so the fact that
+$A \to F$ is mono must depend on the assumptions in Section~4'', that is, on the structure of
+subobjects. The proof above fits this observation, but the asymmetric structure it relies on
+is different: instead of subobjects, unions and well-poweredness, it uses exponentials,
+through which the truncation $t$ is defined and the uniqueness of $M$ is proved. For
+$F = 1 + ({-})$, the structure of a cartesian closed category thus takes the place of the
+structure of subobjects.
+
+\subsection{Programming languages}
+The categorical programming language Charity~\cite{charity} has data types in the same
+style. Its example programs define a function \texttt{nat\_2\_conat} both as a fold and as
+an unfold, the latter of the same shape as Hagino's morphism, but we found no statement about
+its injectivity.
+
+\medskip
+The truncation argument is short, and the result may well be folklore. We have, however, not
+found it stated in this setting.
+
+\section{Formalization}\label{sec:lean}
+
+The proof has been formalized in Lean~4~\cite{Lean4} with Mathlib~\cite{Mathlib}, as part of
+a formalization of Hagino's thesis~\cite{cpl-lean}. The category is assumed to be cartesian
+monoidal and monoidal closed with binary coproducts, in Mathlib's sense. The main statements
+are:
+\begin{itemize}
+\item \texttt{CPL.NNO.toConat\_mono}: Theorem~\ref{thm:main};
+\item \texttt{CPL.NNO.mono\_of\_pred}: the general form of Remark~\ref{rem:general};
+\item \texttt{CPL.Examples.LibraryConat.toConatC\_mono}: the theorem in every model of
+  Hagino's standard declarations (Figure~3.1 of~\cite{Hagino87}), where the coproducts,
+  natural number object and $\conat$ are those declared in CPL;
+\item \texttt{CPL.Examples.LibraryConat.free\_toConatC\_mono}: its instance for the free
+  model.
+\end{itemize}
+They depend only on the axioms \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}. One step is not formalized: that, in the free model, the morphism of the
+last item is the equivalence class of the CPL expression
+$\copr(\pr(\inl, \inr \circ \case{\zero}{\succc}))$ itself, which requires relating the
+denotations of declared symbols to the semantic constructions used in the formalization.
+
+\section*{Use of AI tools}
+\TODO{Describe precisely, and in the author's own words, how AI tools were used. A first
+draft follows.} The proof was found in a conversation with Claude, a large language model by
+Anthropic, and the Lean formalization and a first draft of this paper were written with the
+help of Claude Code. The author has checked the proof, the formalization and every reference,
+and takes full responsibility for the content.
+
+\begin{thebibliography}{99}
+
+\bibitem{agda-unimath}
+The agda-unimath library, \emph{The inclusion of the natural numbers into increasing binary
+sequences},
+\url{https://unimath.github.io/agda-unimath/set-theory.inclusion-natural-numbers-increasing-binary-sequences.html}.
+
+\bibitem{AMM25}
+J.~Adámek, S.~Milius and L.~S.~Moss, \emph{Initial Algebras and Terminal Coalgebras: The
+Theory of Fixed Points of Functors}, Cambridge Tracts in Theoretical Computer Science,
+vol.~62, Cambridge University Press, 2025. \url{https://doi.org/10.1017/9781108884112}.
+
+\bibitem{AMM-wf}
+J.~Adámek, S.~Milius and L.~S.~Moss, \emph{On well-founded and recursive coalgebras},
+arXiv:1910.09401.
+
+\bibitem{AMMS13}
+J.~Adámek, S.~Milius, L.~S.~Moss and L.~Sousa, \emph{Well-pointed coalgebras}, Logical
+Methods in Computer Science \textbf{9}(3) (2013). \url{https://lmcs.episciences.org/704}.
+
+\bibitem{Barr93}
+M.~Barr, \emph{Terminal coalgebras in well-founded set theory}, Theoretical Computer Science
+\textbf{114}(2) (1993), 299--315.
+
+\bibitem{CLW93}
+A.~Carboni, S.~Lack and R.~F.~C.~Walters, \emph{Introduction to extensive and distributive
+categories}, Journal of Pure and Applied Algebra \textbf{84} (1993), 145--158.
+
+\bibitem{charity}
+The Charity programming language, sources and examples collected at
+\url{https://github.com/mietek/charity-lang}.
+
+\bibitem{cpl-lean}
+M.~Sakai, \emph{CPL: a Haskell implementation of Hagino's categorical programming language,
+with a Lean formalization of the thesis}, \url{https://github.com/msakai/cpl},
+\TODO{commit or archived version (e.g. Zenodo DOI)}.
+
+\bibitem{Hagino87}
+T.~Hagino, \emph{A Categorical Programming Language}, PhD thesis, University of Edinburgh,
+1987. arXiv:2010.05167.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, in:
+Automated Deduction -- CADE 28, Lecture Notes in Computer Science, vol.~12699, Springer,
+2021, 625--635.
+
+\bibitem{Mathlib}
+The mathlib Community, \emph{The Lean mathematical library}, in: Proceedings of the 9th ACM
+SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), 2020,
+367--381.
+
+\bibitem{Taylor-wf}
+P.~Taylor, \emph{Well founded coalgebras and recursion}, preprint, version of 13~December
+2026, \url{https://www.paultaylor.eu/ordinals/welfcr.pdf}.
+
+\bibitem{TAKR75}
+V.~Trnková, J.~Adámek, V.~Koubek and J.~Reiterman, \emph{Free algebras, input processes and
+free monads}, Commentationes Mathematicae Universitatis Carolinae \textbf{16}(2) (1975),
+339--351.
+
+\end{thebibliography}
+
+\end{document}
