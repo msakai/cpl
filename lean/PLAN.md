@@ -80,13 +80,15 @@ lean/
       Existence.lean      ω-余極限・ω-極限による Left/Right の存在（Thm 3.5.2, 3.5.5, Ex 3.5.6、3g-3）
       DynList.lean        dyn′(I, O) ≅ exp(list(I), O)（Ex 3.5.6、3g-5）
     （CSL/FreeMapE.lean: 自由圏での E[e⃗] の関手性と、型を明示しない ≡ である Eqv）
-    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Normalization, DomainEq, Full, SetModel, SetModelConat, SetModelList, SetModelExp（集合モデル、3f）, LibraryCCC（モデルを CCC として））
+    Examples/           論文の例の確認（FunctorialCalculus, CCC, CCCTheory, CDTDecl, Computable, Element, Reduction, Eval, Normalization, DomainEq, Full, SetModel, SetModelConat, SetModelList, SetModelExp（集合モデル、3f）, LibraryCCC（モデルを CCC として））
     Prog/               第 4 章（名前空間 CPL.CPL を避けるため CPL/Prog とした。定義は CPL.FExp, CPL.Decl などに置く）
       Computable.lean     productive / computable 宣言（4.1.5, 4.1.6）
       Entry.lean          宣言列のエントリと記号の分類
       Element.lean        元・正準元（4.1.1, 4.1.3, 4.3.4）
       Reduction.lean      簡約規則 ⇒ と ⇝（4.1.7）
       ReductionDet.lean   簡約の決定性
+      Eval.lean           燃料付きの実行可能な評価器と健全性（5.1、4h-1）
+      Show.lean           基底式の表示（評価結果を読むため）
       MapExpLemmas.lean   E[e⃗] と rename・subst・bind の可換性、出現と変性
       EntryTheory.lean    エントリの等式が宣言列の理論に入ること、productivity の対応
       EntryEq.lean        自由圏での LEQ/REQ/RCEQ/LFEQ/RFEQ の例
@@ -245,7 +247,9 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 | 4f ✅ | computable な対象は領域方程式の解であること（任意の構造で、Mathlib の `Endofunctor.Algebra` の始代数・終余代数として。同型は Lambek の補題から）、productive な関手は積に分解されること（対象の水準で。D16 の形 (P) のおかげで指数は不要。deviations.md D17）。Library での例 | Thm 4.4.1–4.4.3 |
 | 4g-1 ✅ | 無条件な正準元（`UCan`）、FULL 簡約（`FRed`、`FDest`）、FULL の健全性（LAZY の健全性の補題を流用）、FULL ⇒ LAZY（LAZY の正規化から）。Library での例（deviations.md D18） | Def 4.5.1, 4.5.2, Prop 4.5.3 |
 | 4g-2 ✅ | FULL の正規化。F̃ を無条件な正準元と FULL 簡約で定義し直す Tait 法（4e と同じ構成）。FULL-C-FACT の p = I の場合と FDest.app を修正（deviations.md D19）。FULL の決定性。Library での例 | **Thm 4.5.4** |
-| ~~4h~~ | **（当面対象外）** 実行可能な評価器。燃料付き評価器が簡約関係と一致することを示し、`samples/` の例で Haskell 実装と結果を突き合わせる | 5.1 |
+| 4h-1 ✅ | 実行可能な評価器（2026-12-28 に着手）。燃料付きの `DeclSeq.eval`: 1 段ぶんの関数 `Evaluator.step`（`Red` と `Dest` の組）を燃料の回数だけ重ねる。記号は `classify` 系で宣言に戻し、引数の長さは `castArgs` で検査して合わせる。健全性 `eval_sound`（`eval n e c = some c' → ⟨e, c⟩ ⇒ c'`）。Fig 3.1 での例を `#guard` で実行し（`CPL/Examples/Eval.lean`、表示は `CPL/Prog/Show.lean`）、1 つはカーネルでも計算して導出を得る（`fstPair_red'`） | 5.1 |
+| 4h-2 | 完全性: 正規化（Thm 4.3.2）と決定性から、`⟨e, c⟩ ⇒ c'` なら十分な燃料で `eval` が `c'` を返す | 5.1 |
+| 4h-3 | `samples/` の小さな例を Lean の宣言列に移し、Haskell 実装と結果を比べる | 5.1 |
 
 **Phase 4 の設計メモ（4a の時点）**:
 - 簡約で扱う式は、自由圏と同じ ground な注釈付き式（`GExp`）とする予定。正準元は `GExp` の部分集合を表す帰納的述語か別の帰納型にする。4b で決める。
@@ -326,7 +330,7 @@ Mathlib の `CategoryTheory` を使うので、自作するのは Mathlib にな
 2. Lean: stable。当初の決定は v4.36.0 への固定だった。2026-12-25 に週次の自動更新（`.github/workflows/lean-bump.yaml`）を導入したので、現在のバージョンは `lean-toolchain` と `lakefile.toml` を参照（§2.2）。
 3. Mathlib を使う（Batteries は Mathlib 経由で入る）。
 4. Markdown 化した論文テキストはローカルだけに置く（`.gitignore`）。
-5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。2026-12-20 に脚注 10 の超限版の構成と「収束すれば始代数」を 3g-4 として追加した。収束の十分条件（accessible な T）、Ex 3.5.6 の極限の具体的な計算（`exp(1+I+I²+…, O)`、結論の同型は 2026-12-25 に 3g-5 として別証明で形式化）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
+5. 3g（3.5 節）、4h（評価器）、第 5 章は当面対象外（4h は 2026-12-28 に 4h-1〜4h-3 として対象に戻した）。4f（4.4 節）と 4g（4.5 節）は対象に含める。→ 2026-12-18 に 3g を 3g-1〜3g-3 として対象に戻した（§3）。2026-12-20 に脚注 10 の超限版の構成と「収束すれば始代数」を 3g-4 として追加した。収束の十分条件（accessible な T）、Ex 3.5.6 の極限の具体的な計算（`exp(1+I+I²+…, O)`、結論の同型は 2026-12-25 に 3g-5 として別証明で形式化）、Type で Fig 3.1 の left object が存在すること、Prop 3.4.4 の逆（Left があれば構造がモデルに拡張できること）は対象外のまま。
 6. 論文の穴は定義を直して先へ進め、`docs/deviations.md` に記録する。
 7. ブランチ: 作業ブランチから `lean` へ PR をマージしていき、全体ができてから `lean` → `master`。master へのマージ（2026-12）以降は、作業ブランチから `master` へ PR を作る。
 
@@ -364,7 +368,7 @@ Phase 0〜4 の対象範囲（3g、4h、第 5 章を除くすべて）は 2026-1
 - 形式化の方針: `J = κ.ord.toType`（`Cardinal.IsRegular`）とし、T が `(initialChain T J).W ⋙ forget` の余極限を保つと仮定して、極限の段 κ の余代数構造が同型であることを示す。鍵は「極限の段では後者の段が共終で、ずらした鎖の余極限が元と一致する」ことで、3g-2 の `shiftCocone` の一般化。κ-filtered の道具（`IsCardinalFiltered` など）は Mathlib の small object argument にある。ただし `J` は最大元を持たない型なので、段 κ を含めるには `J` に最大元を足す（`WithTop`）か、`Set.Iic` で切る工夫が要る。規模は 3g-4 と同程度以上の見込み。
 - `F_A = F(·, A)` は Mathlib の `Prod.sectL` などで作れるが、`def` なので `rw` が効かない場合がある（`lean/CLAUDE.md` の pitfalls、`CPL.param` を参照）。
 
-**4h: 実行可能な評価器（5.1 節）**
+**4h: 実行可能な評価器（5.1 節）** → 2026-12-28 に着手し、§3 の 4h-1〜4h-3 に移した。以下は着手前のメモ。
 - 現状: 簡約は関係（`DeclSeq.Red`/`Dest`、`CPL/Prog/Reduction.lean`）として定義し、決定性（`ReductionDet.lean`、FULL は `FullDet.lean`）と正規化（Thm 4.3.2、4.5.4）を示した。正規化から `Classical.choose` で「評価関数」は作れるが実行できない。
 - 方針の候補: 燃料付きの関数 `eval : ℕ → GExp → Option GExp` を定義し、(i) `eval n e = some c → Red e c`、(ii) 正規化と決定性から `∃ n, eval n e = some c`（`c` は簡約の結果）を示す。記号の比較には `DeclSeq.classify` 系（`CPL/Prog/Entry.lean`、`def` で定義済み）が使える見込みだが、計算可能か（`noncomputable` や古典論理に依存していないか）は確認が必要。
 - 注釈付きの式（`GExp`）は型を持つので、ユーザーが書く注釈なしの式から評価するには型推論も実行可能にする必要がある（次項）。

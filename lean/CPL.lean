@@ -52,6 +52,8 @@ public import CPL.Prog.Computable
 public import CPL.Prog.Entry
 public import CPL.Prog.Element
 public import CPL.Prog.Reduction
+public import CPL.Prog.Eval
+public import CPL.Prog.Show
 public import CPL.Prog.ReductionDet
 public import CPL.Prog.MapExpLemmas
 public import CPL.Prog.EntryTheory
@@ -83,6 +85,7 @@ public import CPL.Examples.CDTDecl
 public import CPL.Examples.Computable
 public import CPL.Examples.Element
 public import CPL.Examples.Reduction
+public import CPL.Examples.Eval
 public import CPL.Examples.Normalization
 public import CPL.Examples.DomainEq
 public import CPL.Examples.SetModel

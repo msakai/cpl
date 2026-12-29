@@ -2,7 +2,7 @@
 
 Lean 4 formalization of Tatsuya Hagino, *A Categorical Programming Language* (PhD thesis, Edinburgh, 1987).
 The overall plan, phases and decisions are in `PLAN.md`. Read it before starting a new phase.
-The planned scope was completed in December 2026; notes for the out-of-scope items (4h, Chapter 5) and other future work are in `PLAN.md` §8. Section 3.5 (3g) was taken up again in December 2026 and done as steps 3g-1 to 3g-5 (`PLAN.md` §3; 3g-4 is the transfinite chain of footnote 10, 3g-5 the isomorphism `dyn'(I, O) ≅ exp(list(I), O)` of Ex 3.5.6).
+The planned scope was completed in December 2026; notes for the out-of-scope items (Chapter 5) and other future work are in `PLAN.md` §8. Section 3.5 (3g) was taken up again in December 2026 and done as steps 3g-1 to 3g-5 (`PLAN.md` §3; 3g-4 is the transfinite chain of footnote 10, 3g-5 the isomorphism `dyn'(I, O) ≅ exp(list(I), O)` of Ex 3.5.6). The evaluator of Section 5.1 (4h) was taken up in December 2026 as steps 4h-1 to 4h-3.
 
 ## Build
 
@@ -164,3 +164,10 @@ lake env lean CPL/Foo.lean   # check a single file
 - An endofunctor built from `∐`/`∏ᶜ` (`DomainEq.sumF`, `prodF`) should be an `abbrev`: with a `def`, `(prodF G).obj X` and `∏ᶜ G.obj X` do not match and `rw [Category.assoc]` fails with "not type-correct". Write `Limits.Sigma.map fun i => F.map h i` (not `Sigma.map (F.map h)`) for `F : C ⥤ (ι → C)`, or `Sigma.ι_map` does not fire.
 - `show H a ⨯ X = H b ⨯ Y` parses wrongly (`⨯` binds looser than `=`): parenthesize both sides.
 - In a cartesian closed category, unfold `curry`/`uncurry` with `CPL.CCC.beta` (`lift p (m ≫ curry F) ≫ ev A Y = lift p m ≫ F`) rather than `simp`: simp's right-associated normal form hides the `m ≫ curry F` pattern. Keep the composites short by first proving helper equations in `@[reassoc]` form.
+
+### Executable code (the evaluator)
+
+- `#eval` and `#guard` in a module file fail with "Invalid `meta` definition … is not accessible here": add `meta import` for every module whose definitions they run (see `CPL/Examples/Eval.lean`). Prefer `#guard e == expected` to `#eval`: it is silent when it passes and fails the build otherwise. A doc comment cannot precede `#guard`; use `--`.
+- Symbols of a sequence are matched with `classify`/`classifyNT`/`classifyFac`, and arguments are cast to the arity of the declaration with `castArgs` (a decidable check). In proofs, take the spec (`ds.classifyNT_spec α`, rewritten with the `split` hypothesis), `obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 hs` and `obtain rfl := eq_of_heq h` to substitute the arity and the symbol; then `castArgs_self` removes the cast.
+- `unfold f at h; split at h` splits the outermost `match` of `f`, which may be the match on a constructor already known: use `simp only [f] at h` for that, then `split at h` for the inner matches. For `do` blocks in `Option`, `simp only [Option.bind_eq_bind, Option.bind_some, Option.bind_eq_some_iff] at h`.
+- `⟨fun h => by cases h, fun h => by cases h⟩` parses `cases h, fun …` as `cases` with two targets: parenthesize, `(by cases h)`.
