@@ -157,6 +157,17 @@ September 2019 draft is named.
     [Adámek, Milius, Moss and Sousa, *Well-Pointed Coalgebras*][amms],
     [Adámek, Milius and Moss, *On Well-Founded and Recursive Coalgebras*][amm-wf] and
     [Trimble's nLab notes][trimble].
+  - **Taylor's well-founded coalgebras.** In
+    [Taylor, *Well Founded Coalgebras and Recursion*][taylor-wf] (Cor 6.12), if `T` has a final
+    coalgebra, its greatest well-founded subcoalgebra is the initial algebra, so again `k` is a
+    monomorphism. The hypotheses (Provisional assumption 4.1, Def 4.17, Assumption 4.21) are
+    close to AMM's smooth classes: an initial object whose maps out are in the chosen class
+    `M` of monomorphisms, directed unions of `M`-subobjects given by colimits, well-poweredness,
+    and `T` preserving `M`. In addition they ask for inverse images (pullbacks) of
+    monomorphisms, since well-foundedness is defined through cartesian subcoalgebras.
+    Well-poweredness and unions are taken relative to a base category `S` that may be an
+    elementary topos (Def 4.7, Remark 4.11), so completeness is not needed; whether this
+    covers every elementary topos with `T = 1 + (-)` we have not checked.
   - **Subobject classifiers.** In a finitely complete category with a subobject classifier,
     for `F` preserving inverse images, every recursive coalgebra is well-founded (AMM
     Thm 8.7.8, after Taylor). This is about coalgebras in general; it does not state that `k`
@@ -175,7 +186,22 @@ September 2019 draft is named.
   injections are monomorphisms, since a cartesian closed category is distributive
   ([Carboni, Lack and Walters][nlab-distrib]), but coproducts need not be disjoint: every
   Heyting algebra (e.g. the three-element chain) is a cartesian closed category with binary
-  coproducts, in which the pullback of `a → a ∨ b ← b` is `a ∧ b`, not `⊥` in general.
+  coproducts, in which the pullback of `a → a ∨ b ← b` is `a ∧ b`, not `⊥` in general. Nor
+  does such a category need pullbacks, which Taylor's framework requires; the declarations of
+  Hagino's Figure 3.1 provide none.
+
+  Taylor explains why such hypotheses are needed. After Cor 6.12 he writes that the
+  existence of a homomorphism from the initial algebra to the final coalgebra follows from
+  Lambek's lemma, but
+
+  > this property is self-dual, so the fact that A → F is mono must depend on the assumptions
+  > in Section 4.
+
+  The proof in this note fits this observation but uses different asymmetric structure:
+  instead of subobjects, unions and well-poweredness it uses exponentials, through which the
+  truncation `t` is defined by recursion with a changing parameter (Step 3) and the
+  uniqueness of `M` is proved. For `F = 1 + (-)`, then, the structure of a cartesian closed
+  category takes the place of the structure of subobjects.
 
 ### Checked without finding the result
 
@@ -184,6 +210,9 @@ September 2019 draft is named.
   p. 24, there is no entry for conatural numbers, and "distributive" occurs only in §12.3 on
   Kleisli categories); the [bibliography][amm-refs], which does not cite Hagino. The 2019 draft:
   chapters 7–9. The general results are the ones listed above.
+- **Taylor**, [*Well Founded Coalgebras and Recursion*][taylor-wf] (preprint; AMM reference
+  [288] cites the version of April 2021, while the PDF at the link is updated, the version
+  read being dated 13 December 2026): Section 4 and Cor 6.12, discussed above.
 - **Charity** (Cockett and Fukushima; the sources collected in
   [mietek/charity-lang][charity]): the examples define `nat_2_conat : nat -> conat`, both as a
   fold and as an unfold (the latter has the same shape as Hagino's `copr(pr(…))`), but use it
@@ -197,14 +226,12 @@ September 2019 draft is named.
 
 The truncation argument is short, so the result may well be folklore. But we have not found
 it stated in the setting of this note: any cartesian closed category with binary coproducts,
-a natural number object and a final coalgebra of `1 + (-)`, without colimits of chains,
-disjointness or preservation of monomorphisms, by a purely equational proof that therefore
-also holds in the free model (the equational theory of CPL).
+a natural number object and a final coalgebra of `1 + (-)`, without pullbacks, colimits of
+chains, disjointness or preservation of monomorphisms, by a purely equational proof that
+therefore also holds in the free model (the equational theory of CPL).
 
 Not yet checked: the body of AMM §9.1 in the published book, the rest of its chapter 13 and
-of its index (e.g. `N∞`); Taylor, [*Well Founded Coalgebras and Recursion*][taylor-wf]
-(preprint; AMM reference [288] cites the version of April 2021, while the PDF at the link is
-updated, the latest seen being dated 13 December 2026).
+of its index (e.g. `N∞`); the rest of Taylor's preprint.
 
 [unimath]: https://unimath.github.io/agda-unimath/set-theory.inclusion-natural-numbers-increasing-binary-sequences.html
 [nlab-conat]: https://ncatlab.org/nlab/show/conatural+numbers
