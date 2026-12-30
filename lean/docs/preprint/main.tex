@@ -132,7 +132,7 @@ is an isomorphism, with inverse $\delta_{X,A,B}$. This lets us define morphisms 
 $X \times (A + B)$ by cases, with $X$ as a parameter.
 
 A natural number object is an object $\nat$ with $\zero \colon 1 \to \nat$ and
-$\succc \colon \nat \to \nat$ such that for every $f \colon 1 \to A$ and $g \colon A \to A$
+$\succc \colon\allowbreak \nat \to \nat$ such that for every $f \colon 1 \to A$ and $g \colon A \to A$
 there is a unique $\pr(f, g) \colon \nat \to A$ with
 \[
   \pr(f, g) \circ \zero = f, \qquad \pr(f, g) \circ \succc = g \circ \pr(f, g).
@@ -141,7 +141,7 @@ In a cartesian closed category this implies the parametrized form (Hagino~\cite{
 Proposition~3.3.2): for $f \colon X \to A$ and $g \colon X \times A \to A$ there is a unique
 $h \colon X \times \nat \to A$ with $h \circ (\id \times \zero) = f$ (up to $X \times 1 \cong
 X$) and $h \circ (\id \times \succc) = g \circ \pair{\pi_1}{h}$. We use it only through
-uniqueness statements, proved by currying.
+uniqueness statements, proved by currying (Remark~\ref{rem:exponentials}).
 
 A final coalgebra of $1 + ({-})$ is an object $\conat$ with $\pred \colon \conat \to 1 +
 \conat$ such that for every $f \colon A \to 1 + A$ there is a unique $\copr(f) \colon A \to
@@ -165,7 +165,7 @@ $\case{\zero}{\succc} \colon 1 + \nat \to \nat$.
 \end{lemma}
 
 \begin{proof}
-The first equation is the definition of $\pr$. Let $q = \case{\zero}{\succc} \circ p$. Then
+The first equation follows from the definition of $\pr$. Let $q = \case{\zero}{\succc} \circ p$. Then
 $q \circ \zero = \case{\zero}{\succc} \circ \inl = \zero$ and
 \[
   q \circ \succc = \case{\zero}{\succc} \circ \inr \circ \case{\zero}{\succc} \circ p
@@ -205,12 +205,21 @@ Let $E = \expo{\conat}{\nat}$. Define $s \colon E \to E$ by
   s = \curry\bigl(\case{\zero \circ \bang}{\succc \circ \ev} \circ \delta_{E,1,\conat} \circ
   (\id_E \times \pred)\bigr),
 \]
-that is, $s(\varphi)(c) = 0$ if $\pred(c) = \inl(\ast)$ and $s(\varphi)(c) =
-\succc(\varphi(c'))$ if $\pred(c) = \inr(c')$. Let
+that is,
 \[
-  T = \pr(\curry(\zero \circ \bang), s) \colon \nat \to E, \qquad
-  t = \ev \circ (T \times \id) \colon \nat \times \conat \to \nat .
+  s(\varphi)(c) =
+  \begin{cases}
+    0                   & \text{if $\pred(c) = \inl(\ast)$} \\
+    \succc(\varphi(c')) & \text{if $\pred(c) = \inr(c')$.}
+  \end{cases}
 \]
+
+Let
+\begin{align*}
+  T &= \pr(\curry(\zero \circ \bang), s) \colon \nat \to E, \\
+  t &= \curry^{-1}(T) = \ev \circ (T \times \id) \colon \nat \times \conat \to \nat .
+\end{align*}
+
 In sets, $t(n, c) = \min(n, c)$. By construction,
 \begin{equation}\label{eq:t}
   t(0, c) = 0, \qquad
@@ -232,11 +241,17 @@ The equations~\eqref{eq:M} have at most one solution $M \colon \nat \times \nat 
 
 \begin{proof}
 Let $N$ be a solution and $\hat N = \curry N \colon \nat \to \expo{\nat}{\nat}$, so that
-$\hat N(n)(m) = N(n, m)$. Let $r \colon \expo{\nat}{\nat} \to
-\expo{\nat}{\nat}$ be defined as $s$ above with $\nat$ and $p$ in place of $\conat$ and
-$\pred$. The first equation of~\eqref{eq:M} says $\hat N \circ \zero = \curry(\zero \circ
-\bang)$. The other two say that $N(n + 1, m)$ and $\case{0}{\succc \circ N(n, {-})}(p(m))$
-agree after $m = 0$ and after $m + 1$ (Lemma~\ref{lem:pred}); by
+$\hat N(n)(m) = N(n, m)$. Let $E' = \expo{\nat}{\nat}$ and let $r \colon E' \to E'$ be defined as $s$ above with
+$\nat$ and $p$ in place of $\conat$ and $\pred$:
+\[
+  r = \curry\bigl(\case{\zero \circ \bang}{\succc \circ \ev} \circ \delta_{E',1,\nat} \circ
+  (\id_{E'} \times p)\bigr).
+\]
+
+The first equation of~\eqref{eq:M} says $\hat N \circ \zero = \curry(\zero \circ
+\bang)$. The other two say that $N(n + 1, m)$ and $\case{0}{\succc \circ N(n, {-})}(p(m))$, as
+morphisms of $(n, m)$, agree at $m = 0$ and at $m + 1$, by Lemma~\ref{lem:pred}: the second
+equation of~\eqref{eq:M} gives the case $m = 0$, the third the case $m + 1$. By
 Corollary~\ref{cor:cases} (with parameter $n$) they are equal, that is,
 $\hat N \circ \succc = r \circ \hat N$. Hence $\hat N = \pr(\curry(\zero \circ \bang), r)$ is
 determined, and so is $N$.
@@ -301,7 +316,7 @@ copairing into an exponential. The proof is therefore a derivation in the equati
 of CPL, and the theorem holds in its free model.
 \end{remark}
 
-\begin{remark}[The use of exponentials]
+\begin{remark}[The use of exponentials]\label{rem:exponentials}
 Exponentials are used twice: to define $t$ by a recursion in which the second argument
 changes at each step, and to prove the uniqueness in Lemma~\ref{lem:unique}. In a
 distributive category with a parametrized natural number object but without exponentials,
@@ -400,11 +415,10 @@ $\copr(\pr(\inl, \inr \circ \case{\zero}{\succc}))$ itself, which requires relat
 denotations of declared symbols to the semantic constructions used in the formalization.
 
 \section*{Use of AI tools}
-\TODO{Describe precisely, and in the author's own words, how AI tools were used. A first
-draft follows.} The proof was found in a conversation with Claude, a large language model by
-Anthropic, and the Lean formalization and a first draft of this paper were written with the
-help of Claude Code. The author has checked the proof, the formalization and every reference,
-and takes full responsibility for the content.
+The proof was found in a Claude Code session with Claude (Opus 5.5), a large language model by
+Anthropic, and the Lean formalization and a first draft of this paper were written by Claude
+Code under the supervision of the author. The author has reviewed the proof, the formalization,
+and all references, and takes full responsibility for the content.
 
 \begin{thebibliography}{99}
 

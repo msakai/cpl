@@ -13,12 +13,14 @@ Build: `latexmk -pdf main.tex` (in this directory). The PDF and auxiliary files 
   - [ ] `\address` (affiliation or postal address, or remove the line)
   - [ ] `\email`
   - [ ] `\date`
-  - [ ] the "Use of AI tools" section (rewrite in your own words; name the model versions
+  - [X] the "Use of AI tools" section (rewrite in your own words; name the model versions
     if you want, e.g. the one used for the proof and the one for the formalization)
   - [ ] reference `cpl-lean`: a commit hash or an archived version (Zenodo DOI)
 - [ ] Remove the `\TODO` macro definition and the comment above it.
 - [ ] Read the whole text once for sentences that address the reader as an assistant would
   ("Here is…", "Let me…", "you may want to…") or that describe the writing process.
+- [ ] `grep -n Overfull main.log` prints nothing (on 2026-12-30: five boxes, 5–26pt, in
+  the abstract, the proof of Lemma 3.1, the proof of Lemma 3.5 and Section 6).
 
 ## 2. References
 
