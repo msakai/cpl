@@ -55,9 +55,13 @@ Checked so far (2026-12-30, by Claude, against the files themselves; re-check by
 - [ ] Heyting algebra example: a Heyting algebra is a CCC with binary coproducts; the pullback
   of `a → a ∨ b ← b` is `a ∧ b`. (If the text is changed to say it is a model of all of
   Figure 3.1, check `nat` and `conat` as well: both should be the top element.)
-- [ ] "the free model of CPL is small": true of `FreeCat` in the Lean formalization; check
-  that the text's wording matches.
-- [ ] "In sets, `t(n, c) = min(n, c)`".
+- [x] "the free model of CPL is small": `FreeCat Θ : Type` and its `Hom` is a quotient in
+  `Type` (`CPL/CSL/FreeCat.lean`); the text says "small, hence well-powered" (Claude,
+  2026-12-30).
+- [x] "In sets, `t(n, c) = min(n, c)`": with `conat = ℕ ∪ {∞}`, `pred(0) = in1`,
+  `pred(c + 1) = in2(c)`, `pred(∞) = in2(∞)`, both satisfy `t(0, c) = 0`, `t(n + 1, 0) = 0`,
+  `t(n + 1, c) = 1 + t(n, c − 1)` for `c ≠ 0` (with `∞ − 1 = ∞`), which determine `t` by
+  induction on `n` (Claude, 2026-12-30).
 - [ ] The description of Taylor's hypotheses as "close to smooth classes", and of AMM §9.1
   (simple coalgebras) in Section 5.
 - [ ] "Known results … assume subobject structure" in the abstract: still accurate after the
@@ -65,14 +69,37 @@ Checked so far (2026-12-30, by Claude, against the files themselves; re-check by
 
 ## 4. The proof
 
-- [ ] Read Section 3 line by line against `CPL/CDT/Conat.lean`:
+- [x] Read Section 3 line by line against `CPL/CDT/Conat.lean` (Claude, 2026-12-30; notes
+  below):
   Lemma 3.1 ↔ `zero_pred`, `succ_pred`, `pred_desc`, `desc_pred`;
   Corollary 3.2 ↔ `hom_ext_cases`, `hom_ext_left`;
   `s`, `T`, `t` ↔ `truncStep`, `truncExp` (with `precomp`);
   equations (3) ↔ `min_zero`, `zero_min_succ`, `succ_min_succ` (and `truncExp_precomp`);
   Lemma 3.3 ↔ the uniqueness step inside `min_comm`; Lemma 3.4 ↔ `min_diag`; Lemma 3.5 ↔
   `min_comm`; Theorem 1.1 ↔ `mono_of_pred`, `toConat_mono`.
-- [ ] The order of arguments in `curry`/`ev` and `δ` is consistent throughout.
+- [x] The order of arguments in `curry`/`ev` and `δ` is consistent throughout the paper
+  (`ev : B^A × A → B`, `Λf : X → B^A` for `f : X × A → B`, `δ_{X,A,B} : X × (A + B) → X × A
+  + X × B`, recursion on the first argument of `t` and `M`). Mathlib's order is the other
+  one (`ev A Y : A ⊗ (A ⟹ Y) ⟶ Y`), so in Lean `lift m k ≫ n.min` is `M(k, m)`.
+- [ ] The author reads Section 3 once more, by hand.
+
+Notes on the comparison (Claude, 2026-12-30):
+
+- Every step of the paper checks: Lemma 3.1 (as `pred_desc` via `hom_ext`, then
+  `succ_pred`, `desc_pred`), Corollary 3.2 (the paper uses distributivity; `hom_ext_left`
+  uses currying and `hom_ext_cases`, same statement with the parameter on the other side),
+  equations (1), (2), (3), Lemmas 3.3–3.5 and the final chain, which is the `calc` in
+  `mono_of_pred`.
+- The Lean proof is organized differently in one place. The paper derives (3) for
+  `M = t ∘ (id × u)` from (1) and (2), and proves uniqueness once (Lemma 3.3), for `M` and
+  `M ∘ σ` together. Lean defines `min` as the truncation by `p` of `nat` itself (`minExp =
+  truncExp pred`), proves (3) for `min` (`min_zero`, `zero_min_succ`, `succ_min_succ`), and
+  identifies `M` with `min` by `truncExp_precomp` (uniqueness of `pr`, with
+  `truncStep_precomp` the naturality step). `min_comm` then shows `min ∘ σ = min` by the
+  uniqueness of `pr`, which is the argument of Lemma 3.3 for `N = min ∘ σ`. The two proofs
+  use the same facts; the paper's version needs Lemma 3.3 only once.
+- Lemma 3.5's first item (`M(m, 0) = 0` by Corollary 3.2 with `X = 1`) is `zero_min` (by
+  `hom_ext_cases`).
 
 ## 5. Formalization section
 
