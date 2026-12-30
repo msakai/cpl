@@ -43,6 +43,13 @@ URL/DOI, and check that the claim made in the text is really in the source.
 | `Lean4` | CADE-28, LNCS 12699 (2021) 625–635 | bibliographic data |
 | `Mathlib` | CPP 2020, 367–381 | bibliographic data |
 
+Checked so far (2026-12-30, by Claude, against the files themselves; re-check by hand):
+
+- [ ] `Taylor-wf`: the quotation is word for word (PDF page 37, after the proof of
+  Corollary 6.12, in `lean/docs/references/welfcr.pdf`, dated 13 December 2026). "This
+  property" there refers to Lambek's result that A and F are initial and final in the
+  category of fixed points; the text was reworded to say so.
+
 ## 3. Mathematical claims outside the proof
 
 - [ ] Heyting algebra example: a Heyting algebra is a CCC with binary coproducts; the pullback
@@ -69,10 +76,15 @@ URL/DOI, and check that the claim made in the text is really in the source.
 
 ## 5. Formalization section
 
-- [ ] Theorem names exist: `CPL.NNO.toConat_mono`, `CPL.NNO.mono_of_pred`,
-  `CPL.Examples.LibraryConat.toConatC_mono`, `CPL.Examples.LibraryConat.free_toConatC_mono`.
-- [ ] `#print axioms` for each gives only `propext`, `Classical.choice`, `Quot.sound`.
-- [ ] The sentence on the unformalized step matches `PLAN.md` §8.1 ("5c の構文版").
+- [x] Theorem names exist: `CPL.NNO.toConat_mono`, `CPL.NNO.mono_of_pred`,
+  `CPL.Examples.LibraryConat.toConatC_mono`, `CPL.Examples.LibraryConat.free_toConatC_mono`
+  (`#check` after `lake build`, 2026-12-30). Their hypotheses match the text: cartesian
+  monoidal, monoidal closed, binary coproducts, `NNO`, `Conat`; `mono_of_pred` takes
+  `v ≫ q = pred ≫ coprod.map (𝟙 _) v`; `toConatC_mono` takes a model of `CDT.Library.theory`.
+- [x] `#print axioms` for each gives only `propext`, `Classical.choice`, `Quot.sound`
+  (2026-12-30). Re-run on the commit that the paper cites.
+- [x] The sentence on the unformalized step matches `PLAN.md` §8.1 ("5c の構文版": the
+  equivalence class of the expression `u` is `toConatC`).
 
 ## 6. arXiv
 

@@ -374,10 +374,10 @@ category with binary coproducts in which the pullback of $a \to a \vee b \leftar
 $a \wedge b$, in general not the least element.
 
 Taylor explains why some such hypotheses are needed. After~\cite[Corollary~6.12]{Taylor-wf}
-he observes that the existence of the homomorphism from the initial algebra to the final
-coalgebra follows from Lambek's lemma, but ``this property is self-dual, so the fact that
-$A \to F$ is mono must depend on the assumptions in Section~4'', that is, on the structure of
-subobjects. The proof above fits this observation, but the asymmetric structure it relies on
+he notes that the homomorphism $A \to F$ from the initial algebra to the final coalgebra
+comes from Lambek's lemma, which makes $A$ and $F$ initial and final in the category of fixed
+points; but ``this property is self-dual, so the fact that $A \to F$ is mono must depend on
+the assumptions in Section~4'', that is, on the structure of subobjects. The proof above fits this observation, but the asymmetric structure it relies on
 is different: instead of subobjects, unions and well-poweredness, it uses exponentials,
 through which the truncation $t$ is defined and the uniqueness of $M$ is proved. For
 $F = 1 + ({-})$, the structure of a cartesian closed category thus takes the place of the
@@ -401,7 +401,8 @@ monoidal and monoidal closed with binary coproducts, in Mathlib's sense. The mai
 are:
 \begin{itemize}
 \item \texttt{CPL.NNO.toConat\_mono}: Theorem~\ref{thm:main};
-\item \texttt{CPL.NNO.mono\_of\_pred}: the general form of Remark~\ref{rem:general};
+\item \texttt{CPL.NNO.mono\_of\_pred}: the general form of Remark~\ref{rem:general}, with the
+  hypothesis stated as $q \circ v = (1 + v) \circ p$;
 \item \texttt{CPL.Examples.LibraryConat.toConatC\_mono}: the theorem in every model of
   Hagino's standard declarations (Figure~3.1 of~\cite{Hagino87}), where the coproducts,
   natural number object and $\conat$ are those declared in CPL;
